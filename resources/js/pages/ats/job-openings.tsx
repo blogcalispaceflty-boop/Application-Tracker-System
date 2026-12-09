@@ -9,8 +9,6 @@ import {
     ExternalLink,
     Globe,
     ImagePlus,
-    LayoutGrid,
-    List,
     MapPin,
     PauseCircle,
     Pencil,
@@ -21,7 +19,10 @@ import {
     Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { GlassFilterDropdown } from '@/components/glass-filter-dropdown';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -34,6 +35,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
+import {
+    GLASS_BTN_PRIMARY,
+    GLASS_INPUT_OPTICS,
+} from '@/lib/liquid-glass-theme';
 
 interface RequisitionItem {
     id: number;
@@ -291,42 +296,40 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                 subtitle="Publish, enable/disable, edit, and manage open positions synced to your public Career Site and external job portals."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <a
-                            href="/apply"
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                        <GlassButton
+                            asChild
+                            size="md"
+                            material="tinted"
+                            icon={<ExternalLink />}
+                            iconPosition="start"
+                            className="border border-white/15 bg-slate-900/80 text-white"
                         >
-                            <ExternalLink
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                            />
-                            Public Apply Form
-                        </a>
-                        <Button
+                            <a href="/apply" target="_blank" rel="noreferrer">
+                                Public Apply
+                            </a>
+                        </GlassButton>
+                        <GlassButton
                             type="button"
-                            size="sm"
+                            size="md"
+                            material="tinted"
+                            icon={<Building2 />}
+                            iconPosition="start"
                             onClick={() => setPropertyModalOpen(true)}
-                            className="h-9 rounded-xl border border-white/20 bg-white/15 font-semibold text-white shadow-xs hover:bg-white/25"
+                            className="border border-white/15 bg-slate-900/80 text-white"
                         >
-                            <Building2
-                                className="mr-1.5 h-3.5 w-3.5"
-                                aria-hidden="true"
-                            />
                             Add Property
-                        </Button>
-                        <Button
+                        </GlassButton>
+                        <GlassButton
                             type="button"
-                            size="sm"
+                            size="md"
+                            material="tinted"
+                            icon={<Plus />}
+                            iconPosition="start"
                             onClick={openCreateModal}
-                            className="h-9 rounded-xl bg-amber-400 font-bold text-[#081726] shadow-sm hover:bg-amber-300"
+                            className={GLASS_BTN_PRIMARY}
                         >
-                            <Plus
-                                className="mr-1.5 h-4 w-4"
-                                aria-hidden="true"
-                            />
-                            Create Job Opening
-                        </Button>
+                            Create Opening
+                        </GlassButton>
                     </div>
                 }
             />
@@ -409,97 +412,83 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                     </div>
                 </div>
 
-                {/* Filter & View Switcher Toolbar */}
-                <div className="ats-surface flex flex-col justify-between gap-3 p-4 lg:flex-row lg:items-center">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
-                            {(
-                                [
-                                    {
-                                        id: 'all',
-                                        label: `All (${requisitions.length})`,
-                                    },
-                                    {
-                                        id: 'open',
-                                        label: `Enabled (${openCount})`,
-                                    },
-                                    {
-                                        id: 'closed',
-                                        label: `Disabled (${closedCount})`,
-                                    },
-                                ] as const
-                            ).map((tab) => (
-                                <button
-                                    key={tab.id}
-                                    type="button"
-                                    onClick={() => setStatusFilter(tab.id)}
-                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                                        statusFilter === tab.id
-                                            ? 'bg-[#0B3B49] text-white shadow-xs'
-                                            : 'text-slate-600 hover:text-slate-900'
-                                    }`}
-                                >
-                                    {tab.label}
-                                </button>
-                            ))}
-                        </div>
+                {/* Unified 40px Liquid Glass Filter & View Toolbar */}
+                <div className="ats-surface flex flex-col justify-between gap-3 p-3.5 lg:flex-row lg:items-center">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+                        <GlassInput
+                            type="search"
+                            size="md"
+                            clearable={false}
+                            optics={GLASS_INPUT_OPTICS}
+                            value={search}
+                            onValueChange={setSearch}
+                            start={<Search />}
+                            placeholder="Search title, code, or property..."
+                            className="w-full min-w-[220px] sm:w-72"
+                            aria-label="Search job openings"
+                        />
 
-                        <div className="relative w-60">
-                            <Search
-                                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-                                aria-hidden="true"
-                            />
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search title, code, property..."
-                                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3 pl-9 text-xs focus:border-[#0369A1] focus:bg-white focus:outline-none"
-                            />
-                        </div>
+                        <GlassTabs
+                            aria-label="Filter openings by status"
+                            size="md"
+                            value={statusFilter}
+                            onValueChange={(v) =>
+                                setStatusFilter(v as 'all' | 'open' | 'closed')
+                            }
+                            options={[
+                                {
+                                    value: 'all',
+                                    label: `All (${requisitions.length})`,
+                                },
+                                {
+                                    value: 'open',
+                                    label: `Enabled (${openCount})`,
+                                },
+                                {
+                                    value: 'closed',
+                                    label: `Disabled (${closedCount})`,
+                                },
+                            ]}
+                        />
 
-                        <select
-                            aria-label="Filter openings by property"
-                            value={propertyFilter}
-                            onChange={(e) => setPropertyFilter(e.target.value)}
-                            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700"
-                        >
-                            <option value="">All Properties</option>
-                            {properties.map((p) => (
-                                <option key={p.id} value={p.name}>
-                                    {p.name}
-                                </option>
-                            ))}
-                        </select>
+                        <GlassFilterDropdown
+                            ariaLabel="Filter openings by property"
+                            placeholder="All Properties"
+                            icon={<Building2 className="size-3.5" />}
+                            value={propertyFilter || '__all__'}
+                            onValueChange={(v) =>
+                                setPropertyFilter(v === '__all__' ? '' : v)
+                            }
+                            className="w-full sm:w-48"
+                            options={[
+                                { value: '__all__', label: 'All Properties' },
+                                ...Array.from(
+                                    new Set(
+                                        properties
+                                            .map((p) => p.name)
+                                            .filter(Boolean),
+                                    ),
+                                ).map((name) => ({
+                                    value: name,
+                                    label: name,
+                                })),
+                            ]}
+                        />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
-                            <button
-                                type="button"
-                                onClick={() => setViewMode('table')}
-                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                                    viewMode === 'table'
-                                        ? 'bg-[#0B3B49] text-white shadow-xs'
-                                        : 'text-slate-600 hover:text-slate-900'
-                                }`}
-                            >
-                                <List className="h-3.5 w-3.5" />
-                                Table
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setViewMode('cards')}
-                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                                    viewMode === 'cards'
-                                        ? 'bg-[#0B3B49] text-white shadow-xs'
-                                        : 'text-slate-600 hover:text-slate-900'
-                                }`}
-                            >
-                                <LayoutGrid className="h-3.5 w-3.5" />
-                                Cards
-                            </button>
-                        </div>
+                    <div className="flex shrink-0 items-center">
+                        <GlassTabs
+                            aria-label="Job openings view mode"
+                            size="md"
+                            value={viewMode}
+                            onValueChange={(v) =>
+                                setViewMode(v as 'table' | 'cards')
+                            }
+                            options={[
+                                { value: 'table', label: 'Table' },
+                                { value: 'cards', label: 'Cards' },
+                            ]}
+                        />
                     </div>
                 </div>
 
@@ -510,38 +499,38 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                             className="mx-auto h-9 w-9 text-slate-300"
                             aria-hidden="true"
                         />
-                        <p className="mt-3 text-sm font-semibold text-slate-800">
+                        <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
                             No matching job openings found
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                             {properties.length === 0
                                 ? 'Add a Location in Workforce Planning first, then publish your first Job Opening.'
                                 : 'Create a new Job Opening or adjust your active filters.'}
                         </p>
-                        <div className="mt-4 flex justify-center gap-2">
+                        <div className="mt-5 flex justify-center gap-2">
                             {properties.length === 0 ? (
-                                <Button
+                                <GlassButton
                                     asChild
-                                    size="sm"
-                                    className="bg-[#081726] text-white"
+                                    size="md"
+                                    material="tinted"
+                                    className={GLASS_BTN_PRIMARY}
                                 >
                                     <Link href="/workforce-planning">
                                         Go to Workforce Planning
                                     </Link>
-                                </Button>
+                                </GlassButton>
                             ) : (
-                                <Button
+                                <GlassButton
                                     type="button"
-                                    size="sm"
-                                    className="bg-[#081726] text-white"
+                                    size="md"
+                                    material="tinted"
+                                    icon={<Plus />}
+                                    iconPosition="start"
+                                    className={GLASS_BTN_PRIMARY}
                                     onClick={openCreateModal}
                                 >
-                                    <Plus
-                                        className="mr-1.5 h-4 w-4"
-                                        aria-hidden="true"
-                                    />
                                     Create Job Opening
-                                </Button>
+                                </GlassButton>
                             )}
                         </div>
                     </div>
@@ -575,9 +564,8 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                                         return (
                                             <tr
                                                 key={req.ulid}
-                                                className={`transition-colors hover:bg-slate-50/80 ${
-                                                    !isOpen ? 'opacity-70' : ''
-                                                }`}
+                                                className={`transition-colors hover:bg-slate-50/80 ${!isOpen ? 'opacity-70' : ''
+                                                    }`}
                                             >
                                                 <td className="px-5 py-3.5">
                                                     <div className="flex items-center gap-2">
@@ -614,11 +602,10 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                                                 <td className="px-5 py-3.5">
                                                     <div className="flex flex-wrap items-center gap-1.5">
                                                         <span
-                                                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ${
-                                                                isOpen
+                                                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ${isOpen
                                                                     ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
                                                                     : 'bg-slate-100 text-slate-600 ring-slate-200'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {isOpen ? (
                                                                 <CheckCircle2 className="h-3 w-3" />
@@ -664,11 +651,10 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                                                                     ? 'Disable opening'
                                                                     : 'Enable opening'
                                                             }
-                                                            className={`h-8 rounded-lg px-2.5 text-[11px] font-semibold ${
-                                                                isOpen
+                                                            className={`h-8 rounded-lg px-2.5 text-[11px] font-semibold ${isOpen
                                                                     ? 'text-amber-700 hover:bg-amber-50'
                                                                     : 'text-emerald-700 hover:bg-emerald-50'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             <Power className="mr-1 h-3 w-3" />
                                                             {isOpen
@@ -734,9 +720,8 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                             return (
                                 <article
                                     key={req.ulid}
-                                    className={`ats-surface ats-surface-interactive flex flex-col justify-between p-5 ${
-                                        !isOpen ? 'opacity-75' : ''
-                                    }`}
+                                    className={`ats-surface ats-surface-interactive flex flex-col justify-between p-5 ${!isOpen ? 'opacity-75' : ''
+                                        }`}
                                 >
                                     <div>
                                         <div className="flex items-start justify-between gap-3">
@@ -746,11 +731,10 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                                                         {req.code}
                                                     </span>
                                                     <span
-                                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
-                                                            isOpen
+                                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${isOpen
                                                                 ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
                                                                 : 'bg-slate-100 text-slate-600 ring-slate-200'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {isOpen ? (
                                                             <CheckCircle2 className="h-3 w-3" />
@@ -822,11 +806,10 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                                             onClick={() =>
                                                 handleToggleStatus(req)
                                             }
-                                            className={`h-8 rounded-lg text-xs font-semibold ${
-                                                isOpen
+                                            className={`h-8 rounded-lg text-xs font-semibold ${isOpen
                                                     ? 'text-amber-700 hover:bg-amber-50'
                                                     : 'text-emerald-700 hover:bg-emerald-50'
-                                            }`}
+                                                }`}
                                         >
                                             <Power className="mr-1.5 h-3.5 w-3.5" />
                                             {isOpen
@@ -1043,8 +1026,8 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                                 {form.processing
                                     ? 'Saving...'
                                     : editingReq
-                                      ? 'Save Changes'
-                                      : 'Publish Opening'}
+                                        ? 'Save Changes'
+                                        : 'Publish Opening'}
                             </Button>
                         </div>
                     </form>

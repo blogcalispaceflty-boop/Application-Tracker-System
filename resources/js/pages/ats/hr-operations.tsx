@@ -11,9 +11,14 @@ import {
     Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { GlassFilterDropdown } from '@/components/glass-filter-dropdown';
+import { GlassButton } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
+import {
+    GLASS_BTN_PRIMARY,
+    GLASS_INPUT_OPTICS,
+} from '@/lib/liquid-glass-theme';
 
 interface EmployeeSummary {
     ulid: string;
@@ -49,7 +54,11 @@ interface Props {
     recentAuditLogs: AuditLogEntry[];
 }
 
-export default function HrOperations({ employees, metrics, recentAuditLogs }: Props) {
+export default function HrOperations({
+    employees,
+    metrics,
+    recentAuditLogs,
+}: Props) {
     const [search, setSearch] = useState('');
     const [propertyFilter, setPropertyFilter] = useState('');
 
@@ -131,15 +140,20 @@ export default function HrOperations({ employees, metrics, recentAuditLogs }: Pr
                                     <p className="text-xs font-semibold text-slate-500">
                                         {kpi.label}
                                     </p>
-                                    <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-slate-900">
+                                    <p className="mt-1 font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
                                         {kpi.value}
                                     </p>
-                                    <p className="mt-0.5 text-[11px] text-slate-400">{kpi.meta}</p>
+                                    <p className="mt-0.5 text-[11px] text-slate-400">
+                                        {kpi.meta}
+                                    </p>
                                 </div>
                                 <div
                                     className={`flex h-11 w-11 items-center justify-center rounded-2xl ${kpi.tone}`}
                                 >
-                                    <Icon className="h-5 w-5" aria-hidden="true" />
+                                    <Icon
+                                        className="h-5 w-5"
+                                        aria-hidden="true"
+                                    />
                                 </div>
                             </div>
                         );
@@ -152,36 +166,49 @@ export default function HrOperations({ employees, metrics, recentAuditLogs }: Pr
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
                             <div>
                                 <h2 className="text-base font-bold text-slate-900">
-                                    Active Workforce Operations Roster ({filteredEmployees.length})
+                                    Active Workforce Operations Roster (
+                                    {filteredEmployees.length})
                                 </h2>
                                 <p className="text-xs text-slate-500">
-                                    Live compliance status, compensation, and offer records for active employees.
+                                    Live compliance status, compensation, and
+                                    offer records for active employees.
                                 </p>
                             </div>
-                            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                                <div className="relative flex-1 sm:w-56 sm:flex-none">
-                                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                    <Input
-                                        type="search"
-                                        value={search}
-                                        onChange={(e) => setSearch(e.target.value)}
-                                        placeholder="Search staff, EMP ID, role..."
-                                        className="h-9 rounded-xl pl-9 text-xs"
-                                    />
-                                </div>
+                            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+                                <GlassInput
+                                    type="search"
+                                    size="md"
+                                    clearable={false}
+                                    optics={GLASS_INPUT_OPTICS}
+                                    value={search}
+                                    onValueChange={setSearch}
+                                    start={<Search />}
+                                    placeholder="Search staff, EMP ID, role..."
+                                    className="w-full sm:w-64"
+                                    aria-label="Search staff"
+                                />
                                 {properties.length > 0 && (
-                                    <select
-                                        value={propertyFilter}
-                                        onChange={(e) => setPropertyFilter(e.target.value)}
-                                        className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs"
-                                    >
-                                        <option value="">All Locations</option>
-                                        {properties.map((p) => (
-                                            <option key={p} value={p}>
-                                                {p}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <GlassFilterDropdown
+                                        ariaLabel="Filter by location"
+                                        placeholder="All Locations"
+                                        value={propertyFilter || '__all__'}
+                                        onValueChange={(v) =>
+                                            setPropertyFilter(
+                                                v === '__all__' ? '' : v,
+                                            )
+                                        }
+                                        className="w-44"
+                                        options={[
+                                            {
+                                                value: '__all__',
+                                                label: 'All Locations',
+                                            },
+                                            ...properties.map((p) => ({
+                                                value: p,
+                                                label: p,
+                                            })),
+                                        ]}
+                                    />
                                 )}
                             </div>
                         </div>
@@ -193,35 +220,57 @@ export default function HrOperations({ employees, metrics, recentAuditLogs }: Pr
                                     No active employees match your filter
                                 </h3>
                                 <p className="mt-1 text-xs text-slate-500">
-                                    Activate onboarded candidates to populate the HR Operations roster.
+                                    Activate onboarded candidates to populate
+                                    the HR Operations roster.
                                 </p>
                                 <div className="mt-4">
-                                    <Button asChild size="sm" className="rounded-xl bg-[#0B3B49] text-white">
-                                        <Link href="/employees">Open Employee Directory</Link>
-                                    </Button>
+                                    <GlassButton
+                                        asChild
+                                        size="sm"
+                                        material="tinted"
+                                        className={GLASS_BTN_PRIMARY}
+                                    >
+                                        <Link href="/employees">
+                                            Open Employee Directory
+                                        </Link>
+                                    </GlassButton>
                                 </div>
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <thead className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                                         <tr>
-                                            <th className="px-5 py-3.5">Employee</th>
-                                            <th className="px-4 py-3.5">Role &amp; Location</th>
-                                            <th className="px-4 py-3.5">Compensation</th>
-                                            <th className="px-4 py-3.5">Compliance Docs</th>
-                                            <th className="px-5 py-3.5 text-right">Actions</th>
+                                            <th className="px-5 py-3.5">
+                                                Employee
+                                            </th>
+                                            <th className="px-4 py-3.5">
+                                                Role &amp; Location
+                                            </th>
+                                            <th className="px-4 py-3.5">
+                                                Compensation
+                                            </th>
+                                            <th className="px-4 py-3.5">
+                                                Compliance Docs
+                                            </th>
+                                            <th className="px-5 py-3.5 text-right">
+                                                Actions
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
                                         {filteredEmployees.map((emp) => (
-                                            <tr key={emp.ulid} className="hover:bg-slate-50/70">
+                                            <tr
+                                                key={emp.ulid}
+                                                className="hover:bg-slate-50/70"
+                                            >
                                                 <td className="px-5 py-3.5">
                                                     <p className="font-bold text-slate-900">
                                                         {emp.name}
                                                     </p>
                                                     <p className="font-mono text-[11px] text-slate-400">
-                                                        {emp.employee_code} · Hired {emp.hire_date}
+                                                        {emp.employee_code} ·
+                                                        Hired {emp.hire_date}
                                                     </p>
                                                 </td>
                                                 <td className="px-4 py-3.5">
@@ -229,7 +278,8 @@ export default function HrOperations({ employees, metrics, recentAuditLogs }: Pr
                                                         {emp.position}
                                                     </p>
                                                     <p className="text-[11px] text-slate-500">
-                                                        {emp.property_name} · {emp.department}
+                                                        {emp.property_name} ·{' '}
+                                                        {emp.department}
                                                     </p>
                                                 </td>
                                                 <td className="px-4 py-3.5 font-semibold text-emerald-700">
@@ -238,14 +288,17 @@ export default function HrOperations({ employees, metrics, recentAuditLogs }: Pr
                                                 <td className="px-4 py-3.5">
                                                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
                                                         <CheckCircle2 className="h-3 w-3" />
-                                                        {emp.verified_docs}/{emp.total_docs}
+                                                        {emp.verified_docs}/
+                                                        {emp.total_docs}
                                                     </span>
                                                 </td>
                                                 <td className="px-5 py-3.5 text-right">
                                                     <div className="inline-flex items-center gap-1.5">
                                                         {emp.offer_document_url && (
                                                             <a
-                                                                href={emp.offer_document_url}
+                                                                href={
+                                                                    emp.offer_document_url
+                                                                }
                                                                 target="_blank"
                                                                 rel="noreferrer"
                                                                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
@@ -277,7 +330,8 @@ export default function HrOperations({ employees, metrics, recentAuditLogs }: Pr
                             Recent HR Audit Activity
                         </h2>
                         <p className="mt-0.5 text-xs text-slate-500">
-                            Immutable log of latest HR &amp; candidate lifecycle actions.
+                            Immutable log of latest HR &amp; candidate lifecycle
+                            actions.
                         </p>
                         {recentAuditLogs.length === 0 ? (
                             <p className="py-10 text-center text-xs text-slate-400">
@@ -287,7 +341,9 @@ export default function HrOperations({ employees, metrics, recentAuditLogs }: Pr
                             <ol className="mt-4 space-y-3 border-l-2 border-slate-200 pl-4 text-xs">
                                 {recentAuditLogs.map((log) => (
                                     <li key={log.id}>
-                                        <p className="font-bold text-slate-900">{log.action}</p>
+                                        <p className="font-bold text-slate-900">
+                                            {log.action}
+                                        </p>
                                         <p className="text-[11px] text-slate-400">
                                             {log.time} · {log.timestamp}
                                         </p>

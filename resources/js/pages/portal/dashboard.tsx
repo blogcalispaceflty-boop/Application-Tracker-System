@@ -32,15 +32,17 @@ import {
     Video,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { AtsBrandLogo } from '@/components/ats-logo';
+import { GlassButton } from '@/components/liquid-glass';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    GlassDialog,
+    GlassDialogClose,
+    GlassDialogContent,
+    GlassDialogDescription,
+    GlassDialogFooter,
+    GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 interface ProfileData {
     name: string;
@@ -566,7 +568,7 @@ export default function CandidatePortalDashboard({
     }, [activeStep, highestUnlockedStep, visibleStepTiles.length]);
 
     return (
-        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-16 text-slate-900">
+        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-16 text-slate-900 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12] dark:text-slate-100">
             <Head title="Candidate Portal — ApplicantTrack ATS" />
 
             {/* Subtle Ambient Accent Glows (Matches /apply) */}
@@ -703,33 +705,38 @@ export default function CandidatePortalDashboard({
                             </div>
 
                             {/* Profile Toggle */}
-                            <button
-                                type="button"
+                            <GlassButton
+                                size="sm"
+                                material={showProfile ? 'tinted' : 'clear'}
+                                tint={0.28}
+                                icon={<UserIcon />}
+                                iconPosition="start"
                                 onClick={() => setShowProfile((p) => !p)}
-                                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold backdrop-blur-xs transition sm:px-3 ${
+                                className={
                                     showProfile
-                                        ? 'border-amber-300 bg-amber-400 text-[#081726]'
-                                        : 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-                                }`}
+                                        ? 'bg-amber-400 text-[#081726]'
+                                        : 'text-white'
+                                }
                             >
-                                <UserIcon className="h-3.5 w-3.5" />
-                                <span className="xs:inline hidden sm:inline">
+                                <span className="hidden sm:inline">
                                     My Profile
                                 </span>
-                            </button>
+                            </GlassButton>
 
                             {/* Sign Out */}
-                            <button
-                                type="button"
+                            <GlassButton
+                                size="sm"
+                                tint={0.28}
+                                icon={<LogOut />}
+                                iconPosition="start"
                                 onClick={() => router.post('/logout')}
                                 aria-label="Sign Out"
-                                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 sm:px-3"
+                                className="text-white"
                             >
-                                <LogOut className="h-3.5 w-3.5" />
                                 <span className="hidden sm:inline">
                                     Sign Out
                                 </span>
-                            </button>
+                            </GlassButton>
                         </div>
                     </div>
                 </div>
@@ -2737,8 +2744,8 @@ export default function CandidatePortalDashboard({
                 </main>
             </div>
 
-            {/* Candidate In-App Document Preview Modal */}
-            <Dialog
+            {/* Candidate In-App Document Preview Liquid Glass Dialog */}
+            <GlassDialog
                 open={previewDoc !== null}
                 onOpenChange={(open) => {
                     if (!open) {
@@ -2746,38 +2753,36 @@ export default function CandidatePortalDashboard({
                     }
                 }}
             >
-                <DialogContent className="max-w-4xl rounded-2xl">
-                    <DialogHeader>
-                        <DialogTitle className="flex flex-wrap items-center justify-between gap-2 pr-6">
-                            <span>{previewDoc?.document_type}</span>
-                        </DialogTitle>
-                        <DialogDescription className="text-xs">
-                            {previewDoc?.original_name}
-                            {previewDoc?.uploaded_at
-                                ? ` · Uploaded ${previewDoc.uploaded_at}`
-                                : ''}
-                        </DialogDescription>
-                    </DialogHeader>
+                <GlassDialogContent className="w-[min(56rem,calc(100vw-2rem))]">
+                    <GlassDialogTitle>
+                        {previewDoc?.document_type ?? 'Document Preview'}
+                    </GlassDialogTitle>
+                    <GlassDialogDescription>
+                        {previewDoc?.original_name}
+                        {previewDoc?.uploaded_at
+                            ? ` · Uploaded ${previewDoc.uploaded_at}`
+                            : ''}
+                    </GlassDialogDescription>
                     {previewDoc && (
-                        <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                        <div className="mt-3 min-h-0 overflow-y-auto rounded-2xl border border-black/8 bg-black/[0.03] dark:border-white/10 dark:bg-white/[0.03]">
                             {['jpg', 'jpeg', 'png', 'webp'].includes(
                                 previewDoc.file_ext,
                             ) ? (
                                 <img
                                     src={previewDoc.view_url}
                                     alt={previewDoc.original_name}
-                                    className="mx-auto max-h-[70vh] w-auto object-contain"
+                                    className="mx-auto max-h-[65vh] w-auto object-contain"
                                 />
                             ) : previewDoc.file_ext === 'pdf' ? (
                                 <iframe
                                     src={previewDoc.view_url}
                                     title={previewDoc.original_name}
-                                    className="h-[70vh] w-full"
+                                    className="h-[65vh] w-full"
                                 />
                             ) : (
                                 <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
                                     <FileText className="h-10 w-10 text-slate-400" />
-                                    <p className="text-xs font-semibold text-slate-700">
+                                    <p className="text-xs font-semibold">
                                         Inline preview is not supported for .
                                         {previewDoc.file_ext || 'file'} files in
                                         the browser.
@@ -2786,8 +2791,11 @@ export default function CandidatePortalDashboard({
                             )}
                         </div>
                     )}
-                </DialogContent>
-            </Dialog>
+                    <GlassDialogFooter>
+                        <GlassDialogClose>Close</GlassDialogClose>
+                    </GlassDialogFooter>
+                </GlassDialogContent>
+            </GlassDialog>
         </div>
     );
 }

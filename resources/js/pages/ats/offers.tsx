@@ -1,7 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
 import { CheckCircle2, Clock, FileSignature } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useMemo, useState } from 'react';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
+import { GLASS_BTN_SUBTLE } from '@/lib/liquid-glass-theme';
 
 interface OfferRow {
     ulid: string;
@@ -22,12 +24,27 @@ interface Props {
 }
 
 export default function Offers({ offers }: Props) {
+    const [statusTab, setStatusTab] = useState('all');
+
+    const filteredOffers = useMemo(() => {
+        if (statusTab === 'all') {
+            return offers;
+        }
+        if (statusTab === 'ready') {
+            return offers.filter((o) => o.offer_status === 'Ready to Compose');
+        }
+        if (statusTab === 'pending') {
+            return offers.filter((o) => o.offer_status === 'Pending Signature');
+        }
+        return offers.filter((o) => o.offer_status === 'Signed');
+    }, [offers, statusTab]);
+
     return (
         <div>
             <Head title="05 • Offer Management" />
 
             <AtsHeroBanner
-                badge="Module 05 • Offer Management"
+                badge="Offers"
                 title="Offer Management & E-Signatures"
                 subtitle="Compose official offer letters and track signatures and deadlines."
             />
@@ -99,14 +116,27 @@ export default function Offers({ offers }: Props) {
                 </div>
 
                 <section className="ats-surface overflow-hidden">
-                    <div className="border-b border-slate-100 p-5">
-                        <h2 className="text-base font-bold text-slate-900">
-                            Employment Offers
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                            Open an offer to compose its letter, update an
-                            unsigned offer, or view the signed copy.
-                        </p>
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-5">
+                        <div>
+                            <h2 className="text-base font-bold text-slate-900">
+                                Employment Offers
+                            </h2>
+                            <p className="text-xs text-slate-500">
+                                Open an offer to compose its letter, update an
+                                unsigned offer, or view the signed copy.
+                            </p>
+                        </div>
+                        <GlassTabs
+                            aria-label="Filter offers by status"
+                            value={statusTab}
+                            onValueChange={setStatusTab}
+                            options={[
+                                { value: 'all', label: 'All' },
+                                { value: 'ready', label: 'Ready' },
+                                { value: 'pending', label: 'Pending' },
+                                { value: 'signed', label: 'Signed' },
+                            ]}
+                        />
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
@@ -126,20 +156,20 @@ export default function Offers({ offers }: Props) {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {offers.length === 0 ? (
+                                {filteredOffers.length === 0 ? (
                                     <tr>
                                         <td
                                             colSpan={7}
                                             className="px-5 py-12 text-center text-xs text-slate-500"
                                         >
-                                            No active offers yet. Move an
-                                            interviewed candidate to the Offer
-                                            stage to generate and track their
-                                            offer here.
+                                            No offers match this filter yet.
+                                            Move an interviewed candidate to the
+                                            Offer stage to generate and track
+                                            their offer here.
                                         </td>
                                     </tr>
                                 ) : (
-                                    offers.map((offer) => (
+                                    filteredOffers.map((offer) => (
                                         <tr
                                             key={offer.ulid}
                                             className="hover:bg-slate-50/70"
@@ -178,11 +208,11 @@ export default function Offers({ offers }: Props) {
                                                 {offer.start_date}
                                             </td>
                                             <td className="px-5 py-3.5 text-right">
-                                                <Button
+                                                <GlassButton
                                                     asChild
                                                     size="sm"
-                                                    variant="outline"
-                                                    className="h-8 rounded-lg text-xs"
+                                                    material="tinted"
+                                                    className={GLASS_BTN_SUBTLE}
                                                 >
                                                     <Link
                                                         href={
@@ -191,7 +221,7 @@ export default function Offers({ offers }: Props) {
                                                     >
                                                         Open Offer
                                                     </Link>
-                                                </Button>
+                                                </GlassButton>
                                             </td>
                                         </tr>
                                     ))

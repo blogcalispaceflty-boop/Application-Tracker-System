@@ -1,11 +1,12 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { Toaster } from '@/components/ui/sonner';
+import { GlassToaster } from '@/components/liquid-glass/glass-toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeAtsTheme } from '@/hooks/use-ats-theme';
 import AppLayout from '@/layouts/app-layout';
 import AtsLayout from '@/layouts/ats-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { initializeLiquidGlass } from '@/lib/liquid-glass-theme';
 import type { Auth } from '@/types';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -36,14 +37,21 @@ void createInertiaApp({
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
-                <Toaster />
+                <GlassToaster
+                    side="bottom"
+                    align="end"
+                    maxVisible={3}
+                    offset={20}
+                    title="Notifications"
+                />
             </TooltipProvider>
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#0a6cff',
     },
 });
 
-// Restore saved ATS light / dark / AMOLED mode and accent theme on load
+// Restore saved ATS light / dark / AMOLED mode, accent theme, and Liquid Glass tempo on load
 initializeAtsTheme();
+initializeLiquidGlass();

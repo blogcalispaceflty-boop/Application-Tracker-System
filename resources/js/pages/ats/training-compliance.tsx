@@ -1,7 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CheckCircle2, Clock, GraduationCap, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { GlassButton } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -45,7 +46,11 @@ interface Props {
     };
 }
 
-export default function TrainingCompliance({ employees, trainings, stats }: Props) {
+export default function TrainingCompliance({
+    employees,
+    trainings,
+    stats,
+}: Props) {
     const [search, setSearch] = useState('');
     const [open, setOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -113,27 +118,44 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                 title="Training & Compliance"
                 subtitle="Assign mandatory onboarding, Fair Housing, safety, and systems training and track completion status."
                 actions={
-                    <Button
+                    <GlassButton
                         type="button"
                         size="sm"
+                        tint={0.3}
+                        icon={<Plus />}
+                        iconPosition="start"
                         onClick={() => setOpen(true)}
                         disabled={employees.length === 0}
-                        style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
-                        className="h-9 rounded-xl text-xs font-bold text-white"
+                        className="text-white"
                     >
-                        <Plus className="mr-1.5 h-3.5 w-3.5" />
                         Assign Training
-                    </Button>
+                    </GlassButton>
                 }
             />
 
             <div className="ats-enter mx-auto w-full max-w-[1560px] space-y-5 px-5 py-5 sm:px-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                        { label: 'Total Assigned', value: stats.total, icon: GraduationCap },
-                        { label: 'Completed', value: stats.completed, icon: CheckCircle2 },
-                        { label: 'In Progress', value: stats.in_progress, icon: Clock },
-                        { label: 'Not Started', value: stats.not_started, icon: GraduationCap },
+                        {
+                            label: 'Total Assigned',
+                            value: stats.total,
+                            icon: GraduationCap,
+                        },
+                        {
+                            label: 'Completed',
+                            value: stats.completed,
+                            icon: CheckCircle2,
+                        },
+                        {
+                            label: 'In Progress',
+                            value: stats.in_progress,
+                            icon: Clock,
+                        },
+                        {
+                            label: 'Not Started',
+                            value: stats.not_started,
+                            icon: GraduationCap,
+                        },
                     ].map((kpi) => {
                         const Icon = kpi.icon;
                         return (
@@ -176,7 +198,8 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
 
                     {filtered.length === 0 ? (
                         <p className="py-12 text-center text-xs text-slate-400">
-                            No training assignments yet. Click &ldquo;Assign Training&rdquo; to add one.
+                            No training assignments yet. Click &ldquo;Assign
+                            Training&rdquo; to add one.
                         </p>
                     ) : (
                         <div className="divide-y divide-slate-100 text-xs">
@@ -186,7 +209,9 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                                     className="flex flex-wrap items-center justify-between gap-3 py-3.5"
                                 >
                                     <div className="min-w-0">
-                                        <p className="font-bold text-slate-900">{tr.title}</p>
+                                        <p className="font-bold text-slate-900">
+                                            {tr.title}
+                                        </p>
                                         <p className="mt-0.5 text-[11px] text-slate-500">
                                             <Link
                                                 href={`/employees/profiles/${tr.application_ulid}`}
@@ -195,7 +220,9 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                                                 {tr.employee_name}
                                             </Link>{' '}
                                             · {tr.category} · {tr.property_name}
-                                            {tr.due_date ? ` · Due ${tr.due_date}` : ''}
+                                            {tr.due_date
+                                                ? ` · Due ${tr.due_date}`
+                                                : ''}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -206,7 +233,10 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                                                     size="sm"
                                                     variant="outline"
                                                     onClick={() =>
-                                                        setStatus(tr.ulid, 'in_progress')
+                                                        setStatus(
+                                                            tr.ulid,
+                                                            'in_progress',
+                                                        )
                                                     }
                                                     className="h-7 rounded-lg text-[11px]"
                                                 >
@@ -217,14 +247,20 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                onClick={() => setStatus(tr.ulid, 'completed')}
+                                                onClick={() =>
+                                                    setStatus(
+                                                        tr.ulid,
+                                                        'completed',
+                                                    )
+                                                }
                                                 className="h-7 rounded-lg bg-emerald-600 text-[11px] text-white hover:bg-emerald-700"
                                             >
                                                 Mark Completed
                                             </Button>
                                         ) : (
                                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                                                <CheckCircle2 className="h-3 w-3" /> Completed
+                                                <CheckCircle2 className="h-3 w-3" />{' '}
+                                                Completed
                                             </span>
                                         )}
                                     </div>
@@ -238,9 +274,12 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-w-md rounded-2xl">
                     <DialogHeader>
-                        <DialogTitle>Assign Training &amp; Compliance</DialogTitle>
+                        <DialogTitle>
+                            Assign Training &amp; Compliance
+                        </DialogTitle>
                         <DialogDescription className="text-xs">
-                            Assign a required course or certification to an employee.
+                            Assign a required course or certification to an
+                            employee.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-3 text-xs">
@@ -249,7 +288,10 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                             <select
                                 value={form.application_ulid}
                                 onChange={(e) =>
-                                    setForm({ ...form, application_ulid: e.target.value })
+                                    setForm({
+                                        ...form,
+                                        application_ulid: e.target.value,
+                                    })
                                 }
                                 required
                                 className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs"
@@ -265,7 +307,9 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                             <Label>Training Module Title</Label>
                             <Input
                                 value={form.title}
-                                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                                onChange={(e) =>
+                                    setForm({ ...form, title: e.target.value })
+                                }
                                 placeholder="e.g., Yardi System Training, Annual Fair Housing"
                                 required
                             />
@@ -275,7 +319,12 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                                 <Label>Category</Label>
                                 <Input
                                     value={form.category}
-                                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            category: e.target.value,
+                                        })
+                                    }
                                     required
                                 />
                             </div>
@@ -284,12 +333,21 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
                                 <Input
                                     type="date"
                                     value={form.due_date}
-                                    onChange={(e) => setForm({ ...form, due_date: e.target.value })}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            due_date: e.target.value,
+                                        })
+                                    }
                                 />
                             </div>
                         </div>
                         <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setOpen(false)}
+                            >
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={submitting}>
@@ -302,4 +360,3 @@ export default function TrainingCompliance({ employees, trainings, stats }: Prop
         </div>
     );
 }
-

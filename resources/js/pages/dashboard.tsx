@@ -7,11 +7,9 @@ import {
     Calendar,
     CheckCircle2,
     Clock,
-    Columns3,
     FileText,
     Globe,
     Layers,
-    LayoutList,
     Mail,
     MapPin,
     MoreHorizontal,
@@ -24,17 +22,18 @@ import {
     X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { GlassFilterDropdown } from '@/components/glass-filter-dropdown';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+    GlassDropdownMenu,
+    GlassDropdownMenuContent,
+    GlassDropdownMenuItem,
+    GlassDropdownMenuSeparator,
+    GlassDropdownMenuTrigger,
+} from '@/components/liquid-glass/glass-dropdown-menu';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
+import { GLASS_BTN_PRIMARY, GLASS_BTN_SUBTLE } from '@/lib/liquid-glass-theme';
 import { dashboard } from '@/routes';
 import { stage as updateApplicationStage } from '@/routes/ats/applications';
 import { checklist } from '@/routes/ats/onboarding';
@@ -316,24 +315,19 @@ export default function Dashboard({
 
             {/* Full-Width Cinematic Hero */}
             <AtsHeroBanner
-                badge="Live Redis & Multi-Portal Command Center"
+                badge="Live"
                 title="Recruitment & HR Workflow"
                 subtitle="Real-time talent acquisition, portal ingestion, onboarding readiness, and workforce operations."
                 actions={
-                    <Button
+                    <GlassButton
                         asChild
-                        size="sm"
-                        variant="outline"
-                        className="rounded-xl border-white/25 bg-white/10 text-white backdrop-blur-xs hover:bg-white/20 hover:text-white"
+                        size="md"
+                        tint={0.3}
+                        icon={<Briefcase />}
+                        iconPosition="start"
                     >
-                        <Link href="/job-openings">
-                            <Briefcase
-                                className="mr-1.5 h-4 w-4"
-                                aria-hidden="true"
-                            />
-                            Job Openings
-                        </Link>
-                    </Button>
+                        <Link href="/job-openings">Job Openings</Link>
+                    </GlassButton>
                 }
             />
 
@@ -499,11 +493,13 @@ export default function Dashboard({
                                 </p>
                             </div>
                             {hasActiveFilters && (
-                                <Button
+                                <GlassButton
                                     type="button"
                                     size="sm"
-                                    variant="outline"
-                                    className="h-8 rounded-lg text-xs"
+                                    material="tinted"
+                                    icon={<X />}
+                                    iconPosition="start"
+                                    className={GLASS_BTN_SUBTLE}
                                     onClick={() =>
                                         applyFilter({
                                             position: '',
@@ -515,12 +511,8 @@ export default function Dashboard({
                                         })
                                     }
                                 >
-                                    <X
-                                        className="mr-1 h-3.5 w-3.5"
-                                        aria-hidden="true"
-                                    />{' '}
                                     Reset Filters
-                                </Button>
+                                </GlassButton>
                             )}
                         </div>
 
@@ -691,109 +683,107 @@ export default function Dashboard({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5">
-                            {/* Segmented View Toggle (Table vs Board) */}
-                            <div
-                                role="group"
+                            {/* Liquid Glass Segmented View Toggle (Table vs Board) */}
+                            <GlassTabs
                                 aria-label="Pipeline view mode"
-                                className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('table')}
-                                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                                        viewMode === 'table'
-                                            ? 'bg-white text-[#081726] shadow-2xs'
-                                            : 'text-slate-500 hover:text-slate-900'
-                                    }`}
-                                >
-                                    <LayoutList
-                                        className="h-3.5 w-3.5"
-                                        aria-hidden="true"
-                                    />
-                                    Table
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('board')}
-                                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                                        viewMode === 'board'
-                                            ? 'bg-white text-[#081726] shadow-2xs'
-                                            : 'text-slate-500 hover:text-slate-900'
-                                    }`}
-                                >
-                                    <Columns3
-                                        className="h-3.5 w-3.5"
-                                        aria-hidden="true"
-                                    />
-                                    Board
-                                </button>
-                            </div>
-
-                            <select
-                                aria-label="Filter by position"
-                                value={filters.position}
-                                onChange={(e) =>
-                                    applyFilter({ position: e.target.value })
+                                size="md"
+                                value={viewMode}
+                                onValueChange={(v) =>
+                                    setViewMode(v as 'table' | 'board')
                                 }
-                                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#0369A1] focus:outline-none"
-                            >
-                                <option value="">All Positions</option>
-                                {positions.map((pos) => (
-                                    <option key={pos} value={pos}>
-                                        {pos}
-                                    </option>
-                                ))}
-                            </select>
+                                options={[
+                                    { value: 'table', label: 'Table' },
+                                    { value: 'board', label: 'Board' },
+                                ]}
+                            />
 
-                            <select
-                                aria-label="Filter by application status"
-                                value={filters.status}
-                                onChange={(e) =>
-                                    applyFilter({ status: e.target.value })
+                            <GlassFilterDropdown
+                                ariaLabel="Filter by position"
+                                placeholder="All Positions"
+                                value={filters.position || '__all__'}
+                                onValueChange={(v) => {
+                                    const next = v === '__all__' ? '' : v;
+                                    if (next !== filters.position) {
+                                        applyFilter({ position: next });
+                                    }
+                                }}
+                                className="w-44"
+                                options={[
+                                    {
+                                        value: '__all__',
+                                        label: 'All Positions',
+                                    },
+                                    ...Array.from(
+                                        new Set(
+                                            (positions ?? []).filter(Boolean),
+                                        ),
+                                    ).map((pos) => ({
+                                        value: pos,
+                                        label: pos,
+                                    })),
+                                ]}
+                            />
+
+                            <GlassFilterDropdown
+                                ariaLabel="Filter by status"
+                                placeholder="All Statuses"
+                                value={filters.status || '__all__'}
+                                onValueChange={(v) => {
+                                    const next = v === '__all__' ? '' : v;
+                                    if (next !== filters.status) {
+                                        applyFilter({ status: next });
+                                    }
+                                }}
+                                className="w-40"
+                                options={[
+                                    { value: '__all__', label: 'All Statuses' },
+                                    ...(statuses ?? [])
+                                        .filter((s) => Boolean(s.value))
+                                        .map(({ value, label }) => ({
+                                            value,
+                                            label,
+                                        })),
+                                ]}
+                            />
+
+                            <GlassFilterDropdown
+                                ariaLabel="Filter by property"
+                                placeholder="All Properties"
+                                value={
+                                    filters.property_id
+                                        ? String(filters.property_id)
+                                        : '__all__'
                                 }
-                                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700"
-                            >
-                                <option value="">All Statuses</option>
-                                {statuses.map(({ value, label }) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </select>
+                                onValueChange={(v) => {
+                                    const next =
+                                        v === '__all__' ? null : Number(v);
+                                    if (next !== filters.property_id) {
+                                        applyFilter({ property_id: next });
+                                    }
+                                }}
+                                className="w-44"
+                                options={[
+                                    {
+                                        value: '__all__',
+                                        label: 'All Properties',
+                                    },
+                                    ...(properties ?? []).map((prop) => ({
+                                        value: String(prop.id),
+                                        label: prop.name,
+                                    })),
+                                ]}
+                            />
 
-                            <select
-                                aria-label="Filter by property"
-                                value={filters.property_id ?? ''}
-                                onChange={(e) =>
-                                    applyFilter({
-                                        property_id: e.target.value
-                                            ? Number(e.target.value)
-                                            : null,
-                                    })
-                                }
-                                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#0369A1] focus:outline-none"
-                            >
-                                <option value="">All Properties</option>
-                                {properties.map((prop) => (
-                                    <option key={prop.id} value={prop.id}>
-                                        {prop.name}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <Button
+                            <GlassButton
                                 asChild
-                                size="sm"
-                                className="rounded-xl bg-[#081726] text-white hover:bg-[#133252]"
+                                size="md"
+                                material="tinted"
+                                icon={<Plus />}
+                                iconPosition="start"
+                                className={GLASS_BTN_PRIMARY}
                             >
-                                <Link href="/apply">
-                                    <Plus
-                                        className="mr-1 h-4 w-4"
-                                        aria-hidden="true"
-                                    />{' '}
-                                    Add Candidate
-                                </Link>
-                            </Button>
+                                <Link href="/apply">Add Candidate</Link>
+                            </GlassButton>
                         </div>
                     </div>
 
@@ -954,85 +944,72 @@ export default function Dashboard({
                                                             )}
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
-                                                        <div className="inline-flex items-center gap-1.5">
-                                                            <Button
-                                                                asChild
-                                                                size="sm"
-                                                                variant="outline"
-                                                                className="h-8 rounded-lg px-3 text-xs font-semibold"
+                                                        <div className="inline-flex items-center gap-2">
+                                                            <Link
+                                                                href={`/interviews/${row.ulid}`}
+                                                                className="inline-flex h-8 items-center rounded-full border border-black/10 bg-white/80 px-3.5 text-xs font-semibold text-slate-800 transition hover:border-[var(--ats-accent)] hover:text-[var(--ats-accent)] dark:border-white/15 dark:bg-white/10 dark:text-white"
                                                             >
-                                                                <Link
-                                                                    href={`/interviews/${row.ulid}`}
+                                                                View
+                                                            </Link>
+                                                            <GlassDropdownMenu>
+                                                                <GlassDropdownMenuTrigger
+                                                                    aria-label={`Actions for ${row.candidate_name}`}
+                                                                    className="h-8 w-8 !px-0"
                                                                 >
-                                                                    View
-                                                                </Link>
-                                                            </Button>
-                                                            <DropdownMenu>
-                                                                <DropdownMenuTrigger
-                                                                    asChild
-                                                                >
-                                                                    <button
-                                                                        type="button"
-                                                                        aria-label={`Actions for ${row.candidate_name}`}
-                                                                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-800"
+                                                                    <MoreHorizontal
+                                                                        className="h-4 w-4"
+                                                                        aria-hidden="true"
+                                                                    />
+                                                                </GlassDropdownMenuTrigger>
+                                                                <GlassDropdownMenuContent align="end">
+                                                                    <GlassDropdownMenuItem
+                                                                        onSelect={() =>
+                                                                            router.visit(
+                                                                                `/interviews/${row.ulid}`,
+                                                                            )
+                                                                        }
                                                                     >
-                                                                        <MoreHorizontal
-                                                                            className="h-4 w-4"
-                                                                            aria-hidden="true"
-                                                                        />
-                                                                    </button>
-                                                                </DropdownMenuTrigger>
-                                                                <DropdownMenuContent
-                                                                    align="end"
-                                                                    className="w-52 rounded-xl"
-                                                                >
-                                                                    <DropdownMenuLabel>
-                                                                        Candidate
-                                                                        Actions
-                                                                    </DropdownMenuLabel>
-                                                                    <DropdownMenuItem
-                                                                        asChild
-                                                                    >
-                                                                        <Link
-                                                                            href={`/interviews/${row.ulid}`}
-                                                                        >
-                                                                            Interview
-                                                                            &amp;
-                                                                            Offer
-                                                                        </Link>
-                                                                    </DropdownMenuItem>
+                                                                        Interview
+                                                                        &amp;
+                                                                        Offer
+                                                                    </GlassDropdownMenuItem>
                                                                     {row.resume_url && (
-                                                                        <DropdownMenuItem
-                                                                            asChild
-                                                                        >
-                                                                            <a
-                                                                                href={
+                                                                        <GlassDropdownMenuItem
+                                                                            onSelect={() => {
+                                                                                if (
                                                                                     row.resume_url
+                                                                                ) {
+                                                                                    window.open(
+                                                                                        row.resume_url,
+                                                                                        '_blank',
+                                                                                        'noopener,noreferrer',
+                                                                                    );
                                                                                 }
-                                                                            >
-                                                                                Download
-                                                                                Resume
-                                                                            </a>
-                                                                        </DropdownMenuItem>
+                                                                            }}
+                                                                        >
+                                                                            Download
+                                                                            Resume
+                                                                        </GlassDropdownMenuItem>
                                                                     )}
                                                                     {(row.stage ===
                                                                         'onboarding' ||
                                                                         row.stage ===
                                                                             'active_employee') && (
-                                                                        <DropdownMenuItem
-                                                                            asChild
+                                                                        <GlassDropdownMenuItem
+                                                                            onSelect={() =>
+                                                                                router.visit(
+                                                                                    checklist(
+                                                                                        row.ulid,
+                                                                                    )
+                                                                                        .url,
+                                                                                )
+                                                                            }
                                                                         >
-                                                                            <Link
-                                                                                href={checklist(
-                                                                                    row.ulid,
-                                                                                )}
-                                                                            >
-                                                                                Onboarding
-                                                                                Checklist
-                                                                            </Link>
-                                                                        </DropdownMenuItem>
+                                                                            Onboarding
+                                                                            Checklist
+                                                                        </GlassDropdownMenuItem>
                                                                     )}
-                                                                    <DropdownMenuSeparator />
+                                                                    <GlassDropdownMenuSeparator />
                                                                     {![
                                                                         'onboarding',
                                                                         'active_employee',
@@ -1055,11 +1032,11 @@ export default function Dashboard({
                                                                             (
                                                                                 ms,
                                                                             ) => (
-                                                                                <DropdownMenuItem
+                                                                                <GlassDropdownMenuItem
                                                                                     key={
                                                                                         ms.value
                                                                                     }
-                                                                                    onClick={() =>
+                                                                                    onSelect={() =>
                                                                                         handleStageMove(
                                                                                             row.ulid,
                                                                                             row.candidate_name,
@@ -1071,11 +1048,11 @@ export default function Dashboard({
                                                                                     {
                                                                                         ms.label
                                                                                     }
-                                                                                </DropdownMenuItem>
+                                                                                </GlassDropdownMenuItem>
                                                                             ),
                                                                         )}
-                                                                </DropdownMenuContent>
-                                                            </DropdownMenu>
+                                                                </GlassDropdownMenuContent>
+                                                            </GlassDropdownMenu>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -1190,7 +1167,12 @@ export default function Dashboard({
                             </p>
                             <div className="flex gap-2">
                                 {pagination.previous && (
-                                    <Button asChild variant="outline" size="sm">
+                                    <GlassButton
+                                        asChild
+                                        size="sm"
+                                        material="tinted"
+                                        className={GLASS_BTN_SUBTLE}
+                                    >
                                         <Link
                                             href={pagination.previous}
                                             preserveState
@@ -1198,10 +1180,15 @@ export default function Dashboard({
                                         >
                                             Previous
                                         </Link>
-                                    </Button>
+                                    </GlassButton>
                                 )}
                                 {pagination.next && (
-                                    <Button asChild variant="outline" size="sm">
+                                    <GlassButton
+                                        asChild
+                                        size="sm"
+                                        material="tinted"
+                                        className={GLASS_BTN_SUBTLE}
+                                    >
                                         <Link
                                             href={pagination.next}
                                             preserveState
@@ -1209,7 +1196,7 @@ export default function Dashboard({
                                         >
                                             Next
                                         </Link>
-                                    </Button>
+                                    </GlassButton>
                                 )}
                             </div>
                         </nav>

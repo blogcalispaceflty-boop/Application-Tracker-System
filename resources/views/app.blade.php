@@ -43,6 +43,7 @@
                     }
 
                     root.dataset.atsAccent = accent;
+                    root.dataset.glassMode = window.localStorage.getItem('ats_glass_mode') === 'off' ? 'off' : 'on';
                     root.style.setProperty('--ats-accent', palette.accent);
                     root.style.setProperty('--ats-accent-pill', palette.pill);
                     root.style.setProperty('--ats-sidebar-bg', mode === 'amoled' ? '#000000' : palette.sidebar);

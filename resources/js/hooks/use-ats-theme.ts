@@ -19,6 +19,21 @@ export interface CustomThemeColors {
 const MODE_KEY = 'ats_theme_mode';
 const ACCENT_KEY = 'ats_theme_accent';
 const CUSTOM_KEY = 'ats_theme_custom';
+const GLASS_KEY = 'ats_glass_mode';
+
+export function getStoredGlassMode(): boolean {
+    if (typeof window === 'undefined') {
+        return true;
+    }
+    return window.localStorage.getItem(GLASS_KEY) !== 'off';
+}
+
+export function applyGlassMode(enabled: boolean): void {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    document.documentElement.dataset.glassMode = enabled ? 'on' : 'off';
+}
 
 export const DEFAULT_CUSTOM_COLORS: CustomThemeColors = {
     accent: '#2563EB',
@@ -149,8 +164,10 @@ export function initializeAtsTheme(): void {
     const storedMode = (window.localStorage.getItem(MODE_KEY) as AtsThemeMode | null) ?? 'light';
     const storedAccent = (window.localStorage.getItem(ACCENT_KEY) as AtsAccentTheme | null) ?? 'sapphire';
     const storedCustom = getStoredCustomColors();
+    const storedGlass = getStoredGlassMode();
 
     applyAtsTheme(storedMode, storedAccent, storedCustom);
+    applyGlassMode(storedGlass);
 }
 
 const THEME_SYNC_EVENT = 'ats-theme-changed';
@@ -174,6 +191,10 @@ export function useAtsTheme() {
         getStoredCustomColors(),
     );
 
+    const [glassMode, setGlassModeState] = useState<boolean>(() =>
+        getStoredGlassMode(),
+    );
+
     useEffect(() => {
         const handleSync = () => {
             const nextMode =
@@ -181,10 +202,13 @@ export function useAtsTheme() {
             const nextAccent =
                 (window.localStorage.getItem(ACCENT_KEY) as AtsAccentTheme | null) ?? 'sapphire';
             const nextCustom = getStoredCustomColors();
+            const nextGlass = getStoredGlassMode();
             setModeState(nextMode);
             setAccentState(nextAccent);
             setCustomColorsState(nextCustom);
+            setGlassModeState(nextGlass);
             applyAtsTheme(nextMode, nextAccent, nextCustom);
+            applyGlassMode(nextGlass);
         };
 
         window.addEventListener(THEME_SYNC_EVENT, handleSync);
@@ -242,13 +266,29 @@ export function useAtsTheme() {
         return next;
     }, [mode, setMode]);
 
+    const setGlassMode = useCallback((enabled: boolean) => {
+        setGlassModeState(enabled);
+        window.localStorage.setItem(GLASS_KEY, enabled ? 'on' : 'off');
+        applyGlassMode(enabled);
+        window.dispatchEvent(new Event(THEME_SYNC_EVENT));
+    }, []);
+
+    const toggleGlassMode = useCallback(() => {
+        const next = !getStoredGlassMode();
+        setGlassMode(next);
+        return next;
+    }, [setGlassMode]);
+
     return {
         mode,
         accent,
         customColors,
+        glassMode,
         setMode,
         setAccent,
         updateCustomColors,
         cycleMode,
+        setGlassMode,
+        toggleGlassMode,
     };
 }

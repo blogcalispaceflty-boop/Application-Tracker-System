@@ -156,14 +156,15 @@
     --ats-teal: #0d9488;
     --ats-sky: #2563eb;
     --ats-amber: #f59e0b;
-    --ats-canvas: #f3f6fa;
-    --ats-surface: #ffffff;
-    --ats-surface-subtle: #f8fafc;
-    --ats-border: #e2e8f0;
+    --ats-canvas: #f2f5fa;
+    --ats-surface: rgba(255, 255, 255, 0.92);
+    --ats-surface-subtle: #f5f7fb;
+    --ats-border: rgba(15, 23, 42, 0.08);
     --ats-accent: #2563eb;
     --ats-accent-pill: #38bdf8;
     --ats-sidebar-bg: #0b1221;
-    --ats-header-bg: rgba(255, 255, 255, 0.92);
+    --ats-header-bg: rgba(248, 250, 252, 0.86);
+    --glass-tint: #ffffff;
 }
 
 .ats-accent-bar {
@@ -182,11 +183,12 @@
 
 /* Standard Dark Mode */
 .dark {
-    --ats-canvas: #0b1120;
-    --ats-surface: #111827;
-    --ats-surface-subtle: #1e293b;
-    --ats-border: #1e293b;
-    --ats-header-bg: rgba(17, 24, 39, 0.92);
+    --ats-canvas: #090e1a;
+    --ats-surface: rgba(17, 24, 39, 0.88);
+    --ats-surface-subtle: #151e2e;
+    --ats-border: rgba(255, 255, 255, 0.09);
+    --ats-header-bg: rgba(11, 17, 32, 0.86);
+    --glass-tint: #090e1a;
 }
 
 /* True AMOLED Pure Black Mode (#000000) */
@@ -206,7 +208,8 @@
     --ats-surface-subtle: #111318;
     --ats-border: #1c1f26;
     --ats-sidebar-bg: #000000;
-    --ats-header-bg: rgba(0, 0, 0, 0.95);
+    --ats-header-bg: rgba(0, 0, 0, 0.92);
+    --glass-tint: #000000;
 }
 
 @keyframes atsFadeUp {
@@ -214,6 +217,7 @@
         opacity: 0;
         transform: translateY(8px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -225,21 +229,17 @@
 }
 
 .ats-sidebar {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--ats-accent) 16%, var(--ats-sidebar-bg)) 0%,
-        var(--ats-sidebar-bg) 28%,
-        color-mix(in srgb, var(--ats-sidebar-bg) 92%, #000000) 100%
-    );
+    background: linear-gradient(180deg,
+            color-mix(in srgb, var(--ats-accent) 16%, var(--ats-sidebar-bg)) 0%,
+            var(--ats-sidebar-bg) 28%,
+            color-mix(in srgb, var(--ats-sidebar-bg) 92%, #000000) 100%);
 }
 
 .dark.amoled .ats-sidebar {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--ats-accent) 12%, #000000) 0%,
-        #000000 32%,
-        #000000 100%
-    );
+    background: linear-gradient(180deg,
+            color-mix(in srgb, var(--ats-accent) 12%, #000000) 0%,
+            #000000 32%,
+            #000000 100%);
 }
 
 /* Slim, Modern, Theme-Aware Scrollbars */
@@ -298,7 +298,9 @@
 }
 
 .ats-sidebar nav:hover::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--ats-accent-pill) 55%, rgba(255, 255, 255, 0.2));
+    background-color: color-mix(in srgb,
+            var(--ats-accent-pill) 55%,
+            rgba(255, 255, 255, 0.2));
 }
 
 .ats-header {
@@ -309,10 +311,21 @@
 .ats-surface {
     background-color: var(--ats-surface);
     border: 1px solid var(--ats-border);
-    border-radius: 1rem;
+    border-radius: 1.5rem;
     box-shadow:
         0 1px 2px rgba(15, 23, 42, 0.04),
-        0 4px 16px -4px rgba(15, 23, 42, 0.05);
+        0 10px 30px -10px rgba(15, 23, 42, 0.06);
+}
+
+/* Ambient subtle background on light canvas so clear Liquid Glass controls refract colour */
+.ats-shell main {
+    background-image:
+        radial-gradient(ellipse 75% 40% at 15% 0%,
+            color-mix(in srgb, var(--ats-accent) 7%, transparent),
+            transparent 65%),
+        radial-gradient(ellipse 60% 35% at 88% 8%,
+            color-mix(in srgb, var(--ats-accent-pill) 8%, transparent),
+            transparent 60%);
 }
 
 .dark .ats-surface {
@@ -354,6 +367,58 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--ats-accent) 25%, transparent) !important;
 }
 
+/* Liquid Glass Inputs & Search: keep inner native <input> borderless, transparent on browser autofill, and apply a clean pill focus ring on the outer glass capsule */
+[data-glass-host] input,
+[data-glass-host] input:focus,
+[data-glass-host] input:focus-visible,
+.ats-shell [data-glass-host] input,
+.ats-shell [data-glass-host] input:focus,
+.ats-shell [data-glass-host] input:focus-visible,
+.dark .ats-shell [data-glass-host] input,
+.dark .ats-shell [data-glass-host] input:focus {
+    border: 0 !important;
+    border-color: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+[data-glass-host] input:-webkit-autofill,
+[data-glass-host] input:-webkit-autofill:hover,
+[data-glass-host] input:-webkit-autofill:focus,
+[data-glass-host] input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+    box-shadow: 0 0 0 1000px transparent inset !important;
+    -webkit-text-fill-color: currentColor !important;
+    caret-color: currentColor !important;
+    background-color: transparent !important;
+    transition: background-color 999999s ease-in-out 0s !important;
+}
+
+[data-glass-host]:has(input:focus) {
+    box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--ats-accent, #2563eb) 42%, transparent),
+        0 6px 20px -6px color-mix(in srgb, var(--ats-accent, #2563eb) 28%, transparent);
+    transition: box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Inline toolbar GlassSelect: keeps the accessible label for screen readers while removing its layout height & gap so the 48px trigger aligns pixel-perfectly with GlassTabs and GlassInput */
+.glass-select-inline {
+    gap: 0 !important;
+}
+
+.glass-select-inline> :first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
 /* Comprehensive Dark & AMOLED Whole-Page Surface + Text + Badge Adaptation */
 .dark .ats-shell {
     background-color: var(--ats-canvas);
@@ -361,8 +426,8 @@
 }
 
 .dark .ats-shell .ats-surface,
-.dark .ats-shell .bg-white,
-.dark .ats-shell .bg-white\/95 {
+.dark .ats-shell .bg-white:not([data-glass-host]):not([data-glass-popup]),
+.dark .ats-shell .bg-white\/95:not([data-glass-host]):not([data-glass-popup]) {
     background-color: var(--ats-surface) !important;
     border-color: var(--ats-border) !important;
 }
@@ -384,10 +449,12 @@
 }
 
 .dark .ats-shell tbody tr:hover {
-    background-color: color-mix(in srgb, var(--ats-accent) 10%, var(--ats-surface)) !important;
+    background-color: color-mix(in srgb,
+            var(--ats-accent) 10%,
+            var(--ats-surface)) !important;
 }
 
-.dark .ats-shell input,
+.dark .ats-shell input:not([data-glass-host] input),
 .dark .ats-shell select,
 .dark .ats-shell textarea {
     background-color: var(--ats-surface-subtle) !important;
@@ -400,7 +467,9 @@
 .dark .ats-shell .bg-sky-50,
 .dark .ats-shell .bg-sky-50\/70,
 .dark .ats-shell .bg-sky-50\/60 {
-    background-color: color-mix(in srgb, var(--ats-accent) 18%, transparent) !important;
+    background-color: color-mix(in srgb,
+            var(--ats-accent) 18%,
+            transparent) !important;
     color: #bae6fd !important;
 }
 
@@ -450,7 +519,7 @@
     --tw-ring-color: var(--ats-border) !important;
 }
 
-.dark .ats-shell .divide-slate-100 > :not(:last-child) {
+.dark .ats-shell .divide-slate-100> :not(:last-child) {
     border-color: var(--ats-border) !important;
 }
 
@@ -472,11 +541,9 @@
 
 /* Subtle accent-tinted ambient glow at the top of Dark / AMOLED canvas */
 .dark .ats-shell main {
-    background-image: radial-gradient(
-        ellipse 70% 35% at 50% 0%,
-        color-mix(in srgb, var(--ats-accent) 14%, transparent),
-        transparent 70%
-    );
+    background-image: radial-gradient(ellipse 70% 35% at 50% 0%,
+            color-mix(in srgb, var(--ats-accent) 14%, transparent),
+            transparent 70%);
 }
 
 .ats-surface-interactive {
@@ -503,124 +570,265 @@
     }
 }
 
-/* ============================================================================
-   High-Contrast Sonner Toaster Styles (Light, Dark & AMOLED Themes)
-   ============================================================================ */
-[data-sonner-toaster] [data-sonner-toast] {
-    background: #ffffff !important;
+/* ==========================================================================
+   Regular UI Mode (Liquid Glass Disabled: html[data-glass-mode="off"])
+   Restores the exact original pre-Liquid-Glass ATS UI tokens, rounded-xl
+   buttons & inputs, solid slate surfaces, and crisp borders across
+   Light, Dark, and AMOLED modes — with zero WebGL2 glass or sweep effects.
+   ========================================================================== */
+
+html[data-glass-mode='off'] {
+    --ats-canvas: #f3f6fa;
+    --ats-surface: #ffffff;
+    --ats-surface-subtle: #f8fafc;
+    --ats-border: #e2e8f0;
+    --ats-header-bg: rgba(255, 255, 255, 0.94);
+}
+
+html.dark[data-glass-mode='off'] {
+    --ats-canvas: #0b1120;
+    --ats-surface: #111827;
+    --ats-surface-subtle: #1e293b;
+    --ats-border: #1e293b;
+    --ats-header-bg: rgba(17, 24, 39, 0.94);
+}
+
+html.dark.amoled[data-glass-mode='off'] {
+    --ats-canvas: #000000;
+    --ats-surface: #080a0f;
+    --ats-surface-subtle: #111318;
+    --ats-border: #1c1f26;
+    --ats-header-bg: rgba(0, 0, 0, 0.96);
+}
+
+/* Hide WebGL2 glass canvases, heavy card shadow layer & restore crisp CSS fallbacks */
+html[data-glass-mode='off'] [data-glass-host]>canvas,
+html[data-glass-mode='off'] [data-glass-host]>span[aria-hidden][style*='z-index: -2'] {
+    display: none !important;
+}
+
+html[data-glass-mode='off'] [data-glass-ready] [data-glass-fallback] {
+    visibility: visible !important;
+}
+
+/* Flatten ambient radial glows & auth mesh into clean solid regular canvas */
+html[data-glass-mode='off'] .ats-shell main {
+    background-image: none !important;
+}
+
+html[data-glass-mode='off'] .ats-glass-ambient {
+    display: none !important;
+}
+
+html[data-glass-mode='off'] .ats-auth-backdrop {
+    background-image: none !important;
+    background-color: var(--ats-canvas) !important;
+}
+
+/* Original crisp rounded-2xl surface cards */
+html[data-glass-mode='off'] .ats-surface {
+    border-radius: 1rem !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+html.dark[data-glass-mode='off'] .ats-surface {
+    box-shadow: none !important;
+}
+
+/* Base Regular UI styling for all Glass hosts (buttons, cards, triggers, popups) */
+html[data-glass-mode='off'] [data-glass-host],
+html[data-glass-mode='off'] [data-glass-host][data-glass-ready] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: #ffffff !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-color: #e2e8f0 !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
     color: #0f172a !important;
-    border: 1px solid #cbd5e1 !important;
-    border-radius: 0.875rem !important;
-    box-shadow:
-        0 10px 30px -6px rgba(15, 23, 42, 0.16),
-        0 4px 10px -2px rgba(15, 23, 42, 0.08) !important;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        box-shadow 150ms ease,
+        opacity 150ms ease !important;
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-title] {
-    color: #0f172a !important;
-    font-weight: 700 !important;
-    font-size: 0.8125rem !important;
+html.dark[data-glass-mode='off'] [data-glass-host],
+html.dark[data-glass-mode='off'] [data-glass-host][data-glass-ready] {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+    color: #f1f5f9 !important;
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-description] {
-    color: #475569 !important;
-    font-size: 0.75rem !important;
+html.dark.amoled[data-glass-mode='off'] [data-glass-host],
+html.dark.amoled[data-glass-mode='off'] [data-glass-host][data-glass-ready] {
+    background-color: #111318 !important;
+    border-color: #1c1f26 !important;
+    box-shadow: none !important;
+    color: #f8fafc !important;
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
-    background: #f8fafc !important;
-    color: #475569 !important;
+/* Original Regular UI Input & Search Boxes (rounded-xl, crisp light fill, never dark in light mode) */
+html[data-glass-mode='off'] [data-glass-host]:has(input),
+html[data-glass-mode='off'] [data-glass-host][data-glass-ready]:has(input) {
+    background-color: #f8fafc !important;
     border-color: #cbd5e1 !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    color: #0f172a !important;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type='success'] {
-    border-left: 4px solid #10b981 !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
-    color: #059669 !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='error'] {
-    border-left: 4px solid #ef4444 !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
-    color: #dc2626 !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='warning'] {
-    border-left: 4px solid #f59e0b !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='warning'] [data-icon] {
-    color: #d97706 !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='info'] {
-    border-left: 4px solid var(--ats-accent, #2563eb) !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='info'] [data-icon] {
-    color: var(--ats-accent, #2563eb) !important;
-}
-
-/* Dark Mode Toasts */
-.dark [data-sonner-toaster] [data-sonner-toast] {
-    background: #111827 !important;
-    color: #f8fafc !important;
-    border: 1px solid #334155 !important;
-    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.55) !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast] [data-title] {
+html.dark[data-glass-mode='off'] [data-glass-host]:has(input),
+html.dark[data-glass-mode='off'] [data-glass-host][data-glass-ready]:has(input) {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
     color: #f8fafc !important;
 }
 
-.dark [data-sonner-toaster] [data-sonner-toast] [data-description] {
-    color: #cbd5e1 !important;
+html.dark.amoled[data-glass-mode='off'] [data-glass-host]:has(input),
+html.dark.amoled[data-glass-mode='off'] [data-glass-host][data-glass-ready]:has(input) {
+    background-color: #111318 !important;
+    border-color: #1c1f26 !important;
+    color: #f8fafc !important;
 }
 
-.dark [data-sonner-toaster] [data-sonner-toast] [data-close-button] {
-    background: #1e293b !important;
-    color: #e2e8f0 !important;
+html[data-glass-mode='off'] [data-glass-host]:has(input:focus),
+html[data-glass-mode='off'] [data-glass-host][data-glass-ready]:has(input:focus) {
+    background-color: #ffffff !important;
+    border-color: var(--ats-accent, #2563eb) !important;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ats-accent, #2563eb) 16%, transparent) !important;
+}
+
+html.dark[data-glass-mode='off'] [data-glass-host]:has(input:focus),
+html.dark[data-glass-mode='off'] [data-glass-host][data-glass-ready]:has(input:focus) {
+    background-color: #0f172a !important;
+}
+
+html.dark.amoled[data-glass-mode='off'] [data-glass-host]:has(input:focus),
+html.dark.amoled[data-glass-mode='off'] [data-glass-host][data-glass-ready]:has(input:focus) {
+    background-color: #080a0f !important;
+}
+
+/* Keep native <input> text crisp inside GlassInput in Regular UI mode */
+html[data-glass-mode='off'] [data-glass-host] input {
+    color: #0f172a !important;
+}
+
+html.dark[data-glass-mode='off'] [data-glass-host] input {
+    color: #f8fafc !important;
+}
+
+/* Original Regular UI Segmented Tabs */
+html[data-glass-mode='off'] [role='radiogroup']:has([data-glass-highlight]) {
+    background-color: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 0.75rem !important;
+    padding: 3px !important;
+}
+
+html.dark[data-glass-mode='off'] [role='radiogroup']:has([data-glass-highlight]) {
+    background-color: #1e293b !important;
     border-color: #334155 !important;
 }
 
-.dark [data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
-    color: #34d399 !important;
+html.dark.amoled[data-glass-mode='off'] [role='radiogroup']:has([data-glass-highlight]) {
+    background-color: #111318 !important;
+    border-color: #1c1f26 !important;
 }
 
-.dark [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
-    color: #f87171 !important;
+html[data-glass-mode='off'] [data-glass-highlight] {
+    border-radius: 0.5rem !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+    opacity: 1 !important;
 }
 
-.dark [data-sonner-toaster] [data-sonner-toast][data-type='warning'] [data-icon] {
-    color: #fbbf24 !important;
+html.dark[data-glass-mode='off'] [data-glass-highlight] {
+    background-color: #0f172a !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
 }
 
-.dark [data-sonner-toaster] [data-sonner-toast][data-type='info'] [data-icon] {
-    color: var(--ats-accent-pill, #38bdf8) !important;
+html.dark.amoled[data-glass-mode='off'] [data-glass-highlight] {
+    background-color: #1c1f26 !important;
 }
 
-/* AMOLED Pure Black Mode Toasts */
-.dark.amoled [data-sonner-toaster] [data-sonner-toast] {
-    background: #0b0e14 !important;
+/* Original Regular UI Popups, Dropdowns, Menus, Dialogs */
+html[data-glass-mode='off'] [data-glass-popup],
+html[data-glass-mode='off'] [data-glass-popup][data-glass-host] {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14) !important;
+}
+
+html.dark[data-glass-mode='off'] [data-glass-popup],
+html.dark[data-glass-mode='off'] [data-glass-popup][data-glass-host] {
+    background-color: #111827 !important;
+    border-color: #1e293b !important;
+    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.dark.amoled[data-glass-mode='off'] [data-glass-popup],
+html.dark.amoled[data-glass-mode='off'] [data-glass-popup][data-glass-host] {
+    background-color: #080a0f !important;
+    border-color: #1c1f26 !important;
+}
+
+/* Preserve Original Semantic Button Colors in Regular UI Mode */
+html[data-glass-mode='off'] [data-glass-host][class*='bg-[var(--ats-accent'] {
+    background-color: var(--ats-accent, #2563eb) !important;
+    border-color: transparent !important;
     color: #ffffff !important;
-    border: 1px solid #272c38 !important;
-    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.85) !important;
+    box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.15) !important;
 }
 
-.dark.amoled [data-sonner-toaster] [data-sonner-toast] [data-title] {
+html[data-glass-mode='off'] [data-glass-host][class*='bg-rose-600'] {
+    background-color: #e11d48 !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px -2px rgba(225, 29, 72, 0.35) !important;
+}
+
+html[data-glass-mode='off'] [data-glass-host][class*='bg-emerald-600'] {
+    background-color: #059669 !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px -2px rgba(5, 150, 105, 0.35) !important;
+}
+
+html[data-glass-mode='off'] [data-glass-host][class*='bg-neutral-900'] {
+    background-color: #0f172a !important;
+    border-color: transparent !important;
     color: #ffffff !important;
 }
 
-.dark.amoled [data-sonner-toaster] [data-sonner-toast] [data-description] {
-    color: #cbd5e1 !important;
+html.dark[data-glass-mode='off'] [data-glass-host][class*='bg-neutral-900'] {
+    background-color: #f8fafc !important;
+    border-color: transparent !important;
+    color: #0f172a !important;
 }
 
-.dark.amoled [data-sonner-toaster] [data-sonner-toast] [data-close-button] {
-    background: #161b26 !important;
-    color: #f8fafc !important;
-    border-color: #272c38 !important;
+/* Sidebar footer buttons keep original dark-sidebar translucent slate look */
+html[data-glass-mode='off'] [data-glass-host][class*='bg-slate-800'] {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #f1f5f9 !important;
+    box-shadow: none !important;
+}
+
+/* Dark photo-overlay cards (auth hero showcase) stay dark & legible */
+html[data-glass-mode='off'] [data-glass-host].ats-auth-glass-card {
+    background-color: rgba(8, 23, 38, 0.88) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    border-radius: 1rem !important;
+    color: #ffffff !important;
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Crisp hover feedback on Regular UI interactive buttons */
+html[data-glass-mode='off'] button[data-glass-host]:not(:disabled):hover,
+html[data-glass-mode='off'] a[data-glass-host]:hover {
+    opacity: 0.94;
 }

@@ -1,9 +1,11 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Palette, ShieldCheck, UserRound } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
-import { cn, toUrl } from '@/lib/utils';
+import { GLASS_BTN_SUBTLE } from '@/lib/liquid-glass-theme';
+import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { permissions } from '@/routes/ats';
 import { dashboard as candidatePortal } from '@/routes/portal';
@@ -12,9 +14,24 @@ import { edit as editSecurity } from '@/routes/security';
 import type { Auth } from '@/types';
 
 const settingsItems = [
-    { title: 'Profile', href: editProfile(), icon: UserRound },
-    { title: 'Security', href: editSecurity(), icon: ShieldCheck },
-    { title: 'Appearance', href: editAppearance(), icon: Palette },
+    {
+        value: 'profile',
+        title: 'Profile',
+        href: editProfile(),
+        icon: UserRound,
+    },
+    {
+        value: 'security',
+        title: 'Security',
+        href: editSecurity(),
+        icon: ShieldCheck,
+    },
+    {
+        value: 'appearance',
+        title: 'Appearance',
+        href: editAppearance(),
+        icon: Palette,
+    },
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
@@ -22,58 +39,81 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentUrl } = useCurrentUrl();
     const isCandidate = auth.user.role === 'candidate';
 
+    const activeTab =
+        settingsItems.find((item) => isCurrentUrl(item.href))?.value ??
+        'profile';
+
     return (
         <div className="min-h-full">
             <AtsHeroBanner
                 title="Account Settings"
-                subtitle="Manage your profile, password, and display preferences."
+                subtitle="Manage your profile, password, and Liquid Glass display preferences."
+                badge="Settings"
+                actions={
+                    isCandidate ? (
+                        <GlassButton
+                            asChild
+                            size="md"
+                            tint={0.35}
+                            icon={<ArrowLeft />}
+                            iconPosition="start"
+                        >
+                            <Link href={candidatePortal()}>
+                                Candidate Portal
+                            </Link>
+                        </GlassButton>
+                    ) : (
+                        <GlassButton asChild size="md" tint={0.35}>
+                            <Link href={permissions()}>Workspace Settings</Link>
+                        </GlassButton>
+                    )
+                }
             />
 
-            <div className="ats-enter mx-auto grid w-full max-w-[1560px] gap-4 px-5 py-5 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-                <nav
-                    className="ats-surface flex flex-wrap items-start gap-1 p-2 lg:flex-col"
-                    aria-label="Account settings"
-                >
-                    {settingsItems.map(({ title, href, icon: Icon }) => {
-                        const current = isCurrentUrl(href);
+            <div className="ats-enter mx-auto w-full max-w-[1560px] space-y-5 px-5 py-6 sm:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <GlassTabs
+                        aria-label="Account settings sections"
+                        value={activeTab}
+                        onValueChange={(val) => {
+                            const target = settingsItems.find(
+                                (item) => item.value === val,
+                            );
+                            if (target) {
+                                router.visit(toUrl(target.href));
+                            }
+                        }}
+                        options={settingsItems.map((item) => ({
+                            value: item.value,
+                            label: item.title,
+                        }))}
+                    />
 
-                        return (
-                            <Link
-                                key={toUrl(href)}
-                                href={href}
-                                aria-current={current ? 'page' : undefined}
-                                className={cn(
-                                    'flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:w-full',
-                                    current
-                                        ? 'bg-primary text-primary-foreground'
-                                        : 'text-foreground hover:bg-muted',
-                                )}
+                    <div className="sm:hidden">
+                        {isCandidate ? (
+                            <GlassButton
+                                asChild
+                                size="md"
+                                material="tinted"
+                                icon={<ArrowLeft />}
+                                iconPosition="start"
+                                className={GLASS_BTN_SUBTLE}
                             >
-                                <Icon
-                                    className="size-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                {title}
-                            </Link>
-                        );
-                    })}
-                    {isCandidate ? (
-                        <Link
-                            href={candidatePortal()}
-                            className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:w-full"
-                        >
-                            <ArrowLeft className="size-4" aria-hidden="true" />
-                            Candidate Portal
-                        </Link>
-                    ) : (
-                        <Link
-                            href={permissions()}
-                            className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:w-full"
-                        >
-                            Workspace Settings
-                        </Link>
-                    )}
-                </nav>
+                                <Link href={candidatePortal()}>Portal</Link>
+                            </GlassButton>
+                        ) : (
+                            <GlassButton
+                                asChild
+                                size="md"
+                                material="tinted"
+                                className={GLASS_BTN_SUBTLE}
+                            >
+                                <Link href={permissions()}>Permissions</Link>
+                            </GlassButton>
+                        )}
+                    </div>
+                </div>
+
                 <div className="min-w-0 space-y-4">{children}</div>
             </div>
         </div>

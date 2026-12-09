@@ -15,16 +15,15 @@ import {
     Save,
     Search,
     Send,
-    Settings2,
     ShieldAlert,
     ShieldCheck,
     Shuffle,
     Trash2,
     Upload,
-    Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -123,7 +122,8 @@ export default function AssessmentsPage({
 }: Props) {
     const [activeTab, setActiveTab] = useState<AssessmentTab>('Question Banks');
     const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
-    const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('all');
+    const [difficultyFilter, setDifficultyFilter] =
+        useState<DifficultyFilter>('all');
     const [categoryFilter, setCategoryFilter] = useState<string>('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [page, setPage] = useState(1);
@@ -166,7 +166,10 @@ export default function AssessmentsPage({
     const categoriesInDept = useMemo(() => {
         const set = new Set<string>();
         questions.forEach((q) => {
-            if (selectedDepartment === 'All' || q.department === selectedDepartment) {
+            if (
+                selectedDepartment === 'All' ||
+                q.department === selectedDepartment
+            ) {
                 set.add(q.category);
             }
         });
@@ -175,10 +178,16 @@ export default function AssessmentsPage({
 
     const filteredQuestions = useMemo(() => {
         return questions.filter((q) => {
-            if (selectedDepartment !== 'All' && q.department !== selectedDepartment) {
+            if (
+                selectedDepartment !== 'All' &&
+                q.department !== selectedDepartment
+            ) {
                 return false;
             }
-            if (difficultyFilter !== 'all' && q.difficulty !== difficultyFilter) {
+            if (
+                difficultyFilter !== 'all' &&
+                q.difficulty !== difficultyFilter
+            ) {
                 return false;
             }
             if (categoryFilter !== 'All' && q.category !== categoryFilter) {
@@ -198,9 +207,18 @@ export default function AssessmentsPage({
             }
             return true;
         });
-    }, [questions, selectedDepartment, difficultyFilter, categoryFilter, searchQuery]);
+    }, [
+        questions,
+        selectedDepartment,
+        difficultyFilter,
+        categoryFilter,
+        searchQuery,
+    ]);
 
-    const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredQuestions.length / PAGE_SIZE),
+    );
     const safePage = Math.min(page, totalPages);
     const paginatedQuestions = useMemo(() => {
         const start = (safePage - 1) * PAGE_SIZE;
@@ -230,7 +248,10 @@ export default function AssessmentsPage({
             {},
             {
                 preserveScroll: true,
-                onSuccess: () => toast.success(`Assessment invite generated for ${candidateName}.`),
+                onSuccess: () =>
+                    toast.success(
+                        `Assessment invite generated for ${candidateName}.`,
+                    ),
             },
         );
     };
@@ -239,7 +260,8 @@ export default function AssessmentsPage({
         e.preventDefault();
         settingsForm.post('/assessments/settings', {
             preserveScroll: true,
-            onSuccess: () => toast.success('Assessment rules & anti-cheat settings saved.'),
+            onSuccess: () =>
+                toast.success('Assessment rules & anti-cheat settings saved.'),
         });
     };
 
@@ -324,7 +346,9 @@ export default function AssessmentsPage({
         },
         {
             label: 'Strict Anti-Cheat',
-            value: settings.strict_proctoring ? `${settings.max_violations} Strikes` : 'Disabled',
+            value: settings.strict_proctoring
+                ? `${settings.max_violations} Strikes`
+                : 'Disabled',
             meta: `${flaggedAttemptsCount} flagged attempt(s)`,
             icon: ShieldAlert,
             bg: 'bg-rose-50 text-rose-700',
@@ -336,49 +360,47 @@ export default function AssessmentsPage({
             <Head title="Assessments" />
 
             <AtsHeroBanner
-                badge="Stage 03 · Proctored Assessments"
+                badge="Exams"
                 title="Assessments"
                 subtitle="Manage department & open-position MCQ banks, randomize tough questions per attempt, enforce screenshot/copy locks, and invite approved candidates."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button
+                        <GlassButton
                             type="button"
                             size="sm"
+                            tint={0.28}
+                            icon={<Upload />}
+                            iconPosition="start"
                             onClick={() => setImportOpen(true)}
-                            className="h-9 rounded-xl border border-white/15 bg-white/10 text-xs font-semibold text-white hover:bg-white/20"
+                            className="text-white"
                         >
-                            <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                            Import DOCX / CSV
-                        </Button>
-                        <a
-                            href={`/assessments/questions/export${selectedDepartment !== 'All' ? `?department=${encodeURIComponent(selectedDepartment)}` : ''}`}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                            Import
+                        </GlassButton>
+                        <GlassButton
+                            asChild
+                            size="sm"
+                            tint={0.28}
+                            icon={<Download />}
+                            iconPosition="start"
+                            className="text-white"
                         >
-                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                            Export CSV
-                        </a>
-                        <Button
+                            <a
+                                href={`/assessments/questions/export${selectedDepartment !== 'All' ? `?department=${encodeURIComponent(selectedDepartment)}` : ''}`}
+                            >
+                                Export CSV
+                            </a>
+                        </GlassButton>
+                        <GlassButton
                             type="button"
                             size="sm"
-                            onClick={() => setActiveTab('Exam Settings')}
-                            className={`h-9 rounded-xl border text-xs font-semibold transition-colors ${
-                                activeTab === 'Exam Settings'
-                                    ? 'border-amber-300 bg-white text-[#081726] hover:bg-slate-100'
-                                    : 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-                            }`}
-                        >
-                            <Settings2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                            Exam Settings
-                        </Button>
-                        <Button
-                            type="button"
-                            size="sm"
+                            material="tinted"
+                            icon={<Plus />}
+                            iconPosition="start"
                             onClick={() => setAddOpen(true)}
-                            className="h-9 rounded-xl bg-amber-400 font-bold text-[#081726] shadow-sm hover:bg-amber-300"
+                            className="bg-amber-400 text-[#081726]"
                         >
-                            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                            Add MCQ Question
-                        </Button>
+                            Add Question
+                        </GlassButton>
                     </div>
                 }
             />
@@ -390,7 +412,8 @@ export default function AssessmentsPage({
                         <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium">
                             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                             <span>
-                                Candidate approved! Share this one-time Password Setup &amp; Assessment Link:
+                                Candidate approved! Share this one-time Password
+                                Setup &amp; Assessment Link:
                             </span>
                             <code className="rounded-lg bg-white px-2.5 py-1 font-mono text-[11px] text-emerald-800">
                                 {flashInviteLink}
@@ -403,7 +426,9 @@ export default function AssessmentsPage({
                             className="rounded-lg bg-emerald-700 text-xs font-semibold text-white hover:bg-emerald-800"
                         >
                             <Copy className="mr-1.5 h-3.5 w-3.5" />
-                            {copiedLink === flashInviteLink ? 'Copied!' : 'Copy Invite Link'}
+                            {copiedLink === flashInviteLink
+                                ? 'Copied!'
+                                : 'Copy Invite Link'}
                         </Button>
                     </div>
                 )}
@@ -425,67 +450,51 @@ export default function AssessmentsPage({
                                         <div
                                             className={`flex h-8 w-8 items-center justify-center rounded-lg ${kpi.bg}`}
                                         >
-                                            <Icon className="h-4 w-4" aria-hidden="true" />
+                                            <Icon
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
                                         </div>
                                     </div>
                                     <p className="mt-2.5 font-mono text-xl font-bold tracking-tight text-slate-900">
                                         {kpi.value}
                                     </p>
-                                    <p className="mt-0.5 text-[11px] text-slate-500">{kpi.meta}</p>
+                                    <p className="mt-0.5 text-[11px] text-slate-500">
+                                        {kpi.meta}
+                                    </p>
                                 </div>
                             );
                         })}
                     </div>
 
-                    {/* Interviews-Style Tabs with Properly Placed Right-Aligned Exam Settings Button */}
+                    {/* Liquid Glass Section Tabs */}
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                        <div className="flex flex-wrap gap-2">
-                            {(
-                                [
-                                    {
-                                        id: 'Question Banks' as const,
-                                        label: `Question Banks (${questions.length})`,
-                                        icon: Layers,
-                                    },
-                                    {
-                                        id: 'Candidate Invites' as const,
-                                        label: `Candidate Invites & Proctoring (${candidates.length})`,
-                                        icon: Users,
-                                    },
-                                ] as const
-                            ).map((tab) => {
-                                const TabIcon = tab.icon;
-                                const isActive = activeTab === tab.id;
-                                return (
-                                    <button
-                                        key={tab.id}
-                                        type="button"
-                                        onClick={() => setActiveTab(tab.id)}
-                                        className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                                            isActive
-                                                ? 'bg-[#0B3B49] text-white shadow-xs'
-                                                : 'text-slate-600 hover:bg-slate-100'
-                                        }`}
-                                    >
-                                        <TabIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                                        {tab.label}
-                                    </button>
-                                );
-                            })}
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('Exam Settings')}
-                            className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition ${
-                                activeTab === 'Exam Settings'
-                                    ? 'border-[#0B3B49] bg-[#0B3B49] text-white shadow-xs'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                            }`}
-                        >
-                            <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Exam Rules &amp; Anti-Cheat Settings
-                        </button>
+                        <GlassTabs
+                            aria-label="Assessment sections"
+                            value={activeTab}
+                            onValueChange={(value) =>
+                                setActiveTab(
+                                    value as
+                                        | 'Question Banks'
+                                        | 'Candidate Invites'
+                                        | 'Exam Settings',
+                                )
+                            }
+                            options={[
+                                {
+                                    value: 'Question Banks',
+                                    label: `Question Banks (${questions.length})`,
+                                },
+                                {
+                                    value: 'Candidate Invites',
+                                    label: `Candidate Invites (${candidates.length})`,
+                                },
+                                {
+                                    value: 'Exam Settings',
+                                    label: 'Exam Rules & Anti-Cheat',
+                                },
+                            ]}
+                        />
                     </div>
                 </section>
 
@@ -496,7 +505,7 @@ export default function AssessmentsPage({
                         <aside className="ats-surface overflow-hidden lg:sticky lg:top-20">
                             <div className="border-b border-slate-100 px-4 py-3.5">
                                 <div className="flex items-center justify-between">
-                                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    <h2 className="text-xs font-bold tracking-wider text-slate-500 uppercase">
                                         Departments &amp; Positions
                                     </h2>
                                     <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600">
@@ -504,7 +513,8 @@ export default function AssessmentsPage({
                                     </span>
                                 </div>
                                 <p className="mt-1 text-[11px] text-slate-400">
-                                    Auto-matched to each candidate&apos;s applied role.
+                                    Auto-matched to each candidate&apos;s
+                                    applied role.
                                 </p>
                             </div>
 
@@ -534,12 +544,15 @@ export default function AssessmentsPage({
                                 </button>
 
                                 {departments.map((dept) => {
-                                    const active = selectedDepartment === dept.name;
+                                    const active =
+                                        selectedDepartment === dept.name;
                                     return (
                                         <button
                                             key={dept.name}
                                             type="button"
-                                            onClick={() => selectDept(dept.name)}
+                                            onClick={() =>
+                                                selectDept(dept.name)
+                                            }
                                             className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition ${
                                                 active
                                                     ? 'bg-[#0B3B49] font-semibold text-white shadow-xs'
@@ -549,7 +562,9 @@ export default function AssessmentsPage({
                                             <div className="flex min-w-0 items-center gap-2.5">
                                                 <Briefcase className="h-3.5 w-3.5 shrink-0 opacity-75" />
                                                 <div className="min-w-0">
-                                                    <p className="truncate">{dept.name}</p>
+                                                    <p className="truncate">
+                                                        {dept.name}
+                                                    </p>
                                                     {dept.is_open_position && (
                                                         <span
                                                             className={`mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold ${
@@ -604,7 +619,9 @@ export default function AssessmentsPage({
                                                 : selectedDepartment}
                                         </h3>
                                         <p className="text-xs text-slate-500">
-                                            {filteredQuestions.length} matching MCQ question(s) · Correct answers highlighted in green
+                                            {filteredQuestions.length} matching
+                                            MCQ question(s) · Correct answers
+                                            highlighted in green
                                         </p>
                                     </div>
                                     <div className="relative w-full sm:w-72">
@@ -627,9 +644,18 @@ export default function AssessmentsPage({
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         {(
                                             [
-                                                { id: 'all', label: 'All Levels' },
-                                                { id: 'hard', label: 'Hard (Tough)' },
-                                                { id: 'medium', label: 'Medium' },
+                                                {
+                                                    id: 'all',
+                                                    label: 'All Levels',
+                                                },
+                                                {
+                                                    id: 'hard',
+                                                    label: 'Hard (Tough)',
+                                                },
+                                                {
+                                                    id: 'medium',
+                                                    label: 'Medium',
+                                                },
                                                 { id: 'easy', label: 'Easy' },
                                             ] as const
                                         ).map((diff) => (
@@ -637,7 +663,9 @@ export default function AssessmentsPage({
                                                 key={diff.id}
                                                 type="button"
                                                 onClick={() => {
-                                                    setDifficultyFilter(diff.id);
+                                                    setDifficultyFilter(
+                                                        diff.id,
+                                                    );
                                                     setPage(1);
                                                 }}
                                                 className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
@@ -655,12 +683,17 @@ export default function AssessmentsPage({
                                         <select
                                             value={categoryFilter}
                                             onChange={(e) => {
-                                                setCategoryFilter(e.target.value);
+                                                setCategoryFilter(
+                                                    e.target.value,
+                                                );
                                                 setPage(1);
                                             }}
                                             className="h-8 max-w-60 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
                                         >
-                                            <option value="All">All Topics ({categoriesInDept.length})</option>
+                                            <option value="All">
+                                                All Topics (
+                                                {categoriesInDept.length})
+                                            </option>
                                             {categoriesInDept.map((cat) => (
                                                 <option key={cat} value={cat}>
                                                     {cat}
@@ -679,13 +712,18 @@ export default function AssessmentsPage({
                                         No questions match your current filters
                                     </p>
                                     <p className="mt-1 text-xs text-slate-500">
-                                        Try clearing the search filter, or import a .docx / .csv bank for this department.
+                                        Try clearing the search filter, or
+                                        import a .docx / .csv bank for this
+                                        department.
                                     </p>
                                 </div>
                             ) : (
                                 <div className="space-y-3 p-5">
                                     {paginatedQuestions.map((q, idx) => {
-                                        const globalNumber = (safePage - 1) * PAGE_SIZE + idx + 1;
+                                        const globalNumber =
+                                            (safePage - 1) * PAGE_SIZE +
+                                            idx +
+                                            1;
                                         const optionsList: Array<{
                                             key: 'A' | 'B' | 'C' | 'D';
                                             text: string;
@@ -714,9 +752,11 @@ export default function AssessmentsPage({
                                                         </span>
                                                         <span
                                                             className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
-                                                                q.difficulty === 'hard'
+                                                                q.difficulty ===
+                                                                'hard'
                                                                     ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/60'
-                                                                    : q.difficulty === 'medium'
+                                                                    : q.difficulty ===
+                                                                        'medium'
                                                                       ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/60'
                                                                       : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60'
                                                             }`}
@@ -724,7 +764,10 @@ export default function AssessmentsPage({
                                                             {q.difficulty}
                                                         </span>
                                                         <span className="font-mono text-[10px] font-semibold text-slate-400">
-                                                            {q.marks} {q.marks === 1 ? 'mark' : 'marks'}
+                                                            {q.marks}{' '}
+                                                            {q.marks === 1
+                                                                ? 'mark'
+                                                                : 'marks'}
                                                         </span>
                                                     </div>
 
@@ -735,28 +778,30 @@ export default function AssessmentsPage({
                                                                 `/assessments/questions/${q.id}`,
                                                                 {
                                                                     preserveScroll: true,
-                                                                    onSuccess: () =>
-                                                                        toast.success(
-                                                                            'Question deleted.',
-                                                                        ),
+                                                                    onSuccess:
+                                                                        () =>
+                                                                            toast.success(
+                                                                                'Question deleted.',
+                                                                            ),
                                                                 },
                                                             )
                                                         }
-                                                        className="rounded-lg p-1.5 text-slate-400 opacity-60 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100"
+                                                        className="rounded-lg p-1.5 text-slate-400 opacity-60 transition group-hover:opacity-100 hover:bg-rose-50 hover:text-rose-600"
                                                         title="Delete question"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
                                                     </button>
                                                 </div>
 
-                                                <p className="mt-2.5 text-sm font-semibold leading-relaxed text-slate-900">
+                                                <p className="mt-2.5 text-sm leading-relaxed font-semibold text-slate-900">
                                                     {q.question_text}
                                                 </p>
 
                                                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                                                     {optionsList.map((opt) => {
                                                         const isCorrect =
-                                                            q.correct_option === opt.key;
+                                                            q.correct_option ===
+                                                            opt.key;
                                                         return (
                                                             <div
                                                                 key={opt.key}
@@ -803,7 +848,11 @@ export default function AssessmentsPage({
                                                 filteredQuestions.length,
                                             )}
                                         </strong>{' '}
-                                        of <strong>{filteredQuestions.length}</strong> questions
+                                        of{' '}
+                                        <strong>
+                                            {filteredQuestions.length}
+                                        </strong>{' '}
+                                        questions
                                     </span>
                                     <div className="flex items-center gap-1.5">
                                         <Button
@@ -811,7 +860,11 @@ export default function AssessmentsPage({
                                             variant="outline"
                                             size="sm"
                                             disabled={safePage <= 1}
-                                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                            onClick={() =>
+                                                setPage((p) =>
+                                                    Math.max(1, p - 1),
+                                                )
+                                            }
                                             className="h-8 rounded-lg px-2.5 text-xs"
                                         >
                                             <ChevronLeft className="mr-1 h-3.5 w-3.5" />
@@ -826,7 +879,9 @@ export default function AssessmentsPage({
                                             size="sm"
                                             disabled={safePage >= totalPages}
                                             onClick={() =>
-                                                setPage((p) => Math.min(totalPages, p + 1))
+                                                setPage((p) =>
+                                                    Math.min(totalPages, p + 1),
+                                                )
                                             }
                                             className="h-8 rounded-lg px-2.5 text-xs"
                                         >
@@ -849,25 +904,42 @@ export default function AssessmentsPage({
                                     No applications submitted yet
                                 </p>
                                 <p className="mt-1 text-xs text-slate-500">
-                                    Once candidates apply via /apply or a connected job portal, approve them here to generate their assessment login link.
+                                    Once candidates apply via /apply or a
+                                    connected job portal, approve them here to
+                                    generate their assessment login link.
                                 </p>
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                    <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                                         <tr>
-                                            <th className="px-5 py-3.5">Candidate</th>
-                                            <th className="px-5 py-3.5">Position / Dept</th>
-                                            <th className="px-5 py-3.5">Stage</th>
-                                            <th className="px-5 py-3.5">Score &amp; Result</th>
-                                            <th className="px-5 py-3.5">Anti-Cheat Proctoring</th>
-                                            <th className="px-5 py-3.5 text-right">Action</th>
+                                            <th className="px-5 py-3.5">
+                                                Candidate
+                                            </th>
+                                            <th className="px-5 py-3.5">
+                                                Position / Dept
+                                            </th>
+                                            <th className="px-5 py-3.5">
+                                                Stage
+                                            </th>
+                                            <th className="px-5 py-3.5">
+                                                Score &amp; Result
+                                            </th>
+                                            <th className="px-5 py-3.5">
+                                                Anti-Cheat Proctoring
+                                            </th>
+                                            <th className="px-5 py-3.5 text-right">
+                                                Action
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
                                         {candidates.map((row) => (
-                                            <tr key={row.ulid} className="hover:bg-slate-50/70">
+                                            <tr
+                                                key={row.ulid}
+                                                className="hover:bg-slate-50/70"
+                                            >
                                                 <td className="px-5 py-3.5">
                                                     <p className="font-semibold text-slate-900">
                                                         {row.candidate_name}
@@ -893,22 +965,40 @@ export default function AssessmentsPage({
                                                     {row.attempt ? (
                                                         <div className="flex flex-wrap items-center gap-2">
                                                             <span className="font-mono font-bold text-slate-900">
-                                                                {row.attempt.scored_marks}/
-                                                                {row.attempt.total_marks} (
-                                                                {row.attempt.percentage}%)
+                                                                {
+                                                                    row.attempt
+                                                                        .scored_marks
+                                                                }
+                                                                /
+                                                                {
+                                                                    row.attempt
+                                                                        .total_marks
+                                                                }{' '}
+                                                                (
+                                                                {
+                                                                    row.attempt
+                                                                        .percentage
+                                                                }
+                                                                %)
                                                             </span>
                                                             <span
                                                                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                                                    row.attempt.passed
+                                                                    row.attempt
+                                                                        .passed
                                                                         ? 'bg-emerald-50 text-emerald-700'
-                                                                        : row.attempt.submitted
+                                                                        : row
+                                                                                .attempt
+                                                                                .submitted
                                                                           ? 'bg-rose-50 text-rose-700'
                                                                           : 'bg-amber-50 text-amber-700'
                                                                 }`}
                                                             >
-                                                                {row.attempt.passed
+                                                                {row.attempt
+                                                                    .passed
                                                                     ? 'Passed'
-                                                                    : row.attempt.submitted
+                                                                    : row
+                                                                            .attempt
+                                                                            .submitted
                                                                       ? 'Failed'
                                                                       : 'In Progress'}
                                                             </span>
@@ -921,29 +1011,42 @@ export default function AssessmentsPage({
                                                 </td>
                                                 <td className="px-5 py-3.5">
                                                     {row.attempt ? (
-                                                        row.attempt.flagged_for_cheating ||
-                                                        row.attempt.violations_count > 0 ? (
+                                                        row.attempt
+                                                            .flagged_for_cheating ||
+                                                        row.attempt
+                                                            .violations_count >
+                                                            0 ? (
                                                             <div className="space-y-1">
                                                                 <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
                                                                     <AlertTriangle className="h-3 w-3" />
-                                                                    {row.attempt.violations_count}{' '}
+                                                                    {
+                                                                        row
+                                                                            .attempt
+                                                                            .violations_count
+                                                                    }{' '}
                                                                     Violation(s)
                                                                     {row.attempt
                                                                         .auto_submitted_for_cheating
                                                                         ? ' · Auto-Locked'
                                                                         : ''}
                                                                 </span>
-                                                                {row.attempt.violation_logs.length >
+                                                                {row.attempt
+                                                                    .violation_logs
+                                                                    .length >
                                                                     0 && (
                                                                     <p className="max-w-xs truncate text-[10px] text-rose-600">
                                                                         Last:{' '}
                                                                         {
-                                                                            row.attempt
+                                                                            row
+                                                                                .attempt
                                                                                 .violation_logs[
-                                                                                row.attempt
+                                                                                row
+                                                                                    .attempt
                                                                                     .violation_logs
-                                                                                    .length - 1
-                                                                            ].message
+                                                                                    .length -
+                                                                                    1
+                                                                            ]
+                                                                                .message
                                                                         }
                                                                     </p>
                                                                 )}
@@ -955,7 +1058,9 @@ export default function AssessmentsPage({
                                                             </span>
                                                         )
                                                     ) : (
-                                                        <span className="text-slate-400">—</span>
+                                                        <span className="text-slate-400">
+                                                            —
+                                                        </span>
                                                     )}
                                                 </td>
                                                 <td className="px-5 py-3.5 text-right">
@@ -966,12 +1071,15 @@ export default function AssessmentsPage({
                                                                 variant="outline"
                                                                 size="sm"
                                                                 onClick={() =>
-                                                                    handleCopy(row.invite_url!)
+                                                                    handleCopy(
+                                                                        row.invite_url!,
+                                                                    )
                                                                 }
                                                                 className="h-8 rounded-lg text-[11px]"
                                                             >
                                                                 <Copy className="mr-1 h-3 w-3" />
-                                                                {copiedLink === row.invite_url
+                                                                {copiedLink ===
+                                                                row.invite_url
                                                                     ? 'Copied'
                                                                     : 'Copy Link'}
                                                             </Button>
@@ -1005,14 +1113,20 @@ export default function AssessmentsPage({
 
                 {/* TAB 3: Exam Rules, Marks & Anti-Cheat Settings */}
                 {activeTab === 'Exam Settings' && (
-                    <form onSubmit={handleSaveSettings} className="ats-surface overflow-hidden">
+                    <form
+                        onSubmit={handleSaveSettings}
+                        className="ats-surface overflow-hidden"
+                    >
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
                             <div>
                                 <h2 className="text-base font-bold text-slate-900">
-                                    Exam Rules, Scoring &amp; Anti-Cheat Proctoring
+                                    Exam Rules, Scoring &amp; Anti-Cheat
+                                    Proctoring
                                 </h2>
                                 <p className="mt-0.5 text-xs text-slate-500">
-                                    Configure question count, total marks, exam duration, passing threshold, tough-question shuffling, and cheating enforcement.
+                                    Configure question count, total marks, exam
+                                    duration, passing threshold, tough-question
+                                    shuffling, and cheating enforcement.
                                 </p>
                             </div>
                             <Button
@@ -1020,14 +1134,19 @@ export default function AssessmentsPage({
                                 disabled={settingsForm.processing}
                                 className="h-9 rounded-lg bg-[#0B3B49] px-4 text-xs font-semibold text-white hover:bg-[#082c36]"
                             >
-                                <Save className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                                {settingsForm.processing ? 'Saving...' : 'Save Settings'}
+                                <Save
+                                    className="mr-1.5 h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                />
+                                {settingsForm.processing
+                                    ? 'Saving...'
+                                    : 'Save Settings'}
                             </Button>
                         </div>
 
                         <div className="grid gap-6 p-6 lg:grid-cols-2">
                             <div className="space-y-4 rounded-xl border border-slate-200/80 bg-slate-50/50 p-5">
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                <h3 className="text-xs font-bold tracking-wider text-slate-500 uppercase">
                                     Scoring, Timer &amp; Difficulty Mix
                                 </h3>
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -1039,7 +1158,9 @@ export default function AssessmentsPage({
                                             type="number"
                                             min={1}
                                             max={200}
-                                            value={settingsForm.data.question_count}
+                                            value={
+                                                settingsForm.data.question_count
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'question_count',
@@ -1050,12 +1171,16 @@ export default function AssessmentsPage({
                                         />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label className="text-xs font-semibold">Total Marks</Label>
+                                        <Label className="text-xs font-semibold">
+                                            Total Marks
+                                        </Label>
                                         <Input
                                             type="number"
                                             min={1}
                                             max={500}
-                                            value={settingsForm.data.total_marks}
+                                            value={
+                                                settingsForm.data.total_marks
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'total_marks',
@@ -1073,7 +1198,10 @@ export default function AssessmentsPage({
                                             type="number"
                                             min={5}
                                             max={180}
-                                            value={settingsForm.data.time_limit_minutes}
+                                            value={
+                                                settingsForm.data
+                                                    .time_limit_minutes
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'time_limit_minutes',
@@ -1091,7 +1219,10 @@ export default function AssessmentsPage({
                                             type="number"
                                             min={1}
                                             max={100}
-                                            value={settingsForm.data.passing_percentage}
+                                            value={
+                                                settingsForm.data
+                                                    .passing_percentage
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'passing_percentage',
@@ -1109,7 +1240,10 @@ export default function AssessmentsPage({
                                             type="number"
                                             min={0}
                                             max={100}
-                                            value={settingsForm.data.hard_percentage}
+                                            value={
+                                                settingsForm.data
+                                                    .hard_percentage
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'hard_percentage',
@@ -1127,7 +1261,9 @@ export default function AssessmentsPage({
                                             type="number"
                                             min={1}
                                             max={20}
-                                            value={settingsForm.data.max_violations}
+                                            value={
+                                                settingsForm.data.max_violations
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'max_violations',
@@ -1141,14 +1277,17 @@ export default function AssessmentsPage({
                             </div>
 
                             <div className="space-y-4 rounded-xl border border-slate-200/80 bg-slate-50/50 p-5">
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                <h3 className="text-xs font-bold tracking-wider text-slate-500 uppercase">
                                     Randomization &amp; Strict Anti-Cheat Shield
                                 </h3>
                                 <div className="space-y-3">
                                     <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200/80 bg-white p-3.5 text-xs">
                                         <input
                                             type="checkbox"
-                                            checked={settingsForm.data.shuffle_questions}
+                                            checked={
+                                                settingsForm.data
+                                                    .shuffle_questions
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'shuffle_questions',
@@ -1162,7 +1301,10 @@ export default function AssessmentsPage({
                                                 Randomize Questions Per Attempt
                                             </strong>
                                             <span className="text-slate-500">
-                                                Every candidate gets a freshly shuffled set of tough &amp; standard questions from their department bank.
+                                                Every candidate gets a freshly
+                                                shuffled set of tough &amp;
+                                                standard questions from their
+                                                department bank.
                                             </span>
                                         </span>
                                     </label>
@@ -1170,7 +1312,10 @@ export default function AssessmentsPage({
                                     <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200/80 bg-white p-3.5 text-xs">
                                         <input
                                             type="checkbox"
-                                            checked={settingsForm.data.shuffle_options}
+                                            checked={
+                                                settingsForm.data
+                                                    .shuffle_options
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'shuffle_options',
@@ -1184,7 +1329,9 @@ export default function AssessmentsPage({
                                                 Randomize A / B / C / D Options
                                             </strong>
                                             <span className="text-slate-500">
-                                                Shuffles answer choices per question so answer keys cannot be shared.
+                                                Shuffles answer choices per
+                                                question so answer keys cannot
+                                                be shared.
                                             </span>
                                         </span>
                                     </label>
@@ -1192,7 +1339,10 @@ export default function AssessmentsPage({
                                     <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200/80 bg-white p-3.5 text-xs">
                                         <input
                                             type="checkbox"
-                                            checked={settingsForm.data.strict_proctoring}
+                                            checked={
+                                                settingsForm.data
+                                                    .strict_proctoring
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'strict_proctoring',
@@ -1203,10 +1353,15 @@ export default function AssessmentsPage({
                                         />
                                         <span>
                                             <strong className="block text-slate-900">
-                                                Strict Anti-Cheat &amp; Screenshot Lock
+                                                Strict Anti-Cheat &amp;
+                                                Screenshot Lock
                                             </strong>
                                             <span className="text-slate-500">
-                                                Enforces fullscreen mode, blocks copy/paste/right-click/DevTools, obscures screen on PrintScreen/Snipping Tool, and logs tab switches.
+                                                Enforces fullscreen mode, blocks
+                                                copy/paste/right-click/DevTools,
+                                                obscures screen on
+                                                PrintScreen/Snipping Tool, and
+                                                logs tab switches.
                                             </span>
                                         </span>
                                     </label>
@@ -1214,7 +1369,10 @@ export default function AssessmentsPage({
                                     <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200/80 bg-white p-3.5 text-xs">
                                         <input
                                             type="checkbox"
-                                            checked={settingsForm.data.auto_submit_on_cheat}
+                                            checked={
+                                                settingsForm.data
+                                                    .auto_submit_on_cheat
+                                            }
                                             onChange={(e) =>
                                                 settingsForm.setData(
                                                     'auto_submit_on_cheat',
@@ -1225,10 +1383,13 @@ export default function AssessmentsPage({
                                         />
                                         <span>
                                             <strong className="block text-slate-900">
-                                                Auto-Submit &amp; Disqualify on Max Strikes
+                                                Auto-Submit &amp; Disqualify on
+                                                Max Strikes
                                             </strong>
                                             <span className="text-slate-500">
-                                                Automatically locks and submits the exam once the candidate hits the configured violation limit.
+                                                Automatically locks and submits
+                                                the exam once the candidate hits
+                                                the configured violation limit.
                                             </span>
                                         </span>
                                     </label>
@@ -1252,7 +1413,10 @@ export default function AssessmentsPage({
                                 disabled={settingsForm.processing}
                                 className="rounded-lg bg-[#0B3B49] px-5 text-xs font-semibold text-white hover:bg-[#082c36]"
                             >
-                                <Save className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                <Save
+                                    className="mr-1.5 h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                />
                                 {settingsForm.processing
                                     ? 'Saving...'
                                     : 'Save Assessment & Proctoring Rules'}
@@ -1268,7 +1432,9 @@ export default function AssessmentsPage({
                     <DialogHeader>
                         <DialogTitle>Bulk Import MCQ Question Bank</DialogTitle>
                         <DialogDescription>
-                            Upload a Skills Assessment <code>.docx</code> or <code>.csv</code> file to import questions directly into a department or open position.
+                            Upload a Skills Assessment <code>.docx</code> or{' '}
+                            <code>.csv</code> file to import questions directly
+                            into a department or open position.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -1280,7 +1446,9 @@ export default function AssessmentsPage({
                             <Input
                                 type="text"
                                 value={importDepartment}
-                                onChange={(e) => setImportDepartment(e.target.value)}
+                                onChange={(e) =>
+                                    setImportDepartment(e.target.value)
+                                }
                                 list="department-suggestions"
                                 placeholder="e.g. Property Manager, Leasing Specialist"
                                 required
@@ -1305,12 +1473,17 @@ export default function AssessmentsPage({
                                         : 'Click to select .docx or .csv file'}
                                 </span>
                                 <span className="mt-0.5 text-[11px] text-slate-400">
-                                    Supports structured Skills Assessment DOCX or CSV (up to 10 MB)
+                                    Supports structured Skills Assessment DOCX
+                                    or CSV (up to 10 MB)
                                 </span>
                                 <input
                                     type="file"
                                     accept=".csv,.txt,.docx"
-                                    onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+                                    onChange={(e) =>
+                                        setImportFile(
+                                            e.target.files?.[0] ?? null,
+                                        )
+                                    }
                                     className="hidden"
                                 />
                             </label>
@@ -1331,7 +1504,9 @@ export default function AssessmentsPage({
                                 className="rounded-lg bg-[#0B3B49] text-white hover:bg-[#082c36]"
                             >
                                 <Upload className="mr-1.5 h-3.5 w-3.5" />
-                                {importing ? 'Importing...' : 'Import Questions'}
+                                {importing
+                                    ? 'Importing...'
+                                    : 'Import Questions'}
                             </Button>
                         </div>
                     </form>
@@ -1344,7 +1519,8 @@ export default function AssessmentsPage({
                     <DialogHeader>
                         <DialogTitle>Add New MCQ Question</DialogTitle>
                         <DialogDescription>
-                            Add a multiple-choice question to any department or open position bank.
+                            Add a multiple-choice question to any department or
+                            open position bank.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -1359,19 +1535,27 @@ export default function AssessmentsPage({
                                     list="department-suggestions"
                                     value={questionForm.data.department}
                                     onChange={(e) =>
-                                        questionForm.setData('department', e.target.value)
+                                        questionForm.setData(
+                                            'department',
+                                            e.target.value,
+                                        )
                                     }
                                     required
                                     className="rounded-lg"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-semibold">Topic / Category *</Label>
+                                <Label className="text-xs font-semibold">
+                                    Topic / Category *
+                                </Label>
                                 <Input
                                     type="text"
                                     value={questionForm.data.category}
                                     onChange={(e) =>
-                                        questionForm.setData('category', e.target.value)
+                                        questionForm.setData(
+                                            'category',
+                                            e.target.value,
+                                        )
                                     }
                                     required
                                     className="rounded-lg"
@@ -1381,11 +1565,16 @@ export default function AssessmentsPage({
 
                         <div className="grid gap-3 sm:grid-cols-3">
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-semibold">Difficulty</Label>
+                                <Label className="text-xs font-semibold">
+                                    Difficulty
+                                </Label>
                                 <select
                                     value={questionForm.data.difficulty}
                                     onChange={(e) =>
-                                        questionForm.setData('difficulty', e.target.value)
+                                        questionForm.setData(
+                                            'difficulty',
+                                            e.target.value,
+                                        )
                                     }
                                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs"
                                 >
@@ -1395,11 +1584,16 @@ export default function AssessmentsPage({
                                 </select>
                             </div>
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-semibold">Correct Answer</Label>
+                                <Label className="text-xs font-semibold">
+                                    Correct Answer
+                                </Label>
                                 <select
                                     value={questionForm.data.correct_option}
                                     onChange={(e) =>
-                                        questionForm.setData('correct_option', e.target.value)
+                                        questionForm.setData(
+                                            'correct_option',
+                                            e.target.value,
+                                        )
                                     }
                                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs font-semibold"
                                 >
@@ -1410,14 +1604,19 @@ export default function AssessmentsPage({
                                 </select>
                             </div>
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-semibold">Marks</Label>
+                                <Label className="text-xs font-semibold">
+                                    Marks
+                                </Label>
                                 <Input
                                     type="number"
                                     min={1}
                                     max={10}
                                     value={questionForm.data.marks}
                                     onChange={(e) =>
-                                        questionForm.setData('marks', Number(e.target.value))
+                                        questionForm.setData(
+                                            'marks',
+                                            Number(e.target.value),
+                                        )
                                     }
                                     required
                                     className="rounded-lg"
@@ -1426,12 +1625,17 @@ export default function AssessmentsPage({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label className="text-xs font-semibold">Question Text *</Label>
+                            <Label className="text-xs font-semibold">
+                                Question Text *
+                            </Label>
                             <textarea
                                 rows={2}
                                 value={questionForm.data.question_text}
                                 onChange={(e) =>
-                                    questionForm.setData('question_text', e.target.value)
+                                    questionForm.setData(
+                                        'question_text',
+                                        e.target.value,
+                                    )
                                 }
                                 required
                                 className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs"
@@ -1446,9 +1650,16 @@ export default function AssessmentsPage({
                                     </Label>
                                     <Input
                                         type="text"
-                                        value={questionForm.data[`option_${letter}`]}
+                                        value={
+                                            questionForm.data[
+                                                `option_${letter}`
+                                            ]
+                                        }
                                         onChange={(e) =>
-                                            questionForm.setData(`option_${letter}`, e.target.value)
+                                            questionForm.setData(
+                                                `option_${letter}`,
+                                                e.target.value,
+                                            )
                                         }
                                         required
                                         className="rounded-lg"

@@ -1,7 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CheckCircle2, Clock, Plus, Search, Timer } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { GlassButton } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -99,27 +100,44 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                 title="Time & Attendance"
                 subtitle="Track daily shifts, clock-in/clock-out logs, punctuality, and total verified hours across your workforce."
                 actions={
-                    <Button
+                    <GlassButton
                         type="button"
                         size="sm"
+                        tint={0.3}
+                        icon={<Plus />}
+                        iconPosition="start"
                         onClick={() => setOpen(true)}
                         disabled={employees.length === 0}
-                        style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
-                        className="h-9 rounded-xl text-xs font-bold text-white"
+                        className="text-white"
                     >
-                        <Plus className="mr-1.5 h-3.5 w-3.5" />
                         Log Attendance
-                    </Button>
+                    </GlassButton>
                 }
             />
 
             <div className="ats-enter mx-auto w-full max-w-[1560px] space-y-5 px-5 py-5 sm:px-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                        { label: 'Total Shift Logs', value: stats.total_entries, icon: Clock },
-                        { label: 'Present Shifts', value: stats.present_count, icon: CheckCircle2 },
-                        { label: 'Late Arrivals', value: stats.late_count, icon: Timer },
-                        { label: 'Total Hours Logged', value: `${stats.total_hours}h`, icon: Clock },
+                        {
+                            label: 'Total Shift Logs',
+                            value: stats.total_entries,
+                            icon: Clock,
+                        },
+                        {
+                            label: 'Present Shifts',
+                            value: stats.present_count,
+                            icon: CheckCircle2,
+                        },
+                        {
+                            label: 'Late Arrivals',
+                            value: stats.late_count,
+                            icon: Timer,
+                        },
+                        {
+                            label: 'Total Hours Logged',
+                            value: `${stats.total_hours}h`,
+                            icon: Clock,
+                        },
                     ].map((kpi) => {
                         const Icon = kpi.icon;
                         return (
@@ -173,16 +191,21 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
 
                     {filtered.length === 0 ? (
                         <p className="py-12 text-center text-xs text-slate-400">
-                            No attendance records yet. Click &ldquo;Log Attendance&rdquo; to record a shift.
+                            No attendance records yet. Click &ldquo;Log
+                            Attendance&rdquo; to record a shift.
                         </p>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
-                                <thead className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                <thead className="border-b border-slate-200 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
                                     <tr>
-                                        <th className="py-2.5 pr-4">Employee</th>
+                                        <th className="py-2.5 pr-4">
+                                            Employee
+                                        </th>
                                         <th className="py-2.5 pr-4">Date</th>
-                                        <th className="py-2.5 pr-4">Clock In / Out</th>
+                                        <th className="py-2.5 pr-4">
+                                            Clock In / Out
+                                        </th>
                                         <th className="py-2.5 pr-4">Hours</th>
                                         <th className="py-2.5 pr-4">Status</th>
                                         <th className="py-2.5">Notes</th>
@@ -190,7 +213,10 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
                                     {filtered.map((rec) => (
-                                        <tr key={rec.ulid} className="hover:bg-slate-50/70">
+                                        <tr
+                                            key={rec.ulid}
+                                            className="hover:bg-slate-50/70"
+                                        >
                                             <td className="py-3 pr-4">
                                                 <Link
                                                     href={`/employees/profiles/${rec.application_ulid}`}
@@ -199,7 +225,8 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                                                     {rec.employee_name}
                                                 </Link>
                                                 <p className="text-[11px] text-slate-500">
-                                                    {rec.employee_code} · {rec.property_name}
+                                                    {rec.employee_code} ·{' '}
+                                                    {rec.property_name}
                                                 </p>
                                             </td>
                                             <td className="py-3 pr-4 font-medium text-slate-700">
@@ -216,17 +243,24 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                                                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                                                         rec.status === 'present'
                                                             ? 'bg-emerald-50 text-emerald-700'
-                                                            : rec.status === 'late'
+                                                            : rec.status ===
+                                                                'late'
                                                               ? 'bg-amber-50 text-amber-800'
-                                                              : rec.status === 'remote'
+                                                              : rec.status ===
+                                                                  'remote'
                                                                 ? 'bg-sky-50 text-sky-700'
                                                                 : 'bg-rose-50 text-rose-700'
                                                     }`}
                                                 >
-                                                    {rec.status.replace('_', ' ')}
+                                                    {rec.status.replace(
+                                                        '_',
+                                                        ' ',
+                                                    )}
                                                 </span>
                                             </td>
-                                            <td className="py-3 text-slate-500">{rec.notes || '—'}</td>
+                                            <td className="py-3 text-slate-500">
+                                                {rec.notes || '—'}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -241,7 +275,8 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                     <DialogHeader>
                         <DialogTitle>Log Employee Attendance</DialogTitle>
                         <DialogDescription className="text-xs">
-                            Record a verified shift entry for an active employee.
+                            Record a verified shift entry for an active
+                            employee.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-3 text-xs">
@@ -250,7 +285,10 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                             <select
                                 value={form.application_ulid}
                                 onChange={(e) =>
-                                    setForm({ ...form, application_ulid: e.target.value })
+                                    setForm({
+                                        ...form,
+                                        application_ulid: e.target.value,
+                                    })
                                 }
                                 required
                                 className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs"
@@ -269,7 +307,10 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                                     type="date"
                                     value={form.work_date}
                                     onChange={(e) =>
-                                        setForm({ ...form, work_date: e.target.value })
+                                        setForm({
+                                            ...form,
+                                            work_date: e.target.value,
+                                        })
                                     }
                                     required
                                 />
@@ -278,7 +319,12 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                                 <Label>Status</Label>
                                 <select
                                     value={form.status}
-                                    onChange={(e) => setForm({ ...form, status: e.target.value })}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            status: e.target.value,
+                                        })
+                                    }
                                     className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs"
                                 >
                                     <option value="present">Present</option>
@@ -292,7 +338,12 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                                 <Label>Clock In</Label>
                                 <Input
                                     value={form.clock_in}
-                                    onChange={(e) => setForm({ ...form, clock_in: e.target.value })}
+                                    onChange={(e) =>
+                                        setForm({
+                                            ...form,
+                                            clock_in: e.target.value,
+                                        })
+                                    }
                                 />
                             </div>
                             <div className="space-y-1">
@@ -300,7 +351,10 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                                 <Input
                                     value={form.clock_out}
                                     onChange={(e) =>
-                                        setForm({ ...form, clock_out: e.target.value })
+                                        setForm({
+                                            ...form,
+                                            clock_out: e.target.value,
+                                        })
                                     }
                                 />
                             </div>
@@ -314,7 +368,10 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                                 max="24"
                                 value={form.hours_worked}
                                 onChange={(e) =>
-                                    setForm({ ...form, hours_worked: e.target.value })
+                                    setForm({
+                                        ...form,
+                                        hours_worked: e.target.value,
+                                    })
                                 }
                                 required
                             />
@@ -323,12 +380,18 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
                             <Label>Notes</Label>
                             <Input
                                 value={form.notes}
-                                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                                onChange={(e) =>
+                                    setForm({ ...form, notes: e.target.value })
+                                }
                                 placeholder="Optional shift notes..."
                             />
                         </div>
                         <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setOpen(false)}
+                            >
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={submitting}>
@@ -341,4 +404,3 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
         </div>
     );
 }
-

@@ -4,19 +4,26 @@ import {
     Copy,
     Globe,
     KeyRound,
+    Layers,
     Monitor,
     Moon,
     Palette,
     Plus,
     Shield,
     ShieldCheck,
+    Sparkles,
     Sun,
     UserCog,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import {
+    GlassActionButton,
+    GlassButton,
+    GlassTabs,
+} from '@/components/liquid-glass';
+import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -26,6 +33,13 @@ import {
 } from '@/hooks/use-ats-theme';
 import type { AtsThemeMode } from '@/hooks/use-ats-theme';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
+import {
+    GLASS_BTN_PRIMARY,
+    GLASS_BTN_SUBTLE,
+    SWEEP_PALETTES,
+    getActiveSweepColors,
+    sweepThemeChange,
+} from '@/lib/liquid-glass-theme';
 
 interface PortalItem {
     id: number;
@@ -90,7 +104,13 @@ const MODE_CARDS: ReadonlyArray<{
     },
 ];
 
-const ROLES = ['Super Admin', 'Corporate HR', 'Recruiter', 'Regional Manager', 'Location Manager'] as const;
+const ROLES = [
+    'Super Admin',
+    'Corporate HR',
+    'Recruiter',
+    'Regional Manager',
+    'Location Manager',
+] as const;
 
 const PERMISSION_MODULES = [
     '01 Workforce Planning',
@@ -107,8 +127,16 @@ const PERMISSION_MODULES = [
 
 export default function SettingsPermissions({ portals }: Props) {
     const [activeTab, setActiveTab] = useState<string>('appearance');
-    const { mode, accent, customColors, setMode, setAccent, updateCustomColors } =
-        useAtsTheme();
+    const {
+        mode,
+        accent,
+        customColors,
+        glassMode,
+        setMode,
+        setAccent,
+        updateCustomColors,
+        setGlassMode,
+    } = useAtsTheme();
     const [draftCustom, setDraftCustom] = useState(customColors);
 
     const [matrix, setMatrix] = useState<Record<string, boolean>>(() => {
@@ -151,7 +179,9 @@ export default function SettingsPermissions({ portals }: Props) {
         portalForm.post('/portal-integrations', {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Portal integration created with encrypted HMAC-SHA256 secret.');
+                toast.success(
+                    'Portal integration created with encrypted HMAC-SHA256 secret.',
+                );
                 portalForm.reset();
             },
         });
@@ -168,39 +198,180 @@ export default function SettingsPermissions({ portals }: Props) {
             />
 
             <div className="ats-enter mx-auto w-full max-w-[1560px] space-y-5 px-5 py-5 sm:px-6">
-                {/* Horizontal Tab Navigation */}
-                <div className="ats-surface flex flex-wrap gap-2 p-2.5">
-                    {SETTINGS_TABS.map((tab) => {
-                        const Icon = tab.icon;
-                        const active = activeTab === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setActiveTab(tab.id)}
-                                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
-                                    active
-                                        ? 'bg-[#081726] text-white shadow-xs dark:bg-white dark:text-black'
-                                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10'
-                                }`}
-                            >
-                                <Icon className="h-4 w-4" aria-hidden="true" />
-                                <span>{tab.label}</span>
-                            </button>
-                        );
-                    })}
+                {/* Liquid Glass Horizontal Tab Navigation */}
+                <div className="overflow-x-auto pb-1">
+                    <GlassTabs
+                        aria-label="Workspace settings sections"
+                        value={activeTab}
+                        onValueChange={setActiveTab}
+                        options={SETTINGS_TABS.map((tab) => ({
+                            value: tab.id,
+                            label: tab.label,
+                        }))}
+                    />
                 </div>
 
                 {/* TAB 1: APPEARANCE, DARK / AMOLED MODE & THEME COLORS */}
                 {activeTab === 'appearance' && (
                     <div className="space-y-5">
                         <section className="ats-surface p-6">
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                                        Interface Style (Liquid Glass vs Regular
+                                        UI)
+                                    </h2>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                        Disable Liquid Glass refraction and
+                                        sweep animations anytime to use a clean,
+                                        solid regular interface.
+                                    </p>
+                                </div>
+                                <GlassButton
+                                    size="sm"
+                                    material={glassMode ? 'clear' : 'tinted'}
+                                    iconPosition="start"
+                                    icon={
+                                        glassMode ? (
+                                            <Layers className="size-3.5" />
+                                        ) : (
+                                            <Sparkles className="size-3.5" />
+                                        )
+                                    }
+                                    onClick={(e) => {
+                                        const next = !glassMode;
+                                        sweepThemeChange(
+                                            () => {
+                                                setGlassMode(next);
+                                                toast.success(
+                                                    next
+                                                        ? 'Liquid Glass UI enabled.'
+                                                        : 'Switched to Regular UI mode.',
+                                                );
+                                            },
+                                            {
+                                                control: e.currentTarget,
+                                                forceSweep: next,
+                                            },
+                                        );
+                                    }}
+                                    className={
+                                        glassMode
+                                            ? GLASS_BTN_SUBTLE
+                                            : GLASS_BTN_PRIMARY
+                                    }
+                                >
+                                    {glassMode
+                                        ? 'Disable Glass Mode'
+                                        : 'Enable Glass Mode'}
+                                </GlassButton>
+                            </div>
+
+                            <div className="grid gap-3.5 sm:grid-cols-2">
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        if (glassMode) {
+                                            return;
+                                        }
+                                        sweepThemeChange(
+                                            () => {
+                                                setGlassMode(true);
+                                                toast.success(
+                                                    'Liquid Glass UI enabled.',
+                                                );
+                                            },
+                                            {
+                                                control: e.currentTarget,
+                                                forceSweep: true,
+                                            },
+                                        );
+                                    }}
+                                    className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+                                        glassMode
+                                            ? 'border-[var(--ats-accent,#2563EB)] ring-2 ring-[var(--ats-accent,#2563EB)]/25'
+                                            : 'border-slate-200 hover:border-slate-400 dark:border-white/10'
+                                    }`}
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--ats-accent,#2563EB)]/12 text-[var(--ats-accent,#2563EB)]">
+                                            <Sparkles className="size-4" />
+                                        </span>
+                                        <div>
+                                            <p className="text-sm font-bold text-slate-900 dark:text-white">
+                                                Liquid Glass UI
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                                Apple-inspired WebGL2 glass
+                                                refraction, ambient depth, and
+                                                sweep transitions.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    {glassMode && (
+                                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                                            <Check
+                                                className="h-3 w-3"
+                                                aria-hidden="true"
+                                            />
+                                        </span>
+                                    )}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (!glassMode) {
+                                            return;
+                                        }
+                                        setGlassMode(false);
+                                        toast.success(
+                                            'Switched to Regular UI mode.',
+                                        );
+                                    }}
+                                    className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+                                        !glassMode
+                                            ? 'border-[var(--ats-accent,#2563EB)] ring-2 ring-[var(--ats-accent,#2563EB)]/25'
+                                            : 'border-slate-200 hover:border-slate-400 dark:border-white/10'
+                                    }`}
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-200/80 text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                                            <Layers className="size-4" />
+                                        </span>
+                                        <div>
+                                            <p className="text-sm font-bold text-slate-900 dark:text-white">
+                                                Regular UI (Glass Off)
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                                Clean, crisp solid surfaces with
+                                                standard borders and zero glass
+                                                blur or sweep effects.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    {!glassMode && (
+                                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                                            <Check
+                                                className="h-3 w-3"
+                                                aria-hidden="true"
+                                            />
+                                        </span>
+                                    )}
+                                </button>
+                            </div>
+                        </section>
+
+                        <section className="ats-surface p-6">
                             <div className="mb-4">
                                 <h2 className="text-base font-bold text-slate-900">
-                                    Display Mode (Light / Dark / AMOLED Pure Black)
+                                    Display Mode (Light / Dark / AMOLED Pure
+                                    Black)
                                 </h2>
                                 <p className="text-xs text-slate-500">
-                                    Switch instantly between Light, Dark, or true #000000 AMOLED Pure Black mode. Saved automatically to your browser.
+                                    Switch instantly between Light, Dark, or
+                                    true #000000 AMOLED Pure Black mode. Saved
+                                    automatically to your browser.
                                 </p>
                             </div>
 
@@ -212,9 +383,19 @@ export default function SettingsPermissions({ portals }: Props) {
                                         <button
                                             key={card.id}
                                             type="button"
-                                            onClick={() => {
-                                                setMode(card.id);
-                                                toast.success(`Switched to ${card.title}.`);
+                                            onClick={(e) => {
+                                                sweepThemeChange(
+                                                    () => {
+                                                        setMode(card.id);
+                                                        toast.success(
+                                                            `Switched to ${card.title}.`,
+                                                        );
+                                                    },
+                                                    {
+                                                        control:
+                                                            e.currentTarget,
+                                                    },
+                                                );
                                             }}
                                             className={`group flex flex-col rounded-2xl border p-4 text-left transition ${
                                                 selected
@@ -236,12 +417,18 @@ export default function SettingsPermissions({ portals }: Props) {
 
                                             <div className="flex items-center justify-between">
                                                 <span className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                                                    <Icon className="h-4 w-4" aria-hidden="true" />
+                                                    <Icon
+                                                        className="h-4 w-4"
+                                                        aria-hidden="true"
+                                                    />
                                                     {card.title}
                                                 </span>
                                                 {selected && (
                                                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white">
-                                                        <Check className="h-3 w-3" aria-hidden="true" />
+                                                        <Check
+                                                            className="h-3 w-3"
+                                                            aria-hidden="true"
+                                                        />
                                                     </span>
                                                 )}
                                             </div>
@@ -260,7 +447,8 @@ export default function SettingsPermissions({ portals }: Props) {
                                     Curated Theme Palettes
                                 </h2>
                                 <p className="text-xs text-slate-500">
-                                    Modern executive color combinations for your sidebar, accents, and live badges.
+                                    Modern executive color combinations for your
+                                    sidebar, accents, and live badges.
                                 </p>
                             </div>
 
@@ -271,9 +459,22 @@ export default function SettingsPermissions({ portals }: Props) {
                                         <button
                                             key={opt.id}
                                             type="button"
-                                            onClick={() => {
-                                                setAccent(opt.id);
-                                                toast.success(`Theme palette set to ${opt.name}.`);
+                                            onClick={(e) => {
+                                                sweepThemeChange(
+                                                    () => {
+                                                        setAccent(opt.id);
+                                                        toast.success(
+                                                            `Theme palette set to ${opt.name}.`,
+                                                        );
+                                                    },
+                                                    {
+                                                        control:
+                                                            e.currentTarget,
+                                                        colors: SWEEP_PALETTES[
+                                                            opt.id
+                                                        ],
+                                                    },
+                                                );
                                             }}
                                             className={`group flex flex-col gap-3 rounded-2xl border p-4 text-left transition ${
                                                 selected
@@ -285,15 +486,24 @@ export default function SettingsPermissions({ portals }: Props) {
                                             <div className="flex h-10 w-full overflow-hidden rounded-xl ring-1 ring-black/10">
                                                 <span
                                                     className="flex-1"
-                                                    style={{ backgroundColor: opt.sidebar }}
+                                                    style={{
+                                                        backgroundColor:
+                                                            opt.sidebar,
+                                                    }}
                                                 />
                                                 <span
                                                     className="flex-1"
-                                                    style={{ backgroundColor: opt.accent }}
+                                                    style={{
+                                                        backgroundColor:
+                                                            opt.accent,
+                                                    }}
                                                 />
                                                 <span
                                                     className="w-12"
-                                                    style={{ backgroundColor: opt.pill }}
+                                                    style={{
+                                                        backgroundColor:
+                                                            opt.pill,
+                                                    }}
                                                 />
                                             </div>
 
@@ -308,7 +518,10 @@ export default function SettingsPermissions({ portals }: Props) {
                                                 </div>
                                                 {selected && (
                                                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-                                                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        <Check
+                                                            className="h-3.5 w-3.5"
+                                                            aria-hidden="true"
+                                                        />
                                                     </span>
                                                 )}
                                             </div>
@@ -326,12 +539,17 @@ export default function SettingsPermissions({ portals }: Props) {
                                         Custom Brand Color Studio
                                     </h2>
                                     <p className="text-xs text-slate-500">
-                                        Pick your own custom hex colors for Sidebar, Primary Accent, and Highlight Badges.
+                                        Pick your own custom hex colors for
+                                        Sidebar, Primary Accent, and Highlight
+                                        Badges.
                                     </p>
                                 </div>
                                 {accent === 'custom' && (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <Check
+                                            className="h-3.5 w-3.5"
+                                            aria-hidden="true"
+                                        />
                                         Custom Theme Active
                                     </span>
                                 )}
@@ -339,7 +557,10 @@ export default function SettingsPermissions({ portals }: Props) {
 
                             <div className="grid gap-4 md:grid-cols-3">
                                 <div className="space-y-1.5 rounded-xl border border-slate-200 p-3.5">
-                                    <Label htmlFor="custom-sidebar" className="text-xs font-semibold">
+                                    <Label
+                                        htmlFor="custom-sidebar"
+                                        className="text-xs font-semibold"
+                                    >
                                         Sidebar Color
                                     </Label>
                                     <div className="flex items-center gap-2.5">
@@ -348,7 +569,10 @@ export default function SettingsPermissions({ portals }: Props) {
                                             type="color"
                                             value={draftCustom.sidebar}
                                             onChange={(e) => {
-                                                const next = { ...draftCustom, sidebar: e.target.value };
+                                                const next = {
+                                                    ...draftCustom,
+                                                    sidebar: e.target.value,
+                                                };
                                                 setDraftCustom(next);
                                                 updateCustomColors(next);
                                             }}
@@ -357,9 +581,16 @@ export default function SettingsPermissions({ portals }: Props) {
                                         <Input
                                             value={draftCustom.sidebar}
                                             onChange={(e) => {
-                                                const next = { ...draftCustom, sidebar: e.target.value };
+                                                const next = {
+                                                    ...draftCustom,
+                                                    sidebar: e.target.value,
+                                                };
                                                 setDraftCustom(next);
-                                                if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+                                                if (
+                                                    /^#[0-9A-Fa-f]{6}$/.test(
+                                                        e.target.value,
+                                                    )
+                                                ) {
                                                     updateCustomColors(next);
                                                 }
                                             }}
@@ -369,7 +600,10 @@ export default function SettingsPermissions({ portals }: Props) {
                                 </div>
 
                                 <div className="space-y-1.5 rounded-xl border border-slate-200 p-3.5">
-                                    <Label htmlFor="custom-accent" className="text-xs font-semibold">
+                                    <Label
+                                        htmlFor="custom-accent"
+                                        className="text-xs font-semibold"
+                                    >
                                         Primary Accent Color
                                     </Label>
                                     <div className="flex items-center gap-2.5">
@@ -378,7 +612,10 @@ export default function SettingsPermissions({ portals }: Props) {
                                             type="color"
                                             value={draftCustom.accent}
                                             onChange={(e) => {
-                                                const next = { ...draftCustom, accent: e.target.value };
+                                                const next = {
+                                                    ...draftCustom,
+                                                    accent: e.target.value,
+                                                };
                                                 setDraftCustom(next);
                                                 updateCustomColors(next);
                                             }}
@@ -387,9 +624,16 @@ export default function SettingsPermissions({ portals }: Props) {
                                         <Input
                                             value={draftCustom.accent}
                                             onChange={(e) => {
-                                                const next = { ...draftCustom, accent: e.target.value };
+                                                const next = {
+                                                    ...draftCustom,
+                                                    accent: e.target.value,
+                                                };
                                                 setDraftCustom(next);
-                                                if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+                                                if (
+                                                    /^#[0-9A-Fa-f]{6}$/.test(
+                                                        e.target.value,
+                                                    )
+                                                ) {
                                                     updateCustomColors(next);
                                                 }
                                             }}
@@ -399,7 +643,10 @@ export default function SettingsPermissions({ portals }: Props) {
                                 </div>
 
                                 <div className="space-y-1.5 rounded-xl border border-slate-200 p-3.5">
-                                    <Label htmlFor="custom-pill" className="text-xs font-semibold">
+                                    <Label
+                                        htmlFor="custom-pill"
+                                        className="text-xs font-semibold"
+                                    >
                                         Highlight &amp; Badge Color
                                     </Label>
                                     <div className="flex items-center gap-2.5">
@@ -408,7 +655,10 @@ export default function SettingsPermissions({ portals }: Props) {
                                             type="color"
                                             value={draftCustom.pill}
                                             onChange={(e) => {
-                                                const next = { ...draftCustom, pill: e.target.value };
+                                                const next = {
+                                                    ...draftCustom,
+                                                    pill: e.target.value,
+                                                };
                                                 setDraftCustom(next);
                                                 updateCustomColors(next);
                                             }}
@@ -417,9 +667,16 @@ export default function SettingsPermissions({ portals }: Props) {
                                         <Input
                                             value={draftCustom.pill}
                                             onChange={(e) => {
-                                                const next = { ...draftCustom, pill: e.target.value };
+                                                const next = {
+                                                    ...draftCustom,
+                                                    pill: e.target.value,
+                                                };
                                                 setDraftCustom(next);
-                                                if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+                                                if (
+                                                    /^#[0-9A-Fa-f]{6}$/.test(
+                                                        e.target.value,
+                                                    )
+                                                ) {
                                                     updateCustomColors(next);
                                                 }
                                             }}
@@ -433,32 +690,42 @@ export default function SettingsPermissions({ portals }: Props) {
                                 <div className="flex items-center gap-2">
                                     <span
                                         className="h-6 w-6 rounded-full ring-1 ring-black/10"
-                                        style={{ backgroundColor: draftCustom.sidebar }}
+                                        style={{
+                                            backgroundColor:
+                                                draftCustom.sidebar,
+                                        }}
                                     />
                                     <span
                                         className="h-6 w-6 rounded-full ring-1 ring-black/10"
-                                        style={{ backgroundColor: draftCustom.accent }}
+                                        style={{
+                                            backgroundColor: draftCustom.accent,
+                                        }}
                                     />
                                     <span
                                         className="h-6 w-6 rounded-full ring-1 ring-black/10"
-                                        style={{ backgroundColor: draftCustom.pill }}
+                                        style={{
+                                            backgroundColor: draftCustom.pill,
+                                        }}
                                     />
                                     <span className="text-xs text-slate-500">
                                         Updates live as you pick colors
                                     </span>
                                 </div>
-                                <Button
+                                <GlassButton
                                     type="button"
                                     size="sm"
-                                    variant="outline"
+                                    material="tinted"
+                                    className={GLASS_BTN_SUBTLE}
                                     onClick={() => {
                                         setDraftCustom(DEFAULT_CUSTOM_COLORS);
                                         setAccent('sapphire');
-                                        toast.success('Reset to Midnight Sapphire default.');
+                                        toast.success(
+                                            'Reset to Midnight Sapphire default.',
+                                        );
                                     }}
                                 >
                                     Reset to Default
-                                </Button>
+                                </GlassButton>
                             </div>
                         </section>
                     </div>
@@ -473,29 +740,46 @@ export default function SettingsPermissions({ portals }: Props) {
                                     Role-Based Access Control (RBAC) Matrix
                                 </h2>
                                 <p className="text-xs text-slate-500">
-                                    Control module access and encrypted PII visibility across all 9 ATS &amp; HRIS modules.
+                                    Control module access and encrypted PII
+                                    visibility across all 9 ATS &amp; HRIS
+                                    modules.
                                 </p>
                             </div>
-                            <Button
+                            <GlassActionButton
                                 type="button"
-                                size="sm"
-                                className="rounded-xl bg-[#081726] text-white dark:bg-white dark:text-black"
-                                onClick={() =>
-                                    toast.success('Role permissions saved and audit-logged.')
-                                }
+                                size="md"
+                                material="tinted"
+                                icon={<ShieldCheck />}
+                                pendingLabel="Saving"
+                                successLabel="Saved"
+                                resetAfter={2200}
+                                className={GLASS_BTN_PRIMARY}
+                                sweep={{
+                                    from: 'bottom',
+                                    colors: getActiveSweepColors(),
+                                }}
+                                onAction={async () => {
+                                    toast.success(
+                                        'Role permissions saved and audit-logged.',
+                                    );
+                                }}
                             >
-                                <ShieldCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
                                 Save Permission Policy
-                            </Button>
+                            </GlassActionButton>
                         </div>
 
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                                        <th className="px-5 py-3">Module / Capability</th>
+                                        <th className="px-5 py-3">
+                                            Module / Capability
+                                        </th>
                                         {ROLES.map((role) => (
-                                            <th key={role} className="px-4 py-3 text-center">
+                                            <th
+                                                key={role}
+                                                className="px-4 py-3 text-center"
+                                            >
                                                 {role}
                                             </th>
                                         ))}
@@ -503,20 +787,36 @@ export default function SettingsPermissions({ portals }: Props) {
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
                                     {PERMISSION_MODULES.map((mod) => (
-                                        <tr key={mod} className="hover:bg-slate-50/50">
+                                        <tr
+                                            key={mod}
+                                            className="hover:bg-slate-50/50"
+                                        >
                                             <td className="px-5 py-3 text-xs font-semibold text-slate-900">
                                                 {mod}
                                             </td>
                                             {ROLES.map((role) => {
                                                 const key = `${mod}:${role}`;
                                                 return (
-                                                    <td key={role} className="px-4 py-3 text-center">
+                                                    <td
+                                                        key={role}
+                                                        className="px-4 py-3 text-center"
+                                                    >
                                                         <div className="inline-flex justify-center">
-                                                            <Checkbox
-                                                                checked={Boolean(matrix[key])}
-                                                                disabled={role === 'Super Admin'}
-                                                                onCheckedChange={() =>
-                                                                    togglePermission(mod, role)
+                                                            <Switch
+                                                                size="sm"
+                                                                label=""
+                                                                checked={Boolean(
+                                                                    matrix[key],
+                                                                )}
+                                                                disabled={
+                                                                    role ===
+                                                                    'Super Admin'
+                                                                }
+                                                                onChange={() =>
+                                                                    togglePermission(
+                                                                        mod,
+                                                                        role,
+                                                                    )
                                                                 }
                                                             />
                                                         </div>
@@ -539,45 +839,72 @@ export default function SettingsPermissions({ portals }: Props) {
                                 Register External Job Portal
                             </h2>
                             <p className="mt-0.5 text-xs text-slate-500">
-                                Generates an encrypted HMAC-SHA256 webhook secret for real-time application ingestion.
+                                Generates an encrypted HMAC-SHA256 webhook
+                                secret for real-time application ingestion.
                             </p>
-                            <form onSubmit={handleAddPortal} className="mt-4 space-y-4">
+                            <form
+                                onSubmit={handleAddPortal}
+                                className="mt-4 space-y-4"
+                            >
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="portal-name">Portal Display Name *</Label>
+                                    <Label htmlFor="portal-name">
+                                        Portal Display Name *
+                                    </Label>
                                     <Input
                                         id="portal-name"
                                         required
                                         value={portalForm.data.name}
-                                        onChange={(e) => portalForm.setData('name', e.target.value)}
+                                        onChange={(e) =>
+                                            portalForm.setData(
+                                                'name',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="e.g., Indeed Apply"
                                     />
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="portal-slug">Portal Slug *</Label>
+                                        <Label htmlFor="portal-slug">
+                                            Portal Slug *
+                                        </Label>
                                         <Input
                                             id="portal-slug"
                                             required
                                             value={portalForm.data.slug}
                                             onChange={(e) =>
-                                                portalForm.setData('slug', e.target.value)
+                                                portalForm.setData(
+                                                    'slug',
+                                                    e.target.value,
+                                                )
                                             }
                                             placeholder="indeed"
                                         />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="portal-driver">Adapter Driver</Label>
+                                        <Label htmlFor="portal-driver">
+                                            Adapter Driver
+                                        </Label>
                                         <select
                                             id="portal-driver"
                                             value={portalForm.data.driver}
                                             onChange={(e) =>
-                                                portalForm.setData('driver', e.target.value)
+                                                portalForm.setData(
+                                                    'driver',
+                                                    e.target.value,
+                                                )
                                             }
-                                            className="border-input bg-background flex h-9 w-full rounded-md border px-3 text-sm"
+                                            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                                         >
-                                            <option value="indeed">Indeed Adapter</option>
-                                            <option value="linkedin">LinkedIn Adapter</option>
-                                            <option value="generic">Generic Webhook</option>
+                                            <option value="indeed">
+                                                Indeed Adapter
+                                            </option>
+                                            <option value="linkedin">
+                                                LinkedIn Adapter
+                                            </option>
+                                            <option value="generic">
+                                                Generic Webhook
+                                            </option>
                                         </select>
                                     </div>
                                 </div>
@@ -586,8 +913,13 @@ export default function SettingsPermissions({ portals }: Props) {
                                     disabled={portalForm.processing}
                                     className="w-full rounded-xl bg-[#081726] text-white dark:bg-white dark:text-black"
                                 >
-                                    <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                                    {portalForm.processing ? 'Saving...' : 'Create Portal Integration'}
+                                    <Plus
+                                        className="mr-1.5 h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                    {portalForm.processing
+                                        ? 'Saving...'
+                                        : 'Create Portal Integration'}
                                 </Button>
                             </form>
                         </section>
@@ -598,7 +930,9 @@ export default function SettingsPermissions({ portals }: Props) {
                             </h2>
                             {portals.length === 0 ? (
                                 <p className="py-10 text-center text-xs text-slate-500">
-                                    No external portals configured yet. Register Indeed, LinkedIn, or ZipRecruiter on the left.
+                                    No external portals configured yet. Register
+                                    Indeed, LinkedIn, or ZipRecruiter on the
+                                    left.
                                 </p>
                             ) : (
                                 <div className="divide-y divide-slate-100">
@@ -624,11 +958,18 @@ export default function SettingsPermissions({ portals }: Props) {
                                                 variant="outline"
                                                 className="h-8 text-xs"
                                                 onClick={() => {
-                                                    void navigator.clipboard?.writeText(p.webhook_url);
-                                                    toast.success(`Copied webhook URL for ${p.name}.`);
+                                                    void navigator.clipboard?.writeText(
+                                                        p.webhook_url,
+                                                    );
+                                                    toast.success(
+                                                        `Copied webhook URL for ${p.name}.`,
+                                                    );
                                                 }}
                                             >
-                                                <Copy className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                                <Copy
+                                                    className="mr-1 h-3.5 w-3.5"
+                                                    aria-hidden="true"
+                                                />
                                                 Copy URL
                                             </Button>
                                         </div>
@@ -643,27 +984,49 @@ export default function SettingsPermissions({ portals }: Props) {
                 {activeTab === 'account' && (
                     <section className="ats-surface grid gap-4 p-6 md:grid-cols-2">
                         <div className="rounded-2xl border border-slate-200 p-5">
-                            <UserCog className="h-6 w-6 text-sky-600" aria-hidden="true" />
+                            <UserCog
+                                className="h-6 w-6 text-sky-600"
+                                aria-hidden="true"
+                            />
                             <h3 className="mt-3 text-base font-bold text-slate-900">
                                 Account Profile
                             </h3>
                             <p className="mt-1 text-xs text-slate-500">
-                                Update your name, email address, and notification preferences.
+                                Update your name, email address, and
+                                notification preferences.
                             </p>
-                            <Button asChild size="sm" variant="outline" className="mt-4">
-                                <Link href="/settings/profile">Manage Profile →</Link>
+                            <Button
+                                asChild
+                                size="sm"
+                                variant="outline"
+                                className="mt-4"
+                            >
+                                <Link href="/settings/profile">
+                                    Manage Profile →
+                                </Link>
                             </Button>
                         </div>
                         <div className="rounded-2xl border border-slate-200 p-5">
-                            <KeyRound className="h-6 w-6 text-emerald-600" aria-hidden="true" />
+                            <KeyRound
+                                className="h-6 w-6 text-emerald-600"
+                                aria-hidden="true"
+                            />
                             <h3 className="mt-3 text-base font-bold text-slate-900">
                                 Password &amp; Two-Factor Auth (2FA)
                             </h3>
                             <p className="mt-1 text-xs text-slate-500">
-                                Configure Fortify 2FA, recovery codes, and encrypted Redis session protection.
+                                Configure Fortify 2FA, recovery codes, and
+                                encrypted Redis session protection.
                             </p>
-                            <Button asChild size="sm" variant="outline" className="mt-4">
-                                <Link href="/settings/security">Manage Security &amp; 2FA →</Link>
+                            <Button
+                                asChild
+                                size="sm"
+                                variant="outline"
+                                className="mt-4"
+                            >
+                                <Link href="/settings/security">
+                                    Manage Security &amp; 2FA →
+                                </Link>
                             </Button>
                         </div>
                     </section>
@@ -672,4 +1035,3 @@ export default function SettingsPermissions({ portals }: Props) {
         </div>
     );
 }
-

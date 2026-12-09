@@ -35,7 +35,8 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { GlassTabs } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -1481,33 +1482,22 @@ export default function Interviews({
                         </div>
                     </div>
 
-                    {/* Clean 4-Tab Bar */}
-                    <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-                        {tabs.map((tab) => (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setActiveTab(tab.id)}
-                                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                                    activeTab === tab.id
-                                        ? 'bg-[#0B3B49] text-white shadow-xs'
-                                        : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                            >
-                                <span>{tab.label}</span>
-                                {tab.count !== undefined && (
-                                    <span
-                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                                            activeTab === tab.id
-                                                ? 'bg-white/20 text-white'
-                                                : 'bg-slate-200/70 text-slate-700'
-                                        }`}
-                                    >
-                                        {tab.count}
-                                    </span>
-                                )}
-                            </button>
-                        ))}
+                    {/* Liquid Glass 4-Tab Bar */}
+                    <div className="mt-5 overflow-x-auto border-t border-slate-100 pt-4">
+                        <GlassTabs
+                            aria-label="Candidate evaluation tabs"
+                            value={activeTab}
+                            onValueChange={(value) =>
+                                setActiveTab(value as EvalTab)
+                            }
+                            options={tabs.map((tab) => ({
+                                value: tab.id,
+                                label:
+                                    tab.count !== undefined
+                                        ? `${tab.label} (${tab.count})`
+                                        : tab.label,
+                            }))}
+                        />
                     </div>
                 </section>
 

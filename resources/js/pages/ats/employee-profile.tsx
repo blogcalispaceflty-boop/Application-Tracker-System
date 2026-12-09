@@ -24,7 +24,7 @@ import {
     Zap,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -177,7 +177,11 @@ const TABS: Array<{ id: ProfileTab; label: string }> = [
     { id: 'activity', label: 'Activity' },
 ];
 
-export default function EmployeeProfile({ employees, employee, properties }: Props) {
+export default function EmployeeProfile({
+    employees,
+    employee,
+    properties,
+}: Props) {
     const [activeTab, setActiveTab] = useState<ProfileTab>('overview');
     const [previewDoc, setPreviewDoc] = useState<EmployeeDocument | null>(null);
 
@@ -246,11 +250,14 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                             No Active Employees Yet
                         </h2>
                         <p className="mt-1 text-xs text-slate-500">
-                            Activate a candidate from Employee Onboarding to view and manage their
-                            complete employee profile here.
+                            Activate a candidate from Employee Onboarding to
+                            view and manage their complete employee profile
+                            here.
                         </p>
                         <Button asChild className="mt-4 rounded-xl text-xs">
-                            <Link href="/onboarding">Go to Employee Onboarding</Link>
+                            <Link href="/onboarding">
+                                Go to Employee Onboarding
+                            </Link>
                         </Button>
                     </div>
                 </div>
@@ -272,7 +279,9 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
             `/employees/${employee.ulid}/profile`,
             {
                 ...editForm,
-                property_id: editForm.property_id ? Number(editForm.property_id) : null,
+                property_id: editForm.property_id
+                    ? Number(editForm.property_id)
+                    : null,
             },
             {
                 preserveScroll: true,
@@ -344,7 +353,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                 setDocFile(null);
                 setUploadOpen(false);
             },
-            onError: () => toast.error('Upload failed. Ensure file is PDF/DOC/JPG/PNG under 10 MB.'),
+            onError: () =>
+                toast.error(
+                    'Upload failed. Ensure file is PDF/DOC/JPG/PNG under 10 MB.',
+                ),
             onFinish: () => setSubmitting(false),
         });
     };
@@ -437,7 +449,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                 {/* Breadcrumb & Employee Switcher */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                        <Link href="/employees" className="hover:text-slate-900">
+                        <Link
+                            href="/employees"
+                            className="hover:text-slate-900"
+                        >
                             Employees
                         </Link>
                         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -451,7 +466,11 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                             </span>
                             <select
                                 value={employee.ulid}
-                                onChange={(e) => router.get(`/employees/profiles/${e.target.value}`)}
+                                onChange={(e) =>
+                                    router.get(
+                                        `/employees/profiles/${e.target.value}`,
+                                    )
+                                }
                                 className="h-8 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 shadow-xs"
                             >
                                 {employees.map((opt) => (
@@ -519,11 +538,17 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                                     <span className="inline-flex items-center gap-1.5">
                                         <User className="h-3.5 w-3.5 text-slate-400" />
-                                        Manager: <strong className="text-slate-700">{employee.reports_to}</strong>
+                                        Manager:{' '}
+                                        <strong className="text-slate-700">
+                                            {employee.reports_to}
+                                        </strong>
                                     </span>
                                     <span className="inline-flex items-center gap-1.5">
                                         <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                                        Hire Date: <strong className="text-slate-700">{employee.hire_date}</strong>
+                                        Hire Date:{' '}
+                                        <strong className="text-slate-700">
+                                            {employee.hire_date}
+                                        </strong>
                                     </span>
                                 </div>
                             </div>
@@ -534,7 +559,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                 type="button"
                                 size="sm"
                                 onClick={() => setEditOpen(true)}
-                                style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
+                                style={{
+                                    backgroundColor:
+                                        'var(--ats-accent, #0F766E)',
+                                }}
                                 className="h-9 rounded-xl px-4 text-xs font-bold text-white hover:brightness-110"
                             >
                                 <Pencil className="mr-1.5 h-3.5 w-3.5" />
@@ -562,11 +590,16 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                         <MoreHorizontal className="h-4 w-4" />
                                     </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-48">
+                                <DropdownMenuContent
+                                    align="end"
+                                    className="w-48"
+                                >
                                     {employee.offer_document_url && (
                                         <DropdownMenuItem asChild>
                                             <a
-                                                href={employee.offer_document_url}
+                                                href={
+                                                    employee.offer_document_url
+                                                }
                                                 target="_blank"
                                                 rel="noreferrer"
                                             >
@@ -576,7 +609,9 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                         </DropdownMenuItem>
                                     )}
                                     <DropdownMenuItem asChild>
-                                        <Link href={`/interviews/${employee.ulid}`}>
+                                        <Link
+                                            href={`/interviews/${employee.ulid}`}
+                                        >
                                             <Eye className="mr-2 h-3.5 w-3.5" />
                                             Applicant History
                                         </Link>
@@ -603,7 +638,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     onClick={() => setActiveTab(tab.id)}
                                     style={
                                         isActive
-                                            ? { backgroundColor: 'var(--ats-accent, #0F766E)' }
+                                            ? {
+                                                  backgroundColor:
+                                                      'var(--ats-accent, #0F766E)',
+                                              }
                                             : undefined
                                     }
                                     className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
@@ -636,11 +674,20 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     ['Employee ID', employee.employee_code],
                                     ['Job Title', employee.position],
                                     ['Department', employee.department],
-                                    ['Property Assignment', employee.property.name],
+                                    [
+                                        'Property Assignment',
+                                        employee.property.name,
+                                    ],
                                     ['Reports To', employee.reports_to],
-                                    ['Employment Status', employee.employment_status],
+                                    [
+                                        'Employment Status',
+                                        employee.employment_status,
+                                    ],
                                     ['Hire Date', employee.hire_date],
-                                    ['Employment Type', employee.employment_type],
+                                    [
+                                        'Employment Type',
+                                        employee.employment_type,
+                                    ],
                                     ['Work Location', employee.work_location],
                                     ['Compensation', employee.pay_rate],
                                 ].map(([label, val]) => (
@@ -648,7 +695,9 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                         key={label}
                                         className="flex items-center justify-between gap-3 py-2.5"
                                     >
-                                        <dt className="font-medium text-slate-500">{label}</dt>
+                                        <dt className="font-medium text-slate-500">
+                                            {label}
+                                        </dt>
                                         <dd className="text-right font-semibold text-slate-900">
                                             {label === 'Employment Status' ? (
                                                 <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
@@ -733,18 +782,26 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                         </p>
                                         <p className="inline-flex items-center gap-1 text-slate-500">
                                             <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                                            {employee.property.city}, {employee.property.state}
+                                            {employee.property.city},{' '}
+                                            {employee.property.state}
                                         </p>
-                                        <p className="text-slate-600">{employee.department}</p>
+                                        <p className="text-slate-600">
+                                            {employee.department}
+                                        </p>
                                         <p className="text-[11px] text-slate-500">
                                             Assigned Since:{' '}
                                             <strong className="text-slate-700">
-                                                {employee.property.assigned_since}
+                                                {
+                                                    employee.property
+                                                        .assigned_since
+                                                }
                                             </strong>
                                         </p>
                                         <button
                                             type="button"
-                                            onClick={() => setActiveTab('assignment')}
+                                            onClick={() =>
+                                                setActiveTab('assignment')
+                                            }
                                             className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-50"
                                         >
                                             View Assignment Details
@@ -756,10 +813,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
 
                             {employee.hr_notes && (
                                 <section className="ats-surface p-4">
-                                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                    <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                                         HR Confidential Notes
                                     </p>
-                                    <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-slate-700">
+                                    <p className="mt-1.5 text-xs leading-relaxed whitespace-pre-wrap text-slate-700">
                                         {employee.hr_notes}
                                     </p>
                                 </section>
@@ -790,39 +847,47 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     </p>
                                 ) : (
                                     <div className="divide-y divide-slate-100 text-xs">
-                                        {employee.trainings.slice(0, 5).map((tr) => (
-                                            <div
-                                                key={tr.ulid}
-                                                className="flex items-center justify-between gap-2 py-2.5"
-                                            >
-                                                <span className="truncate font-semibold text-slate-800">
-                                                    {tr.title}
-                                                </span>
-                                                <span
-                                                    className={`inline-flex shrink-0 items-center gap-1 font-bold ${
-                                                        tr.status === 'completed'
-                                                            ? 'text-emerald-700'
-                                                            : tr.status === 'in_progress'
-                                                              ? 'text-amber-600'
-                                                              : 'text-slate-500'
-                                                    }`}
+                                        {employee.trainings
+                                            .slice(0, 5)
+                                            .map((tr) => (
+                                                <div
+                                                    key={tr.ulid}
+                                                    className="flex items-center justify-between gap-2 py-2.5"
                                                 >
-                                                    {tr.status === 'completed' ? (
-                                                        <>
-                                                            <CheckCircle2 className="h-3.5 w-3.5" />
-                                                            Completed
-                                                        </>
-                                                    ) : tr.status === 'in_progress' ? (
-                                                        <>
-                                                            <Clock className="h-3.5 w-3.5" />
-                                                            In Progress
-                                                        </>
-                                                    ) : (
-                                                        tr.due_date ? `Due ${tr.due_date}` : 'Not Started'
-                                                    )}
-                                                </span>
-                                            </div>
-                                        ))}
+                                                    <span className="truncate font-semibold text-slate-800">
+                                                        {tr.title}
+                                                    </span>
+                                                    <span
+                                                        className={`inline-flex shrink-0 items-center gap-1 font-bold ${
+                                                            tr.status ===
+                                                            'completed'
+                                                                ? 'text-emerald-700'
+                                                                : tr.status ===
+                                                                    'in_progress'
+                                                                  ? 'text-amber-600'
+                                                                  : 'text-slate-500'
+                                                        }`}
+                                                    >
+                                                        {tr.status ===
+                                                        'completed' ? (
+                                                            <>
+                                                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                                                Completed
+                                                            </>
+                                                        ) : tr.status ===
+                                                          'in_progress' ? (
+                                                            <>
+                                                                <Clock className="h-3.5 w-3.5" />
+                                                                In Progress
+                                                            </>
+                                                        ) : tr.due_date ? (
+                                                            `Due ${tr.due_date}`
+                                                        ) : (
+                                                            'Not Started'
+                                                        )}
+                                                    </span>
+                                                </div>
+                                            ))}
                                     </div>
                                 )}
                             </section>
@@ -849,36 +914,48 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                             PTO
                                         </p>
                                         <p className="mt-1 font-mono text-lg font-extrabold text-slate-900">
-                                            {employee.time_off_summary.pto_available.toFixed(1)}{' '}
+                                            {employee.time_off_summary.pto_available.toFixed(
+                                                1,
+                                            )}{' '}
                                             <span className="text-xs font-semibold text-slate-500">
                                                 hrs
                                             </span>
                                         </p>
-                                        <p className="text-[10px] text-slate-400">Available</p>
+                                        <p className="text-[10px] text-slate-400">
+                                            Available
+                                        </p>
                                     </div>
                                     <div className="px-2">
                                         <p className="text-[11px] font-semibold text-slate-500">
                                             Sick
                                         </p>
                                         <p className="mt-1 font-mono text-lg font-extrabold text-slate-900">
-                                            {employee.time_off_summary.sick_available.toFixed(1)}{' '}
+                                            {employee.time_off_summary.sick_available.toFixed(
+                                                1,
+                                            )}{' '}
                                             <span className="text-xs font-semibold text-slate-500">
                                                 hrs
                                             </span>
                                         </p>
-                                        <p className="text-[10px] text-slate-400">Available</p>
+                                        <p className="text-[10px] text-slate-400">
+                                            Available
+                                        </p>
                                     </div>
                                     <div className="px-2">
                                         <p className="text-[11px] font-semibold text-slate-500">
                                             Holiday
                                         </p>
                                         <p className="mt-1 font-mono text-lg font-extrabold text-slate-900">
-                                            {employee.time_off_summary.holiday_taken.toFixed(1)}{' '}
+                                            {employee.time_off_summary.holiday_taken.toFixed(
+                                                1,
+                                            )}{' '}
                                             <span className="text-xs font-semibold text-slate-500">
                                                 hrs
                                             </span>
                                         </p>
-                                        <p className="text-[10px] text-slate-400">Taken</p>
+                                        <p className="text-[10px] text-slate-400">
+                                            Taken
+                                        </p>
                                     </div>
                                 </div>
                             </section>
@@ -892,17 +969,22 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <h3 className="text-base font-bold text-slate-900">
-                                    Employment Documents ({employee.documents.length})
+                                    Employment Documents (
+                                    {employee.documents.length})
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    Encrypted onboarding &amp; HR compliance files for {employee.name}.
+                                    Encrypted onboarding &amp; HR compliance
+                                    files for {employee.name}.
                                 </p>
                             </div>
                             <Button
                                 type="button"
                                 size="sm"
                                 onClick={() => setUploadOpen(true)}
-                                style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
+                                style={{
+                                    backgroundColor:
+                                        'var(--ats-accent, #0F766E)',
+                                }}
                                 className="h-9 rounded-xl text-xs font-bold text-white"
                             >
                                 <Upload className="mr-1.5 h-3.5 w-3.5" />
@@ -925,7 +1007,8 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                                 {doc.document_type}
                                             </p>
                                             <p className="text-[11px] text-slate-500">
-                                                {doc.original_name} · {doc.uploaded_at}
+                                                {doc.original_name} ·{' '}
+                                                {doc.uploaded_at}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -940,7 +1023,9 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                             </span>
                                             <button
                                                 type="button"
-                                                onClick={() => setPreviewDoc(doc)}
+                                                onClick={() =>
+                                                    setPreviewDoc(doc)
+                                                }
                                                 className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                                             >
                                                 <Eye className="h-3 w-3 text-sky-600" />
@@ -970,14 +1055,18 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     Property Assignment Details
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    Current property placement, reporting structure, and work location.
+                                    Current property placement, reporting
+                                    structure, and work location.
                                 </p>
                             </div>
                             <Button
                                 type="button"
                                 size="sm"
                                 onClick={() => setEditOpen(true)}
-                                style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
+                                style={{
+                                    backgroundColor:
+                                        'var(--ats-accent, #0F766E)',
+                                }}
                                 className="h-9 rounded-xl text-xs font-bold text-white"
                             >
                                 Reassign Property
@@ -1003,11 +1092,19 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     ['Department', employee.department],
                                     ['Reports To', employee.reports_to],
                                     ['Work Location', employee.work_location],
-                                    ['Assigned Since', employee.property.assigned_since],
+                                    [
+                                        'Assigned Since',
+                                        employee.property.assigned_since,
+                                    ],
                                 ].map(([k, v]) => (
-                                    <div key={k} className="flex justify-between py-2.5">
+                                    <div
+                                        key={k}
+                                        className="flex justify-between py-2.5"
+                                    >
                                         <dt className="text-slate-500">{k}</dt>
-                                        <dd className="font-bold text-slate-900">{v}</dd>
+                                        <dd className="font-bold text-slate-900">
+                                            {v}
+                                        </dd>
                                     </div>
                                 ))}
                             </dl>
@@ -1020,13 +1117,17 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <section className="ats-surface p-5">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <h3 className="text-base font-bold text-slate-900">
-                                Training &amp; Compliance ({employee.trainings.length})
+                                Training &amp; Compliance (
+                                {employee.trainings.length})
                             </h3>
                             <Button
                                 type="button"
                                 size="sm"
                                 onClick={() => setTrainingOpen(true)}
-                                style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
+                                style={{
+                                    backgroundColor:
+                                        'var(--ats-accent, #0F766E)',
+                                }}
                                 className="h-9 rounded-xl text-xs font-bold text-white"
                             >
                                 <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -1045,10 +1146,14 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                         className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                                     >
                                         <div>
-                                            <p className="font-bold text-slate-900">{tr.title}</p>
+                                            <p className="font-bold text-slate-900">
+                                                {tr.title}
+                                            </p>
                                             <p className="text-[11px] text-slate-500">
                                                 {tr.category}
-                                                {tr.due_date ? ` · Due ${tr.due_date}` : ''}
+                                                {tr.due_date
+                                                    ? ` · Due ${tr.due_date}`
+                                                    : ''}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-1.5">
@@ -1074,7 +1179,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                                     type="button"
                                                     size="sm"
                                                     onClick={() =>
-                                                        updateTrainingStatus(tr.ulid, 'completed')
+                                                        updateTrainingStatus(
+                                                            tr.ulid,
+                                                            'completed',
+                                                        )
                                                     }
                                                     className="h-7 rounded-lg bg-emerald-600 text-[11px] text-white hover:bg-emerald-700"
                                                 >
@@ -1082,7 +1190,8 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                                 </Button>
                                             ) : (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                                                    <CheckCircle2 className="h-3 w-3" /> Completed
+                                                    <CheckCircle2 className="h-3 w-3" />{' '}
+                                                    Completed
                                                 </span>
                                             )}
                                         </div>
@@ -1098,15 +1207,24 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <section className="ats-surface p-5">
                         <div className="mb-4 flex items-center justify-between">
                             <h3 className="text-base font-bold text-slate-900">
-                                Performance Reviews ({employee.performance_reviews.length})
+                                Performance Reviews (
+                                {employee.performance_reviews.length})
                             </h3>
-                            <Button asChild size="sm" variant="outline" className="h-8 rounded-xl text-xs">
-                                <Link href="/employees/performance">Manage All Reviews</Link>
+                            <Button
+                                asChild
+                                size="sm"
+                                variant="outline"
+                                className="h-8 rounded-xl text-xs"
+                            >
+                                <Link href="/employees/performance">
+                                    Manage All Reviews
+                                </Link>
                             </Button>
                         </div>
                         {employee.performance_reviews.length === 0 ? (
                             <p className="py-12 text-center text-xs text-slate-400">
-                                No performance reviews recorded for {employee.name} yet.
+                                No performance reviews recorded for{' '}
+                                {employee.name} yet.
                             </p>
                         ) : (
                             <div className="space-y-3">
@@ -1117,21 +1235,27 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     >
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <p className="font-bold text-slate-900">
-                                                {rev.review_period} · Reviewed by {rev.reviewer}
+                                                {rev.review_period} · Reviewed
+                                                by {rev.reviewer}
                                             </p>
                                             <div className="flex items-center gap-0.5 text-amber-500">
-                                                {Array.from({ length: 5 }).map((_, i) => (
-                                                    <Star
-                                                        key={i}
-                                                        className={`h-3.5 w-3.5 ${i < rev.rating ? 'fill-amber-400' : 'text-slate-200'}`}
-                                                    />
-                                                ))}
+                                                {Array.from({ length: 5 }).map(
+                                                    (_, i) => (
+                                                        <Star
+                                                            key={i}
+                                                            className={`h-3.5 w-3.5 ${i < rev.rating ? 'fill-amber-400' : 'text-slate-200'}`}
+                                                        />
+                                                    ),
+                                                )}
                                             </div>
                                         </div>
-                                        <p className="mt-2 text-slate-700">{rev.summary}</p>
+                                        <p className="mt-2 text-slate-700">
+                                            {rev.summary}
+                                        </p>
                                         {rev.goals && (
                                             <p className="mt-1.5 text-[11px] text-slate-500">
-                                                <strong>Goals:</strong> {rev.goals}
+                                                <strong>Goals:</strong>{' '}
+                                                {rev.goals}
                                             </p>
                                         )}
                                     </div>
@@ -1146,13 +1270,17 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <section className="ats-surface p-5">
                         <div className="mb-4 flex items-center justify-between">
                             <h3 className="text-base font-bold text-slate-900">
-                                Time Off Requests ({employee.time_off_requests.length})
+                                Time Off Requests (
+                                {employee.time_off_requests.length})
                             </h3>
                             <Button
                                 type="button"
                                 size="sm"
                                 onClick={() => setTimeOffOpen(true)}
-                                style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
+                                style={{
+                                    backgroundColor:
+                                        'var(--ats-accent, #0F766E)',
+                                }}
                                 className="h-9 rounded-xl text-xs font-bold text-white"
                             >
                                 <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -1171,12 +1299,16 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                         className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                                     >
                                         <div>
-                                            <p className="font-bold uppercase text-slate-900">
-                                                {req.leave_type} · {req.hours} hrs
+                                            <p className="font-bold text-slate-900 uppercase">
+                                                {req.leave_type} · {req.hours}{' '}
+                                                hrs
                                             </p>
                                             <p className="text-[11px] text-slate-500">
-                                                {req.start_date} – {req.end_date}
-                                                {req.reason ? ` · ${req.reason}` : ''}
+                                                {req.start_date} –{' '}
+                                                {req.end_date}
+                                                {req.reason
+                                                    ? ` · ${req.reason}`
+                                                    : ''}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -1186,7 +1318,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                                         type="button"
                                                         size="sm"
                                                         onClick={() =>
-                                                            reviewTimeOff(req.ulid, 'approved')
+                                                            reviewTimeOff(
+                                                                req.ulid,
+                                                                'approved',
+                                                            )
                                                         }
                                                         className="h-7 rounded-lg bg-emerald-600 text-[11px] text-white hover:bg-emerald-700"
                                                     >
@@ -1197,7 +1332,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                                         size="sm"
                                                         variant="outline"
                                                         onClick={() =>
-                                                            reviewTimeOff(req.ulid, 'denied')
+                                                            reviewTimeOff(
+                                                                req.ulid,
+                                                                'denied',
+                                                            )
                                                         }
                                                         className="h-7 rounded-lg text-[11px] text-rose-700"
                                                     >
@@ -1207,7 +1345,8 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                             ) : (
                                                 <span
                                                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                                                        req.status === 'approved'
+                                                        req.status ===
+                                                        'approved'
                                                             ? 'bg-emerald-50 text-emerald-700'
                                                             : 'bg-rose-50 text-rose-700'
                                                     }`}
@@ -1227,7 +1366,8 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                 {activeTab === 'activity' && (
                     <section className="ats-surface p-5">
                         <h3 className="mb-4 text-base font-bold text-slate-900">
-                            Audit &amp; Activity Log ({employee.activities.length})
+                            Audit &amp; Activity Log (
+                            {employee.activities.length})
                         </h3>
                         {employee.activities.length === 0 ? (
                             <p className="py-12 text-center text-xs text-slate-400">
@@ -1241,7 +1381,7 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                         className="flex items-center justify-between gap-3 py-2.5"
                                     >
                                         <div>
-                                            <p className="font-semibold capitalize text-slate-900">
+                                            <p className="font-semibold text-slate-900 capitalize">
                                                 {ev.action}
                                             </p>
                                             <p className="text-[11px] text-slate-500">
@@ -1260,11 +1400,15 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
 
                 {/* Bottom HR Confidential Notice Bar (matching reference) */}
                 <div className="flex items-center gap-2.5 rounded-2xl border border-teal-200/80 bg-teal-50/70 px-4 py-3 text-xs text-teal-900">
-                    <Lock className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+                    <Lock
+                        className="h-4 w-4 shrink-0 text-teal-700"
+                        aria-hidden="true"
+                    />
                     <p>
-                        <strong>HR Notice:</strong> This employee file contains sensitive and
-                        confidential records (e.g., I-9, SSN, payroll, benefits, and personal
-                        information) and is restricted to authorized HR users only.
+                        <strong>HR Notice:</strong> This employee file contains
+                        sensitive and confidential records (e.g., I-9, SSN,
+                        payroll, benefits, and personal information) and is
+                        restricted to authorized HR users only.
                     </p>
                 </div>
             </div>
@@ -1275,10 +1419,14 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <DialogHeader>
                         <DialogTitle>Edit Employee Profile</DialogTitle>
                         <DialogDescription className="text-xs">
-                            Update role, department, property assignment, and manager for {employee.name}.
+                            Update role, department, property assignment, and
+                            manager for {employee.name}.
                         </DialogDescription>
                     </DialogHeader>
-                    <form onSubmit={handleSaveProfile} className="space-y-3 text-xs">
+                    <form
+                        onSubmit={handleSaveProfile}
+                        className="space-y-3 text-xs"
+                    >
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1">
                                 <Label>Job Title</Label>
@@ -1287,7 +1435,8 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     onChange={(e) =>
                                         setEditForm({
                                             ...editForm,
-                                            position_applied_for: e.target.value,
+                                            position_applied_for:
+                                                e.target.value,
                                         })
                                     }
                                     required
@@ -1298,7 +1447,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                 <Input
                                     value={editForm.department}
                                     onChange={(e) =>
-                                        setEditForm({ ...editForm, department: e.target.value })
+                                        setEditForm({
+                                            ...editForm,
+                                            department: e.target.value,
+                                        })
                                     }
                                 />
                             </div>
@@ -1307,11 +1459,16 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                 <select
                                     value={editForm.property_id}
                                     onChange={(e) =>
-                                        setEditForm({ ...editForm, property_id: e.target.value })
+                                        setEditForm({
+                                            ...editForm,
+                                            property_id: e.target.value,
+                                        })
                                     }
                                     className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs"
                                 >
-                                    <option value="">Corporate / Unassigned</option>
+                                    <option value="">
+                                        Corporate / Unassigned
+                                    </option>
                                     {properties.map((p) => (
                                         <option key={p.id} value={p.id}>
                                             {p.name} ({p.code})
@@ -1324,7 +1481,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                 <Input
                                     value={editForm.reports_to}
                                     onChange={(e) =>
-                                        setEditForm({ ...editForm, reports_to: e.target.value })
+                                        setEditForm({
+                                            ...editForm,
+                                            reports_to: e.target.value,
+                                        })
                                     }
                                 />
                             </div>
@@ -1333,7 +1493,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                 <Input
                                     value={editForm.work_location}
                                     onChange={(e) =>
-                                        setEditForm({ ...editForm, work_location: e.target.value })
+                                        setEditForm({
+                                            ...editForm,
+                                            work_location: e.target.value,
+                                        })
                                     }
                                 />
                             </div>
@@ -1343,7 +1506,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     type="date"
                                     value={editForm.hired_at}
                                     onChange={(e) =>
-                                        setEditForm({ ...editForm, hired_at: e.target.value })
+                                        setEditForm({
+                                            ...editForm,
+                                            hired_at: e.target.value,
+                                        })
                                     }
                                 />
                             </div>
@@ -1370,10 +1536,14 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <DialogHeader>
                         <DialogTitle>Message {employee.name}</DialogTitle>
                         <DialogDescription className="text-xs">
-                            Sends a real-time notification directly to the employee&apos;s portal.
+                            Sends a real-time notification directly to the
+                            employee&apos;s portal.
                         </DialogDescription>
                     </DialogHeader>
-                    <form onSubmit={handleSendMessage} className="space-y-3 text-xs">
+                    <form
+                        onSubmit={handleSendMessage}
+                        className="space-y-3 text-xs"
+                    >
                         <div className="space-y-1">
                             <Label>Subject</Label>
                             <Input
@@ -1416,10 +1586,14 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <DialogHeader>
                         <DialogTitle>Upload Employment Document</DialogTitle>
                         <DialogDescription className="text-xs">
-                            Adds a verified HR file directly to {employee.name}&apos;s encrypted vault.
+                            Adds a verified HR file directly to {employee.name}
+                            &apos;s encrypted vault.
                         </DialogDescription>
                     </DialogHeader>
-                    <form onSubmit={handleUploadDocument} className="space-y-3 text-xs">
+                    <form
+                        onSubmit={handleUploadDocument}
+                        className="space-y-3 text-xs"
+                    >
                         <div className="space-y-1">
                             <Label>Document Type</Label>
                             <Input
@@ -1433,7 +1607,9 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                             <Input
                                 type="file"
                                 accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
+                                onChange={(e) =>
+                                    setDocFile(e.target.files?.[0] ?? null)
+                                }
                                 required
                             />
                         </div>
@@ -1445,8 +1621,13 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                             >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting || !docFile}>
-                                {submitting ? 'Uploading...' : 'Upload Document'}
+                            <Button
+                                type="submit"
+                                disabled={submitting || !docFile}
+                            >
+                                {submitting
+                                    ? 'Uploading...'
+                                    : 'Upload Document'}
                             </Button>
                         </div>
                     </form>
@@ -1459,12 +1640,20 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <DialogHeader>
                         <DialogTitle>Assign Training Module</DialogTitle>
                     </DialogHeader>
-                    <form onSubmit={handleAssignTraining} className="space-y-3 text-xs">
+                    <form
+                        onSubmit={handleAssignTraining}
+                        className="space-y-3 text-xs"
+                    >
                         <div className="space-y-1">
                             <Label>Training Title</Label>
                             <Input
                                 value={trForm.title}
-                                onChange={(e) => setTrForm({ ...trForm, title: e.target.value })}
+                                onChange={(e) =>
+                                    setTrForm({
+                                        ...trForm,
+                                        title: e.target.value,
+                                    })
+                                }
                                 placeholder="e.g., Leasing & Fair Housing"
                                 required
                             />
@@ -1475,7 +1664,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                 <Input
                                     value={trForm.category}
                                     onChange={(e) =>
-                                        setTrForm({ ...trForm, category: e.target.value })
+                                        setTrForm({
+                                            ...trForm,
+                                            category: e.target.value,
+                                        })
                                     }
                                     required
                                 />
@@ -1486,7 +1678,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     type="date"
                                     value={trForm.due_date}
                                     onChange={(e) =>
-                                        setTrForm({ ...trForm, due_date: e.target.value })
+                                        setTrForm({
+                                            ...trForm,
+                                            due_date: e.target.value,
+                                        })
                                     }
                                 />
                             </div>
@@ -1513,14 +1708,20 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <DialogHeader>
                         <DialogTitle>Log / Request Time Off</DialogTitle>
                     </DialogHeader>
-                    <form onSubmit={handleRequestTimeOff} className="space-y-3 text-xs">
+                    <form
+                        onSubmit={handleRequestTimeOff}
+                        className="space-y-3 text-xs"
+                    >
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1">
                                 <Label>Leave Type</Label>
                                 <select
                                     value={toForm.leave_type}
                                     onChange={(e) =>
-                                        setToForm({ ...toForm, leave_type: e.target.value })
+                                        setToForm({
+                                            ...toForm,
+                                            leave_type: e.target.value,
+                                        })
                                     }
                                     className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs"
                                 >
@@ -1538,7 +1739,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     max="240"
                                     value={toForm.hours}
                                     onChange={(e) =>
-                                        setToForm({ ...toForm, hours: e.target.value })
+                                        setToForm({
+                                            ...toForm,
+                                            hours: e.target.value,
+                                        })
                                     }
                                     required
                                 />
@@ -1549,7 +1753,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     type="date"
                                     value={toForm.start_date}
                                     onChange={(e) =>
-                                        setToForm({ ...toForm, start_date: e.target.value })
+                                        setToForm({
+                                            ...toForm,
+                                            start_date: e.target.value,
+                                        })
                                     }
                                     required
                                 />
@@ -1560,7 +1767,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                                     type="date"
                                     value={toForm.end_date}
                                     onChange={(e) =>
-                                        setToForm({ ...toForm, end_date: e.target.value })
+                                        setToForm({
+                                            ...toForm,
+                                            end_date: e.target.value,
+                                        })
                                     }
                                     required
                                 />
@@ -1570,7 +1780,12 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                             <Label>Reason / Notes</Label>
                             <Input
                                 value={toForm.reason}
-                                onChange={(e) => setToForm({ ...toForm, reason: e.target.value })}
+                                onChange={(e) =>
+                                    setToForm({
+                                        ...toForm,
+                                        reason: e.target.value,
+                                    })
+                                }
                                 placeholder="Optional notes..."
                             />
                         </div>
@@ -1596,7 +1811,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     <DialogHeader>
                         <DialogTitle>HR Confidential Note</DialogTitle>
                     </DialogHeader>
-                    <form onSubmit={handleSaveNote} className="space-y-3 text-xs">
+                    <form
+                        onSubmit={handleSaveNote}
+                        className="space-y-3 text-xs"
+                    >
                         <textarea
                             value={noteText}
                             onChange={(e) => setNoteText(e.target.value)}
@@ -1621,7 +1839,10 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
             </Dialog>
 
             {/* Document Preview Modal */}
-            <Dialog open={previewDoc !== null} onOpenChange={(o) => !o && setPreviewDoc(null)}>
+            <Dialog
+                open={previewDoc !== null}
+                onOpenChange={(o) => !o && setPreviewDoc(null)}
+            >
                 <DialogContent className="max-w-4xl rounded-2xl">
                     <DialogHeader>
                         <DialogTitle>{previewDoc?.document_type}</DialogTitle>
@@ -1631,7 +1852,9 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
                     </DialogHeader>
                     {previewDoc && (
                         <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                            {['jpg', 'jpeg', 'png', 'webp'].includes(previewDoc.file_ext) ? (
+                            {['jpg', 'jpeg', 'png', 'webp'].includes(
+                                previewDoc.file_ext,
+                            ) ? (
                                 <img
                                     src={previewDoc.view_url}
                                     alt={previewDoc.original_name}
@@ -1651,4 +1874,3 @@ export default function EmployeeProfile({ employees, employee, properties }: Pro
         </div>
     );
 }
-

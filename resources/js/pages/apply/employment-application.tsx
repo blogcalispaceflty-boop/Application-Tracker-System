@@ -17,7 +17,20 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
+import {
+    GlassActionButton,
+    GlassButton,
+    GlassCard,
+    GlassTabs,
+} from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+    GLASS_BTN_PRIMARY,
+    GLASS_BTN_SUBTLE,
+    GLASS_BTN_SUCCESS,
+    getActiveSweepColors,
+} from '@/lib/liquid-glass-theme';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -290,12 +303,25 @@ export default function EmploymentApplication({
         setData('references', next);
     };
 
+    const submitApplication = () =>
+        new Promise<void>((resolve, reject) => {
+            post('/apply', {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success('Application submitted successfully!');
+                    resolve();
+                },
+                onError: () => {
+                    toast.error('Please review the highlighted fields.');
+                    reject(new Error('Validation error'));
+                },
+            });
+        });
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/apply', {
-            forceFormData: true,
-            preserveScroll: true,
-        });
+        void submitApplication().catch(() => {});
     };
 
     const goToStep = (nextStep: number) => {
@@ -310,7 +336,7 @@ export default function EmploymentApplication({
     const errorList = Object.entries(errors);
 
     return (
-        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-28 text-slate-900 sm:pb-14">
+        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-28 text-slate-900 sm:pb-14 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12] dark:text-slate-100">
             <Head title={`Employment Application — ${companyName}`} />
 
             {/* Subtle Ambient Accent Glows */}
@@ -355,17 +381,18 @@ export default function EmploymentApplication({
                                 one-time portal link to set your password and
                                 take your skills assessment.
                             </p>
-                            <div className="pt-1">
-                                <Button
+                            <div className="pt-2">
+                                <GlassButton
                                     type="button"
-                                    variant="outline"
-                                    className="h-11 rounded-xl px-6 font-semibold"
+                                    size="lg"
+                                    material="tinted"
+                                    className={GLASS_BTN_SUBTLE}
                                     onClick={() =>
                                         window.location.assign('/apply')
                                     }
                                 >
                                     Submit Another Application
-                                </Button>
+                                </GlassButton>
                             </div>
                         </CardContent>
                     </Card>
@@ -396,14 +423,17 @@ export default function EmploymentApplication({
                                 />
                                 Equal Opportunity Employer
                             </div>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="mt-2 h-10 rounded-xl px-6 text-xs font-semibold"
-                                onClick={() => window.location.reload()}
-                            >
-                                Refresh Open Positions
-                            </Button>
+                            <div className="mt-2">
+                                <GlassButton
+                                    type="button"
+                                    size="md"
+                                    material="tinted"
+                                    className={GLASS_BTN_SUBTLE}
+                                    onClick={() => window.location.reload()}
+                                >
+                                    Refresh Open Positions
+                                </GlassButton>
+                            </div>
                         </CardContent>
                     </Card>
                 ) : (
@@ -419,14 +449,14 @@ export default function EmploymentApplication({
                                 />
                                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
                                     <div>
-                                        <div className="flex flex-wrap items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2.5">
                                             <span className="text-xs font-extrabold tracking-[-0.02em] text-white">
                                                 ApplicantTrack{' '}
                                                 <span className="text-amber-400">
                                                     ATS
                                                 </span>
                                             </span>
-                                            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300 backdrop-blur-xs">
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
                                                 <ShieldCheck
                                                     className="h-3 w-3"
                                                     aria-hidden="true"
@@ -444,9 +474,13 @@ export default function EmploymentApplication({
                                         </p>
                                     </div>
 
-                                    <div className="min-w-36 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 backdrop-blur-xs">
+                                    <GlassCard
+                                        tint={0.4}
+                                        blur={8}
+                                        className="min-w-40 rounded-2xl px-4 py-2.5 text-white"
+                                    >
                                         <div className="flex items-center justify-between text-[11px] font-semibold">
-                                            <span className="text-slate-200">
+                                            <span className="text-slate-100">
                                                 Completion
                                             </span>
                                             <span className="font-mono text-amber-300 tabular-nums">
@@ -461,72 +495,26 @@ export default function EmploymentApplication({
                                                 }}
                                             />
                                         </div>
-                                    </div>
+                                    </GlassCard>
                                 </div>
                             </div>
 
-                            {/* Interactive 6-Step Stepper — Full Unclipped Labels */}
+                            {/* Interactive 6-Step Liquid Glass Tabs Stepper */}
                             <nav
                                 aria-label="Application steps"
-                                className="bg-white px-4 py-4 sm:px-6"
+                                className="overflow-x-auto bg-white/95 px-4 py-4 sm:px-6 dark:bg-neutral-900/90"
                             >
-                                <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                                    {STEPS.map((item) => {
-                                        const Icon = item.icon;
-                                        const isActive = step === item.id;
-                                        const isCompleted = step > item.id;
-                                        return (
-                                            <li key={item.id} className="flex">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        goToStep(item.id)
-                                                    }
-                                                    style={
-                                                        isActive
-                                                            ? {
-                                                                  backgroundColor:
-                                                                      'var(--ats-accent, #2563EB)',
-                                                              }
-                                                            : undefined
-                                                    }
-                                                    className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-xl px-2.5 py-3 text-center transition-all ${
-                                                        isActive
-                                                            ? 'text-white shadow-sm'
-                                                            : isCompleted
-                                                              ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200/80 hover:bg-emerald-100'
-                                                              : 'bg-slate-50 text-slate-600 ring-1 ring-slate-200/60 hover:bg-slate-100'
-                                                    }`}
-                                                >
-                                                    <span
-                                                        className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                                                            isActive
-                                                                ? 'bg-white/20 text-white'
-                                                                : isCompleted
-                                                                  ? 'bg-emerald-600 text-white'
-                                                                  : 'bg-white text-slate-500 ring-1 ring-slate-200'
-                                                        }`}
-                                                    >
-                                                        {isCompleted ? (
-                                                            <CheckCircle2
-                                                                className="h-3.5 w-3.5"
-                                                                aria-hidden="true"
-                                                            />
-                                                        ) : (
-                                                            <Icon
-                                                                className="h-3.5 w-3.5"
-                                                                aria-hidden="true"
-                                                            />
-                                                        )}
-                                                    </span>
-                                                    <span className="text-[11px] leading-tight font-semibold">
-                                                        {item.title}
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        );
-                                    })}
-                                </ol>
+                                <GlassTabs
+                                    aria-label="Application steps"
+                                    value={String(step)}
+                                    onValueChange={(value) =>
+                                        goToStep(Number(value))
+                                    }
+                                    options={STEPS.map((item) => ({
+                                        value: String(item.id),
+                                        label: `${item.id}. ${item.title}`,
+                                    }))}
+                                />
                             </nav>
                         </div>
 
@@ -2375,36 +2363,34 @@ export default function EmploymentApplication({
                         )}
 
                         {/* Sticky Mobile-Friendly Bottom Navigation Controls */}
-                        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 px-4 py-3.5 shadow-lg backdrop-blur-md sm:static sm:rounded-2xl sm:border sm:bg-white sm:px-6 sm:py-4 sm:shadow-xs sm:backdrop-blur-none">
+                        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/8 bg-white/95 px-4 py-3.5 shadow-lg sm:static sm:rounded-3xl sm:border sm:bg-white/90 sm:px-6 sm:py-4 sm:shadow-xs dark:border-white/10 dark:bg-neutral-900/95">
                             <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-                                <Button
+                                <GlassButton
                                     type="button"
-                                    variant="outline"
+                                    size="lg"
+                                    material="tinted"
                                     disabled={step === 1}
-                                    className="h-11 rounded-xl px-5 font-semibold"
+                                    icon={<ChevronLeft />}
+                                    iconPosition="start"
+                                    className={GLASS_BTN_SUBTLE}
                                     onClick={() =>
                                         goToStep(Math.max(1, step - 1))
                                     }
                                 >
-                                    <ChevronLeft
-                                        className="mr-1 h-4 w-4"
-                                        aria-hidden="true"
-                                    />
                                     Previous
-                                </Button>
+                                </GlassButton>
 
-                                <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                                <span className="text-xs font-semibold text-slate-500 tabular-nums dark:text-slate-400">
                                     Step {step} of {STEPS.length}
                                 </span>
 
                                 {step < STEPS.length ? (
-                                    <button
+                                    <GlassButton
                                         type="button"
-                                        style={{
-                                            backgroundColor:
-                                                'var(--ats-accent, #2563EB)',
-                                        }}
-                                        className="inline-flex h-11 items-center gap-1.5 rounded-xl px-6 text-sm font-semibold text-white shadow-md shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:opacity-95"
+                                        size="lg"
+                                        material="tinted"
+                                        icon={<ChevronRight />}
+                                        className={GLASS_BTN_PRIMARY}
                                         onClick={() =>
                                             goToStep(
                                                 Math.min(
@@ -2415,24 +2401,28 @@ export default function EmploymentApplication({
                                         }
                                     >
                                         Next Step
-                                        <ChevronRight
-                                            className="h-4 w-4"
-                                            aria-hidden="true"
-                                        />
-                                    </button>
+                                    </GlassButton>
                                 ) : (
-                                    <Button
-                                        type="submit"
+                                    <GlassActionButton
+                                        type="button"
+                                        size="lg"
+                                        material="tinted"
                                         disabled={
                                             processing ||
                                             !data.acknowledgment_accepted
                                         }
-                                        className="h-11 rounded-xl bg-emerald-600 px-6 font-semibold text-white shadow-md hover:bg-emerald-700"
+                                        pendingLabel="Submitting"
+                                        successLabel="Submitted"
+                                        errorLabel="Check fields"
+                                        onAction={submitApplication}
+                                        sweep={{
+                                            from: 'bottom',
+                                            colors: getActiveSweepColors(),
+                                        }}
+                                        className={GLASS_BTN_SUCCESS}
                                     >
-                                        {processing
-                                            ? 'Submitting...'
-                                            : 'Sign & Submit Application'}
-                                    </Button>
+                                        Sign &amp; Submit Application
+                                    </GlassActionButton>
                                 )}
                             </div>
                         </div>

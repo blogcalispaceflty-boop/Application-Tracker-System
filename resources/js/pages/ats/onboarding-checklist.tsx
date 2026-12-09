@@ -21,7 +21,8 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -313,25 +314,24 @@ export default function OnboardingChecklist({
                 subtitle="Select the exact documents required for this candidate, send real-time reminders, and verify their encrypted uploads."
                 actions={
                     candidateList.length > 1 ? (
-                        <select
-                            value={candidate.ulid}
-                            onChange={(e) =>
-                                router.get(
-                                    `/onboarding/checklist/${e.target.value}`,
-                                )
+                        <GlassSelect
+                            label={
+                                <span className="sr-only">
+                                    Select candidate
+                                </span>
                             }
-                            className="h-9 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white backdrop-blur-xs"
-                        >
-                            {candidateList.map((c) => (
-                                <option
-                                    key={c.ulid}
-                                    value={c.ulid}
-                                    className="text-slate-900"
-                                >
-                                    {c.name} ({c.stage_label})
-                                </option>
-                            ))}
-                        </select>
+                            value={candidate.ulid}
+                            onValueChange={(v) => {
+                                if (v) {
+                                    router.get(`/onboarding/checklist/${v}`);
+                                }
+                            }}
+                            className="glass-select-inline w-60"
+                            options={candidateList.map((c) => ({
+                                value: c.ulid,
+                                label: `${c.name} (${c.stage_label})`,
+                            }))}
+                        />
                     ) : undefined
                 }
             />

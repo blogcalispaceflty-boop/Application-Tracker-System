@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import type { FlashToast } from '@/types/ui';
 
 export function useFlashToast(): void {
@@ -13,7 +13,15 @@ export function useFlashToast(): void {
                 return;
             }
 
-            toast[data.type](data.message);
+            if (data.type === 'success') {
+                toast.success(data.message);
+            } else if (data.type === 'error') {
+                toast.error(data.message);
+            } else if (data.type === 'warning') {
+                toast.warning(data.message);
+            } else {
+                toast.info(data.message);
+            }
         });
     }, []);
 }
