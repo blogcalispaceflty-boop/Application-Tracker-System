@@ -2,10 +2,12 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Palette, ShieldCheck, UserRound } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { GlassButton, GlassTabs } from '@/components/liquid-glass';
+import { useAtsTheme } from '@/hooks/use-ats-theme';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
 import { GLASS_BTN_SUBTLE } from '@/lib/liquid-glass-theme';
 import { toUrl } from '@/lib/utils';
+import RegularSettingsLayout from '@/regular/layouts/settings/layout';
 import { edit as editAppearance } from '@/routes/appearance';
 import { permissions } from '@/routes/ats';
 import { dashboard as candidatePortal } from '@/routes/portal';
@@ -35,9 +37,14 @@ const settingsItems = [
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
+    const { glassMode } = useAtsTheme();
     const { auth } = usePage<{ auth: Auth }>().props;
     const { isCurrentUrl } = useCurrentUrl();
     const isCandidate = auth.user.role === 'candidate';
+
+    if (!glassMode) {
+        return <RegularSettingsLayout>{children}</RegularSettingsLayout>;
+    }
 
     const activeTab =
         settingsItems.find((item) => isCurrentUrl(item.href))?.value ??

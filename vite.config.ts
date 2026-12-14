@@ -45,6 +45,7 @@ export default defineConfig({
             'resources/js/actions/**',
             'resources/js/components/ui/*',
             'resources/js/components/liquid-glass/**',
+            'resources/js/regular/**',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
         ],
@@ -65,6 +66,7 @@ export default defineConfig({
             'composer.json',
             'resources/js/components/ui/*',
             'resources/js/components/liquid-glass/**',
+            'resources/js/regular/**',
             'resources/views/mail/*',
         ],
         sortTailwindcss: {

@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
-import { toast } from '@/components/liquid-glass/glass-toast';
+import { toast as sonnerToast } from 'sonner';
+import { toast as glassToast } from '@/components/liquid-glass/glass-toast';
+import { isGlassModeEnabled } from '@/lib/liquid-glass-theme';
 import type { FlashToast } from '@/types/ui';
 
 export function useFlashToast(): void {
@@ -13,14 +15,16 @@ export function useFlashToast(): void {
                 return;
             }
 
+            const activeToast = isGlassModeEnabled() ? glassToast : sonnerToast;
+
             if (data.type === 'success') {
-                toast.success(data.message);
+                activeToast.success(data.message);
             } else if (data.type === 'error') {
-                toast.error(data.message);
+                activeToast.error(data.message);
             } else if (data.type === 'warning') {
-                toast.warning(data.message);
+                activeToast.warning(data.message);
             } else {
-                toast.info(data.message);
+                activeToast.info(data.message);
             }
         });
     }, []);

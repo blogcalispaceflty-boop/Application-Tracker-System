@@ -238,21 +238,13 @@ export default function SettingsPermissions({ portals }: Props) {
                                             <Sparkles className="size-3.5" />
                                         )
                                     }
-                                    onClick={(e) => {
+                                    onClick={() => {
                                         const next = !glassMode;
-                                        sweepThemeChange(
-                                            () => {
-                                                setGlassMode(next);
-                                                toast.success(
-                                                    next
-                                                        ? 'Liquid Glass UI enabled.'
-                                                        : 'Switched to Regular UI mode.',
-                                                );
-                                            },
-                                            {
-                                                control: e.currentTarget,
-                                                forceSweep: next,
-                                            },
+                                        setGlassMode(next);
+                                        toast.success(
+                                            next
+                                                ? 'Liquid Glass UI enabled.'
+                                                : 'Switched to Regular UI mode.',
                                         );
                                     }}
                                     className={
@@ -270,21 +262,13 @@ export default function SettingsPermissions({ portals }: Props) {
                             <div className="grid gap-3.5 sm:grid-cols-2">
                                 <button
                                     type="button"
-                                    onClick={(e) => {
+                                    onClick={() => {
                                         if (glassMode) {
                                             return;
                                         }
-                                        sweepThemeChange(
-                                            () => {
-                                                setGlassMode(true);
-                                                toast.success(
-                                                    'Liquid Glass UI enabled.',
-                                                );
-                                            },
-                                            {
-                                                control: e.currentTarget,
-                                                forceSweep: true,
-                                            },
+                                        setGlassMode(true);
+                                        toast.success(
+                                            'Liquid Glass UI enabled.',
                                         );
                                     }}
                                     className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${

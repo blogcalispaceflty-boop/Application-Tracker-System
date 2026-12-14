@@ -5,13 +5,20 @@ import type { AtsThemeMode } from '@/hooks/use-ats-theme';
 import { useAtsTheme } from '@/hooks/use-ats-theme';
 import { sweepThemeChange } from '@/lib/liquid-glass-theme';
 import { cn } from '@/lib/utils';
+import RegularAppearanceToggleTab from '@/regular/components/appearance-tabs';
 
 export default function AppearanceToggleTab({
     className = '',
     ...props
 }: HTMLAttributes<HTMLDivElement>) {
-    const { mode, setMode } = useAtsTheme();
+    const { mode, setMode, glassMode } = useAtsTheme();
     const containerRef = useRef<HTMLDivElement>(null);
+
+    if (!glassMode) {
+        return (
+            <RegularAppearanceToggleTab className={className} {...props} />
+        );
+    }
 
     return (
         <div

@@ -1,0 +1,2793 @@
+import { approve as approveOffer } from '@/routes/portal/offer';
+import { Head, router, useForm } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    ArrowRight,
+    Award,
+    Bell,
+    Briefcase,
+    Building2,
+    Calendar,
+    Camera,
+    CheckCircle2,
+    ClipboardCheck,
+    Clock,
+    Download,
+    ExternalLink,
+    Eye,
+    FileCheck2,
+    FileSignature,
+    FileText,
+    Lock,
+    LogOut,
+    MapPin,
+    Play,
+    Save,
+    ShieldAlert,
+    ShieldCheck,
+    Upload,
+    User as UserIcon,
+    UserCheck,
+    Video,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { AtsBrandLogo } from '@/components/ats-logo';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+
+interface ProfileData {
+    name: string;
+    email: string;
+    phone: string;
+    address: string;
+    city: string;
+    state: string;
+    zip_code: string;
+    emergency_contact_name: string;
+    emergency_contact_phone: string;
+    bio: string;
+    avatar_url: string | null;
+}
+
+interface Props {
+    userName: string;
+    userEmail: string;
+    profile: ProfileData;
+    application: {
+        ulid: string;
+        position: string;
+        property_name: string;
+        stage: string;
+        stage_label: string;
+        status_label: string;
+        compensation: string;
+        start_date: string;
+        offer_approved: boolean;
+        offer_approved_at: string | null;
+        offer_signature: string | null;
+    } | null;
+    steps: {
+        application_approved: boolean;
+        assessment_unlocked: boolean;
+        assessment_passed: boolean;
+        interview_unlocked: boolean;
+        offer_unlocked: boolean;
+        offer_approved: boolean;
+        documents_unlocked: boolean;
+        employee_active: boolean;
+    };
+    assessmentConfig: {
+        total_marks: number;
+        question_count: number;
+        time_limit_minutes: number;
+        passing_percentage: number;
+        strict_proctoring: boolean;
+        max_violations: number;
+        bank_ready: boolean;
+    };
+    latestAttempt: {
+        ulid: string;
+        department: string | null;
+        scored_marks: number;
+        total_marks: number;
+        percentage: number;
+        passed: boolean;
+        violations_count: number;
+        flagged_for_cheating: boolean;
+        auto_submitted_for_cheating: boolean;
+        submitted_at: string | null;
+        in_progress: boolean;
+    } | null;
+    latestInterview: {
+        ulid: string;
+        interview_type: 'in_person' | 'video';
+        scheduled_date: string;
+        scheduled_time: string;
+        location_or_link: string;
+        interviewer_name: string;
+        instructions: string | null;
+        status: 'scheduled' | 'completed' | 'cancelled';
+        evaluated_at: string | null;
+    } | null;
+    offerLetter: {
+        ulid: string;
+        company_name: string;
+        company_address: string | null;
+        company_logo_url: string | null;
+        candidate_name: string;
+        position_title: string;
+        property_name: string | null;
+        employment_type: string;
+        compensation: string;
+        pay_frequency: string;
+        start_date: string;
+        expiration_date: string | null;
+        reporting_to: string | null;
+        benefits_summary: string | null;
+        letter_body: string;
+        hr_signer_name: string | null;
+        hr_signer_title: string | null;
+        attachment_name: string | null;
+        attachment_url: string | null;
+        document_url: string;
+        status: string;
+        sent_at: string | null;
+        signed_at: string | null;
+        signature_type: string | null;
+        signature_name: string | null;
+        signature_data: string | null;
+        signature_hash: string | null;
+    } | null;
+    requiredDocuments: string[];
+    documents: Array<{
+        ulid: string;
+        document_type: string;
+        original_name: string;
+        file_ext: string;
+        status: string;
+        uploaded_at: string | null;
+        view_url: string;
+        download_url: string;
+    }>;
+}
+
+function getDefaultActiveStep(steps: Props['steps']): number {
+    if (steps.employee_active) {
+        return 6;
+    }
+    if (steps.documents_unlocked) {
+        return 5;
+    }
+    if (steps.offer_unlocked) {
+        return 4;
+    }
+    if (steps.interview_unlocked) {
+        return 3;
+    }
+    if (steps.assessment_unlocked) {
+        return 2;
+    }
+    return 1;
+}
+
+export default function CandidatePortalDashboard({
+    userName,
+    userEmail,
+    profile,
+    application,
+    steps,
+    assessmentConfig,
+    latestAttempt,
+    latestInterview,
+    offerLetter,
+    requiredDocuments,
+    documents,
+}: Props) {
+    const [activeStep, setActiveStep] = useState<number>(() =>
+        getDefaultActiveStep(steps),
+    );
+    const [showProfile, setShowProfile] = useState(false);
+    const [notifOpen, setNotifOpen] = useState(false);
+    const [notifications, setNotifications] = useState<
+        Array<{
+            id: number;
+            title: string;
+            message: string;
+            type: string;
+            unread: boolean;
+            time: string;
+        }>
+    >([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const lastSeenNotifIdRef = useRef<number | null>(null);
+
+    const [uploadingType, setUploadingType] = useState<string | null>(null);
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [draggingType, setDraggingType] = useState<string | null>(null);
+    const [previewDoc, setPreviewDoc] = useState<
+        Props['documents'][number] | null
+    >(null);
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(
+        profile.avatar_url,
+    );
+
+    const offerForm = useForm({
+        offer_signature: userName,
+        signature_type: 'drawn' as 'drawn' | 'typed',
+        signature_data: '',
+    });
+
+    const [signatureMode, setSignatureMode] = useState<'drawn' | 'typed'>(
+        'drawn',
+    );
+    const [consentChecked, setConsentChecked] = useState(false);
+    const [hasDrawn, setHasDrawn] = useState(false);
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const isDrawingRef = useRef(false);
+
+    const getCanvasPoint = (
+        e: React.PointerEvent<HTMLCanvasElement>,
+        canvas: HTMLCanvasElement,
+    ) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+            y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+        };
+    };
+
+    const handleSigPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        const canvas = canvasRef.current;
+        if (!canvas) {
+            return;
+        }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            return;
+        }
+        canvas.setPointerCapture(e.pointerId);
+        isDrawingRef.current = true;
+        const pt = getCanvasPoint(e, canvas);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        setHasDrawn(true);
+    };
+
+    const handleSigPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        if (!isDrawingRef.current) {
+            return;
+        }
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx) {
+            return;
+        }
+        const pt = getCanvasPoint(e, canvas);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+    };
+
+    const handleSigPointerUp = () => {
+        isDrawingRef.current = false;
+    };
+
+    const clearSignatureCanvas = () => {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d');
+        if (canvas && ctx) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        setHasDrawn(false);
+    };
+
+    const profileForm = useForm<{
+        name: string;
+        phone: string;
+        address: string;
+        city: string;
+        state: string;
+        zip_code: string;
+        emergency_contact_name: string;
+        emergency_contact_phone: string;
+        bio: string;
+        avatar: File | null;
+    }>({
+        name: profile.name,
+        phone: profile.phone,
+        address: profile.address,
+        city: profile.city,
+        state: profile.state,
+        zip_code: profile.zip_code,
+        emergency_contact_name: profile.emergency_contact_name,
+        emergency_contact_phone: profile.emergency_contact_phone,
+        bio: profile.bio,
+        avatar: null,
+    });
+
+    // Live real-time notifications & automatic step refresh every 8 seconds
+    const fetchCandidateNotifications = useCallback(async () => {
+        try {
+            const res = await fetch('/portal/notifications/live', {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            if (!res.ok) {
+                return;
+            }
+            const json = (await res.json()) as {
+                items?: Array<{
+                    id: number;
+                    title: string;
+                    message: string;
+                    type: string;
+                    unread: boolean;
+                    time: string;
+                }>;
+                unread_count?: number;
+                latest_id?: number;
+            };
+            if (Array.isArray(json.items)) {
+                setNotifications(json.items);
+                setUnreadCount(json.unread_count ?? 0);
+
+                const latestId = json.latest_id ?? 0;
+                if (
+                    lastSeenNotifIdRef.current !== null &&
+                    latestId > lastSeenNotifIdRef.current
+                ) {
+                    const fresh = json.items.filter(
+                        (item) => item.id > (lastSeenNotifIdRef.current ?? 0),
+                    );
+                    fresh.slice(0, 2).forEach((item) => {
+                        toast.success(item.title, {
+                            description: item.message,
+                        });
+                    });
+                    router.reload({
+                        only: [
+                            'application',
+                            'steps',
+                            'latestAttempt',
+                            'documents',
+                        ],
+                    });
+                }
+                lastSeenNotifIdRef.current = latestId;
+            }
+        } catch {
+            // Silent retry on next poll
+        }
+    }, []);
+
+    useEffect(() => {
+        void fetchCandidateNotifications();
+        const timer = window.setInterval(() => {
+            void fetchCandidateNotifications();
+        }, 8000);
+        return () => window.clearInterval(timer);
+    }, [fetchCandidateNotifications]);
+
+    const markAllCandidateRead = async () => {
+        const meta = document.querySelector<HTMLMetaElement>(
+            'meta[name="csrf-token"]',
+        );
+        const cookieMatch = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+        const token =
+            meta?.content ??
+            (cookieMatch ? decodeURIComponent(cookieMatch[1]) : '');
+        await fetch('/portal/notifications/read', {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': token,
+                'X-XSRF-TOKEN': token,
+            },
+            credentials: 'same-origin',
+        });
+        setUnreadCount(0);
+        setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+    };
+
+    const completedStepsCount = [
+        steps.application_approved,
+        steps.assessment_passed,
+        steps.offer_unlocked,
+        steps.offer_approved,
+        steps.documents_unlocked && documents.length > 0,
+        steps.employee_active,
+    ].filter(Boolean).length;
+    const progressPct = Math.round((completedStepsCount / 6) * 100);
+
+    const initials = userName
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+
+    const handleStartAssessment = () => {
+        router.post('/portal/assessment/start');
+    };
+
+    const handleApproveOffer = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!consentChecked) {
+            toast.error(
+                'Please confirm your legal e-signature consent before signing.',
+            );
+            return;
+        }
+        let drawnData = '';
+        if (signatureMode === 'drawn') {
+            if (!hasDrawn || !canvasRef.current) {
+                toast.error(
+                    'Please draw your signature in the box or switch to Type Signature.',
+                );
+                return;
+            }
+            drawnData = canvasRef.current.toDataURL('image/png');
+        }
+        router.post(
+            approveOffer.url(),
+            {
+                offer_signature: offerForm.data.offer_signature,
+                signature_type: signatureMode,
+                signature_data: drawnData,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success(
+                        'Offer digitally signed! Onboarding Document Upload is now unlocked.',
+                    );
+                    setActiveStep(5);
+                },
+                onError: (errors) =>
+                    toast.error(
+                        errors.offer ??
+                            errors.offer_signature ??
+                            'Could not sign the offer.',
+                    ),
+            },
+        );
+    };
+
+    const handleUploadForType = (targetType: string, file: File | null) => {
+        if (!file || uploadingType !== null) {
+            return;
+        }
+        setUploadingType(targetType);
+        setUploadProgress(15);
+        const formData = new FormData();
+        formData.append('document_type', targetType);
+        formData.append('document', file);
+        router.post('/portal/documents', formData, {
+            preserveScroll: true,
+            preserveState: true,
+            onProgress: (progress) => {
+                if (progress?.percentage) {
+                    setUploadProgress(progress.percentage);
+                }
+            },
+            onSuccess: () =>
+                toast.success(`${targetType} uploaded securely & sent to HR.`),
+            onError: () =>
+                toast.error(
+                    'Upload failed. Ensure file is PDF, DOC, JPG, or PNG under 10 MB.',
+                ),
+            onFinish: () => {
+                setUploadingType(null);
+                setUploadProgress(0);
+            },
+        });
+    };
+
+    const handleSaveProfile = (e: React.FormEvent) => {
+        e.preventDefault();
+        profileForm.post('/portal/profile', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success('Profile updated successfully.');
+                setShowProfile(false);
+            },
+        });
+    };
+
+    const stepTiles = [
+        {
+            id: 1,
+            title: 'Application',
+            icon: Briefcase,
+            unlocked: true,
+            done: steps.application_approved,
+        },
+        {
+            id: 2,
+            title: 'Assessment',
+            icon: ClipboardCheck,
+            unlocked: steps.assessment_unlocked,
+            done: steps.assessment_passed,
+        },
+        {
+            id: 3,
+            title: 'Interview',
+            icon: Calendar,
+            unlocked: steps.interview_unlocked,
+            done: steps.offer_unlocked,
+        },
+        {
+            id: 4,
+            title: 'Offer Letter',
+            icon: FileSignature,
+            unlocked: steps.offer_unlocked,
+            done: steps.offer_approved,
+        },
+        {
+            id: 5,
+            title: 'Documents',
+            icon: FileText,
+            unlocked: steps.documents_unlocked,
+            done:
+                steps.employee_active ||
+                (steps.documents_unlocked && documents.length > 0),
+        },
+        {
+            id: 6,
+            title: 'Active Employee',
+            icon: UserCheck,
+            unlocked: steps.employee_active,
+            done: steps.employee_active,
+        },
+    ];
+
+    const visibleStepTiles = stepTiles.filter((t) => t.unlocked);
+    const highestUnlockedStep =
+        visibleStepTiles[visibleStepTiles.length - 1]?.id ?? 1;
+    const safeActiveStep = visibleStepTiles.some((t) => t.id === activeStep)
+        ? activeStep
+        : highestUnlockedStep;
+
+    useEffect(() => {
+        if (!visibleStepTiles.some((t) => t.id === activeStep)) {
+            setActiveStep(highestUnlockedStep);
+        }
+    }, [activeStep, highestUnlockedStep, visibleStepTiles.length]);
+
+    return (
+        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-16 text-slate-900">
+            <Head title="Candidate Portal — ApplicantTrack ATS" />
+
+            {/* Subtle Ambient Accent Glows (Matches /apply) */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed -top-32 -left-32 h-96 w-96 rounded-full opacity-15 blur-3xl"
+                style={{ backgroundColor: 'var(--ats-accent, #2563EB)' }}
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed -right-32 -bottom-32 h-96 w-96 rounded-full bg-amber-400/15 blur-3xl"
+            />
+
+            {/* Full-Width Slim Executive Top Bar (No Welcome / Journey clutter in Header) */}
+            <header className="relative z-20 w-full border-b border-slate-200/80 bg-white shadow-xs">
+                <div className="relative bg-gradient-to-r from-[#081726] via-[#0B293D] to-[#0B3B49] px-4 py-3 text-white sm:px-8 lg:px-10">
+                    <img
+                        src="/images/ats/hero-banner.jpg"
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-luminosity"
+                    />
+
+                    {/* Top Utility Row — Brand on Left, Bell + Profile + Sign Out on Right */}
+                    <div className="relative z-20 flex items-center justify-between gap-2">
+                        <AtsBrandLogo
+                            variant="dark"
+                            size="sm"
+                            subtitle="Candidate Portal"
+                        />
+
+                        <div className="flex items-center gap-2">
+                            {/* Live Notification Bell (Right Side) */}
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={() => setNotifOpen((p) => !p)}
+                                    aria-label="Notifications"
+                                    className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white backdrop-blur-xs transition hover:bg-white/20"
+                                >
+                                    <Bell className="h-4 w-4" />
+                                    {unreadCount > 0 && (
+                                        <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold text-white">
+                                            {unreadCount}
+                                        </span>
+                                    )}
+                                </button>
+
+                                {notifOpen && (
+                                    <>
+                                        <div
+                                            className="fixed inset-0 z-40 bg-slate-950/20 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none"
+                                            onClick={() => setNotifOpen(false)}
+                                        />
+                                        <div className="fixed inset-x-4 top-16 z-50 mx-auto max-w-sm overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-xl shadow-slate-900/15 sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mx-0 sm:mt-2 sm:w-[360px]">
+                                            {/* Simple Minimal Header */}
+                                            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-bold text-slate-900">
+                                                        Notifications
+                                                    </span>
+                                                    {unreadCount > 0 && (
+                                                        <span className="rounded-full bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                                                            {unreadCount}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {unreadCount > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            void markAllCandidateRead()
+                                                        }
+                                                        className="text-[11px] font-semibold text-sky-700 transition hover:text-sky-900"
+                                                    >
+                                                        Mark all read
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            {/* Clean Notification List */}
+                                            <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                                                {notifications.length === 0 ? (
+                                                    <div className="px-5 py-9 text-center">
+                                                        <Bell className="mx-auto h-5 w-5 text-slate-300" />
+                                                        <p className="mt-2 text-xs font-semibold text-slate-600">
+                                                            No notifications yet
+                                                        </p>
+                                                        <p className="mt-0.5 text-[11px] text-slate-400">
+                                                            HR updates will
+                                                            appear here
+                                                            automatically.
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    notifications.map((n) => (
+                                                        <div
+                                                            key={n.id}
+                                                            className={`flex items-start gap-2.5 px-4 py-3 transition-colors hover:bg-slate-50 ${
+                                                                n.unread
+                                                                    ? 'bg-sky-50/40'
+                                                                    : 'bg-white'
+                                                            }`}
+                                                        >
+                                                            <span
+                                                                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                                                                    n.unread
+                                                                        ? 'bg-sky-500'
+                                                                        : 'bg-slate-200'
+                                                                }`}
+                                                            />
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex items-baseline justify-between gap-2">
+                                                                    <p className="truncate text-xs font-semibold text-slate-900">
+                                                                        {
+                                                                            n.title
+                                                                        }
+                                                                    </p>
+                                                                    <span className="shrink-0 text-[10px] text-slate-400">
+                                                                        {n.time}
+                                                                    </span>
+                                                                </div>
+                                                                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                                                                    {n.message}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                )}
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+
+                            {/* Profile Toggle */}
+                            <button
+                                type="button"
+                                onClick={() => setShowProfile((p) => !p)}
+                                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold backdrop-blur-xs transition sm:px-3 ${
+                                    showProfile
+                                        ? 'border-amber-300 bg-amber-400 text-[#081726]'
+                                        : 'border-white/15 bg-white/10 text-white hover:bg-white/20'
+                                }`}
+                            >
+                                <UserIcon className="h-3.5 w-3.5" />
+                                <span className="xs:inline hidden sm:inline">
+                                    My Profile
+                                </span>
+                            </button>
+
+                            {/* Sign Out */}
+                            <button
+                                type="button"
+                                onClick={() => router.post('/logout')}
+                                aria-label="Sign Out"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 sm:px-3"
+                            >
+                                <LogOut className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">
+                                    Sign Out
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div className="relative z-10 flex w-full flex-col gap-4 px-4 py-4 sm:gap-6 sm:px-8 sm:py-6 lg:flex-row lg:items-start lg:px-10">
+                {/* Left Sidebar on Desktop / Compact Horizontal Scrollable Tabs on Mobile */}
+                <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-72">
+                    <nav
+                        aria-label="Hiring steps"
+                        className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-3.5"
+                    >
+                        <div className="mb-2 flex items-center justify-between px-1.5 lg:mb-2.5 lg:px-2">
+                            <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                                Your Hiring Steps
+                            </p>
+                            <span className="font-mono text-[11px] font-bold text-slate-600">
+                                {visibleStepTiles.length}/6 Open
+                            </span>
+                        </div>
+
+                        <ol className="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1.5 lg:overflow-visible lg:pb-0">
+                            {visibleStepTiles.map((tile) => {
+                                const Icon = tile.icon;
+                                const isActive =
+                                    !showProfile && safeActiveStep === tile.id;
+                                return (
+                                    <li
+                                        key={tile.id}
+                                        className="shrink-0 lg:shrink"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setShowProfile(false);
+                                                setActiveStep(tile.id);
+                                            }}
+                                            style={
+                                                isActive
+                                                    ? {
+                                                          backgroundColor:
+                                                              'var(--ats-accent, #2563EB)',
+                                                      }
+                                                    : undefined
+                                            }
+                                            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-all lg:w-full lg:gap-3 lg:py-2.5 ${
+                                                isActive
+                                                    ? 'text-white shadow-sm'
+                                                    : tile.done
+                                                      ? 'bg-emerald-50/80 text-emerald-900 hover:bg-emerald-100/80'
+                                                      : 'bg-slate-50 text-slate-700 hover:bg-slate-100 lg:bg-transparent'
+                                            }`}
+                                        >
+                                            <span
+                                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg lg:h-8 lg:w-8 ${
+                                                    isActive
+                                                        ? 'bg-white/20 text-white'
+                                                        : tile.done
+                                                          ? 'bg-emerald-600 text-white'
+                                                          : 'bg-white text-slate-600 lg:bg-slate-100'
+                                                }`}
+                                            >
+                                                {tile.done ? (
+                                                    <CheckCircle2 className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                                                ) : (
+                                                    <Icon className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+                                                )}
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-xs leading-tight font-bold whitespace-nowrap lg:truncate">
+                                                    {tile.id}. {tile.title}
+                                                </p>
+                                                <p
+                                                    className={`mt-0.5 hidden text-[10px] font-medium lg:block ${
+                                                        isActive
+                                                            ? 'text-white/80'
+                                                            : tile.done
+                                                              ? 'text-emerald-700'
+                                                              : 'text-slate-400'
+                                                    }`}
+                                                >
+                                                    {tile.done
+                                                        ? 'Completed'
+                                                        : 'Action Required'}
+                                                </p>
+                                            </div>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+
+                        <div className="mt-3 hidden border-t border-slate-100 pt-3 lg:block">
+                            <button
+                                type="button"
+                                onClick={() => setShowProfile(true)}
+                                style={
+                                    showProfile
+                                        ? {
+                                              backgroundColor:
+                                                  'var(--ats-accent, #2563EB)',
+                                          }
+                                        : undefined
+                                }
+                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all ${
+                                    showProfile
+                                        ? 'text-white shadow-sm'
+                                        : 'text-slate-700 hover:bg-slate-100'
+                                }`}
+                            >
+                                <span
+                                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                                        showProfile
+                                            ? 'bg-white/20 text-white'
+                                            : 'bg-slate-100 text-slate-600'
+                                    }`}
+                                >
+                                    <UserIcon className="h-4 w-4" />
+                                </span>
+                                <span className="text-xs font-bold">
+                                    My Profile
+                                </span>
+                            </button>
+                        </div>
+
+                        {visibleStepTiles.length < 6 && (
+                            <div className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">
+                                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                                <span>
+                                    Next step appears automatically once enabled
+                                    by HR.
+                                </span>
+                            </div>
+                        )}
+                    </nav>
+                </aside>
+
+                {/* Right Full-Width Content Workspace */}
+                <main className="min-w-0 flex-1 space-y-5">
+                    {/* Proper Candidate / Accepted Employee Dashboard Overview Card */}
+                    {!showProfile && (
+                        <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex items-center gap-3.5">
+                                    {avatarPreview ? (
+                                        <img
+                                            src={avatarPreview}
+                                            alt={userName}
+                                            className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-slate-200"
+                                        />
+                                    ) : (
+                                        <div
+                                            style={{
+                                                backgroundColor:
+                                                    'var(--ats-accent, #2563EB)',
+                                            }}
+                                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-xs"
+                                        >
+                                            {initials}
+                                        </div>
+                                    )}
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h1 className="truncate text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                                                Welcome, {userName}
+                                            </h1>
+                                            {application && (
+                                                <span className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold text-sky-700 ring-1 ring-sky-200">
+                                                    {application.stage_label}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                                            {application
+                                                ? `${application.position} · ${application.property_name}`
+                                                : userEmail}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Journey Progress Widget */}
+                                <div className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 sm:w-56">
+                                    <div className="flex items-center justify-between text-[11px] font-bold">
+                                        <span className="text-slate-600">
+                                            Hiring Journey
+                                        </span>
+                                        <span className="font-mono text-slate-900 tabular-nums">
+                                            {completedStepsCount}/6 (
+                                            {progressPct}%)
+                                        </span>
+                                    </div>
+                                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                                        <div
+                                            className="h-full rounded-full transition-all duration-300"
+                                            style={{
+                                                width: `${progressPct}%`,
+                                                backgroundColor:
+                                                    'var(--ats-accent, #2563EB)',
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Accepted Offer → Full Employee Onboarding Dashboard KPI Strip */}
+                            {steps.offer_approved && (
+                                <div className="mt-5 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2 xl:grid-cols-4">
+                                    <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
+                                        <p className="text-[10px] font-bold tracking-wider text-emerald-700 uppercase">
+                                            Offer Status
+                                        </p>
+                                        <p className="mt-1 text-sm font-extrabold text-emerald-900">
+                                            Signed &amp; Accepted
+                                        </p>
+                                        {offerLetter && (
+                                            <a
+                                                href={offerLetter.document_url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline"
+                                            >
+                                                <Download className="h-3 w-3" />
+                                                Download Signed PDF
+                                            </a>
+                                        )}
+                                    </div>
+                                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                            Approved Compensation
+                                        </p>
+                                        <p className="mt-1 text-sm font-extrabold text-slate-900">
+                                            {offerLetter?.compensation ||
+                                                application?.compensation}
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] text-slate-500">
+                                            {offerLetter?.pay_frequency ||
+                                                'Per Offer Letter'}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                            Start Date
+                                        </p>
+                                        <p className="mt-1 text-sm font-extrabold text-slate-900">
+                                            {offerLetter?.start_date ||
+                                                application?.start_date}
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] text-slate-500">
+                                            {offerLetter?.property_name ||
+                                                application?.property_name}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                            Onboarding Docs
+                                        </p>
+                                        <p className="mt-1 font-mono text-sm font-extrabold text-slate-900">
+                                            {
+                                                documents.filter(
+                                                    (d) =>
+                                                        d.status === 'verified',
+                                                ).length
+                                            }{' '}
+                                            / {documents.length} Verified
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveStep(5)}
+                                            className="mt-1 text-[11px] font-bold text-sky-700 hover:underline"
+                                        >
+                                            Manage Documents →
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </section>
+                    )}
+
+                    {/* ========================================================= */}
+                    {/* PROFILE EDITOR VIEW                                       */}
+                    {/* ========================================================= */}
+                    {showProfile ? (
+                        <form
+                            onSubmit={handleSaveProfile}
+                            className="max-w-3xl space-y-6 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                                <div>
+                                    <h2 className="text-lg font-bold text-slate-900">
+                                        My Personal Profile
+                                    </h2>
+                                    <p className="text-xs text-slate-500">
+                                        Keep your photo, phone, address, and
+                                        emergency contact up to date for HR.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowProfile(false)}
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                >
+                                    <ArrowLeft className="h-3.5 w-3.5" />
+                                    Back to Steps
+                                </button>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-4">
+                                {avatarPreview ? (
+                                    <img
+                                        src={avatarPreview}
+                                        alt={profileForm.data.name}
+                                        className="h-16 w-16 rounded-full border border-slate-200 object-cover shadow-xs"
+                                    />
+                                ) : (
+                                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-600">
+                                        {initials}
+                                    </div>
+                                )}
+                                <div>
+                                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                        <Camera className="h-3.5 w-3.5" />
+                                        Upload Profile Photo
+                                        <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const file =
+                                                    e.target.files?.[0] ?? null;
+                                                profileForm.setData(
+                                                    'avatar',
+                                                    file,
+                                                );
+                                                if (file) {
+                                                    setAvatarPreview(
+                                                        URL.createObjectURL(
+                                                            file,
+                                                        ),
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                    </label>
+                                    <p className="mt-1 text-[11px] text-slate-400">
+                                        JPG, PNG, or WEBP up to 4 MB.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        Full Name *
+                                    </label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={profileForm.data.name}
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'name',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3.5 text-xs text-slate-900"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        Email Address
+                                    </label>
+                                    <input
+                                        type="email"
+                                        disabled
+                                        value={profile.email}
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs text-slate-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        Phone Number
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={profileForm.data.phone}
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'phone',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3.5 text-xs text-slate-900"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        Street Address
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={profileForm.data.address}
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'address',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3.5 text-xs text-slate-900"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid gap-4 sm:grid-cols-3">
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        City
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={profileForm.data.city}
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'city',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3.5 text-xs text-slate-900"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        State
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={profileForm.data.state}
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'state',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3.5 text-xs text-slate-900"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        ZIP Code
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={profileForm.data.zip_code}
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'zip_code',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3.5 text-xs text-slate-900"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        Emergency Contact Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={
+                                            profileForm.data
+                                                .emergency_contact_name
+                                        }
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'emergency_contact_name',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3.5 text-xs text-slate-900"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-semibold text-slate-700">
+                                        Emergency Contact Phone
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={
+                                            profileForm.data
+                                                .emergency_contact_phone
+                                        }
+                                        onChange={(e) =>
+                                            profileForm.setData(
+                                                'emergency_contact_phone',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3.5 text-xs text-slate-900"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold text-slate-700">
+                                    Bio / Notes for HR
+                                </label>
+                                <textarea
+                                    rows={3}
+                                    value={profileForm.data.bio}
+                                    onChange={(e) =>
+                                        profileForm.setData(
+                                            'bio',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900"
+                                />
+                            </div>
+
+                            <div className="flex justify-end">
+                                <button
+                                    type="submit"
+                                    disabled={profileForm.processing}
+                                    style={{
+                                        backgroundColor:
+                                            'var(--ats-accent, #2563EB)',
+                                    }}
+                                    className="inline-flex h-11 items-center gap-2 rounded-xl px-6 text-xs font-bold text-white shadow-md transition hover:opacity-95 disabled:opacity-50"
+                                >
+                                    <Save className="h-4 w-4" />
+                                    {profileForm.processing
+                                        ? 'Saving...'
+                                        : 'Save Profile'}
+                                </button>
+                            </div>
+                        </form>
+                    ) : (
+                        /* ========================================================= */
+                        /* FOCUSED SINGLE-STEP CARD (ZERO CLUTTER, ZERO DUPLICATION) */
+                        /* ========================================================= */
+                        <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+                            {/* STEP 1: APPLICATION APPROVED */}
+                            {safeActiveStep === 1 && (
+                                <div className="space-y-6">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                                <CheckCircle2 className="h-3.5 w-3.5" />{' '}
+                                                Step 1 Complete
+                                            </span>
+                                            <h2 className="mt-2.5 text-xl font-extrabold text-slate-900">
+                                                Application Approved by HR
+                                            </h2>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                Your digital employment
+                                                application has been reviewed
+                                                and approved.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-3 sm:grid-cols-3">
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                                            <p className="text-[11px] font-semibold text-slate-500">
+                                                Applied Role
+                                            </p>
+                                            <p className="mt-1 text-sm font-bold text-slate-900">
+                                                {application?.position ?? '—'}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                                            <p className="text-[11px] font-semibold text-slate-500">
+                                                Location / Property
+                                            </p>
+                                            <p className="mt-1 text-sm font-bold text-slate-900">
+                                                {application?.property_name ??
+                                                    '—'}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                                            <p className="text-[11px] font-semibold text-slate-500">
+                                                Projected Start
+                                            </p>
+                                            <p className="mt-1 text-sm font-bold text-slate-900">
+                                                {application?.start_date ??
+                                                    'TBD'}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {steps.assessment_unlocked &&
+                                    !steps.assessment_passed ? (
+                                        <div className="flex justify-end border-t border-slate-100 pt-5">
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveStep(2)}
+                                                style={{
+                                                    backgroundColor:
+                                                        'var(--ats-accent, #2563EB)',
+                                                }}
+                                                className="inline-flex h-11 items-center gap-2 rounded-xl px-6 text-xs font-bold text-white shadow-md transition hover:opacity-95"
+                                            >
+                                                Continue to Assessment
+                                                <ArrowRight className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    ) : steps.assessment_passed &&
+                                      highestUnlockedStep > 2 ? (
+                                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                                Skills Assessment Completed
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setActiveStep(
+                                                        highestUnlockedStep,
+                                                    )
+                                                }
+                                                style={{
+                                                    backgroundColor:
+                                                        'var(--ats-accent, #2563EB)',
+                                                }}
+                                                className="inline-flex h-10 items-center gap-2 rounded-xl px-5 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
+                                            >
+                                                Go to Current Step
+                                                <ArrowRight className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    ) : null}
+                                </div>
+                            )}
+
+                            {/* STEP 2: PROCTORED SKILLS ASSESSMENT */}
+                            {safeActiveStep === 2 && (
+                                <div className="space-y-6">
+                                    <div className="flex flex-wrap items-start justify-between gap-4">
+                                        <div>
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
+                                                Step 2 · Role-Matched Skills
+                                                Assessment
+                                            </span>
+                                            <h2 className="mt-2.5 text-xl font-extrabold text-slate-900">
+                                                {assessmentConfig.total_marks}
+                                                -Mark Proctored Exam
+                                            </h2>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                Randomized MCQs tailored to{' '}
+                                                {application?.position ??
+                                                    'your role'}
+                                                . Server timer runs continuously
+                                                and auto-submits at 00:00.
+                                            </p>
+                                        </div>
+                                        {steps.assessment_passed ? (
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                                <CheckCircle2 className="h-4 w-4" />{' '}
+                                                Passed
+                                            </span>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={handleStartAssessment}
+                                                disabled={
+                                                    !assessmentConfig.bank_ready
+                                                }
+                                                style={{
+                                                    backgroundColor:
+                                                        'var(--ats-accent, #2563EB)',
+                                                }}
+                                                className="inline-flex h-11 items-center gap-2 rounded-xl px-6 text-xs font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:opacity-95 disabled:opacity-50"
+                                            >
+                                                <Play className="h-4 w-4" />
+                                                {latestAttempt?.in_progress
+                                                    ? 'Resume Timed Exam'
+                                                    : latestAttempt
+                                                      ? 'Retake Randomized Exam'
+                                                      : 'Start Proctored Exam'}
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center">
+                                            <p className="text-[11px] font-semibold text-slate-500">
+                                                Questions
+                                            </p>
+                                            <p className="mt-1 font-mono text-lg font-bold text-slate-900">
+                                                {
+                                                    assessmentConfig.question_count
+                                                }
+                                            </p>
+                                        </div>
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center">
+                                            <p className="text-[11px] font-semibold text-slate-500">
+                                                Total Marks
+                                            </p>
+                                            <p className="mt-1 font-mono text-lg font-bold text-slate-900">
+                                                {assessmentConfig.total_marks}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center">
+                                            <p className="text-[11px] font-semibold text-slate-500">
+                                                Time Limit
+                                            </p>
+                                            <p className="mt-1 font-mono text-lg font-bold text-slate-900">
+                                                {
+                                                    assessmentConfig.time_limit_minutes
+                                                }{' '}
+                                                min
+                                            </p>
+                                        </div>
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center">
+                                            <p className="text-[11px] font-semibold text-slate-500">
+                                                Passing
+                                            </p>
+                                            <p className="mt-1 font-mono text-lg font-bold text-emerald-700">
+                                                {
+                                                    assessmentConfig.passing_percentage
+                                                }
+                                                %
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {assessmentConfig.strict_proctoring && (
+                                        <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-xs text-rose-900">
+                                            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                                            <p>
+                                                <strong>
+                                                    Strict Anti-Cheat Enabled:
+                                                </strong>{' '}
+                                                Fullscreen mode, screenshot
+                                                &amp; copy lock, and tab-switch
+                                                tracking are enforced (max{' '}
+                                                <strong>
+                                                    {
+                                                        assessmentConfig.max_violations
+                                                    }{' '}
+                                                    strikes
+                                                </strong>
+                                                ).
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {latestAttempt &&
+                                        latestAttempt.submitted_at && (
+                                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-xs">
+                                                <div>
+                                                    <p className="text-[11px] font-semibold text-slate-500">
+                                                        Latest Completed Attempt
+                                                        (
+                                                        {
+                                                            latestAttempt.submitted_at
+                                                        }
+                                                        )
+                                                    </p>
+                                                    <p className="mt-0.5 font-mono text-lg font-extrabold text-slate-900">
+                                                        {
+                                                            latestAttempt.scored_marks
+                                                        }{' '}
+                                                        /{' '}
+                                                        {
+                                                            latestAttempt.total_marks
+                                                        }{' '}
+                                                        (
+                                                        {
+                                                            latestAttempt.percentage
+                                                        }
+                                                        %)
+                                                    </p>
+                                                </div>
+                                                {latestAttempt.flagged_for_cheating && (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-3 py-1 font-bold text-rose-700">
+                                                        <AlertTriangle className="h-3.5 w-3.5" />
+                                                        {
+                                                            latestAttempt.violations_count
+                                                        }{' '}
+                                                        Proctoring Violation(s)
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                </div>
+                            )}
+
+                            {/* STEP 3: INTERVIEW & SELECTION */}
+                            {safeActiveStep === 3 && (
+                                <div className="space-y-6">
+                                    {!steps.interview_unlocked ? (
+                                        <div className="py-8 text-center">
+                                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                                                <Lock className="h-7 w-7" />
+                                            </div>
+                                            <h2 className="mt-4 text-xl font-extrabold text-slate-900">
+                                                Step 3 Locked
+                                            </h2>
+                                            <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+                                                Complete and pass Step 2 (Skills
+                                                Assessment) to unlock your
+                                                In-Person Office Visit or Online
+                                                Video Interview.
+                                            </p>
+                                        </div>
+                                    ) : latestInterview ? (
+                                        <div className="space-y-5">
+                                            <div className="flex flex-wrap items-start justify-between gap-4">
+                                                <div>
+                                                    <span
+                                                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                                                            latestInterview.interview_type ===
+                                                            'in_person'
+                                                                ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
+                                                                : 'bg-sky-50 text-sky-700 ring-1 ring-sky-200'
+                                                        }`}
+                                                    >
+                                                        {latestInterview.interview_type ===
+                                                        'in_person' ? (
+                                                            <>
+                                                                <Building2 className="h-3.5 w-3.5" />
+                                                                In-Person Office
+                                                                Visit
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Video className="h-3.5 w-3.5" />
+                                                                Online Video
+                                                                Interview
+                                                            </>
+                                                        )}
+                                                    </span>
+                                                    <h2 className="mt-2.5 text-xl font-extrabold text-slate-900">
+                                                        {steps.offer_unlocked
+                                                            ? 'Interview Completed & Cleared!'
+                                                            : latestInterview.status ===
+                                                                'completed'
+                                                              ? 'Interview Completed — Under HR Review'
+                                                              : 'Your Interview Is Scheduled'}
+                                                    </h2>
+                                                    <p className="mt-1 text-xs text-slate-500">
+                                                        {latestInterview.interview_type ===
+                                                        'in_person'
+                                                            ? 'Please visit our office at the address below for your in-person interview.'
+                                                            : 'Join your online video interview using the secure meeting link below.'}
+                                                    </p>
+                                                </div>
+                                                {steps.offer_unlocked && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setActiveStep(4)
+                                                        }
+                                                        style={{
+                                                            backgroundColor:
+                                                                'var(--ats-accent, #2563EB)',
+                                                        }}
+                                                        className="inline-flex h-10 items-center gap-2 rounded-xl px-5 text-xs font-bold text-white shadow-md"
+                                                    >
+                                                        Open Offer Letter
+                                                        <ArrowRight className="h-4 w-4" />
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            <div className="grid gap-3 sm:grid-cols-3">
+                                                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                                                    <p className="text-[11px] font-semibold text-slate-500">
+                                                        Date
+                                                    </p>
+                                                    <p className="mt-1 text-sm font-bold text-slate-900">
+                                                        {
+                                                            latestInterview.scheduled_date
+                                                        }
+                                                    </p>
+                                                </div>
+                                                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                                                    <p className="text-[11px] font-semibold text-slate-500">
+                                                        Time
+                                                    </p>
+                                                    <p className="mt-1 font-mono text-sm font-bold text-slate-900">
+                                                        {
+                                                            latestInterview.scheduled_time
+                                                        }
+                                                    </p>
+                                                </div>
+                                                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                                                    <p className="text-[11px] font-semibold text-slate-500">
+                                                        Interviewer
+                                                    </p>
+                                                    <p className="mt-1 text-sm font-bold text-slate-900">
+                                                        {
+                                                            latestInterview.interviewer_name
+                                                        }
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                                                {latestInterview.interview_type ===
+                                                'in_person' ? (
+                                                    <div className="flex flex-wrap items-start justify-between gap-4">
+                                                        <div className="flex items-start gap-3">
+                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                                                                <MapPin className="h-5 w-5" />
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    Office Visit
+                                                                    Location
+                                                                </p>
+                                                                <p className="mt-0.5 text-sm font-bold text-slate-900">
+                                                                    {
+                                                                        latestInterview.location_or_link
+                                                                    }
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <a
+                                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(latestInterview.location_or_link)}`}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                                                        >
+                                                            Open in Maps
+                                                            <ExternalLink className="h-3.5 w-3.5" />
+                                                        </a>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex flex-wrap items-center justify-between gap-4">
+                                                        <div className="flex items-start gap-3">
+                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                                                                <Video className="h-5 w-5" />
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                    Online Video
+                                                                    Meeting Room
+                                                                </p>
+                                                                <p className="mt-0.5 text-xs font-semibold break-all text-sky-700">
+                                                                    {
+                                                                        latestInterview.location_or_link
+                                                                    }
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <a
+                                                            href={
+                                                                latestInterview.location_or_link
+                                                            }
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            style={{
+                                                                backgroundColor:
+                                                                    'var(--ats-accent, #2563EB)',
+                                                            }}
+                                                            className="inline-flex h-11 items-center gap-2 rounded-xl px-5 text-xs font-bold text-white shadow-md transition hover:brightness-110"
+                                                        >
+                                                            <Video className="h-4 w-4" />
+                                                            Join Video Interview
+                                                            <ExternalLink className="h-3.5 w-3.5" />
+                                                        </a>
+                                                    </div>
+                                                )}
+
+                                                {latestInterview.instructions && (
+                                                    <div className="mt-4 rounded-xl border border-amber-200/70 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
+                                                        <strong>
+                                                            HR Instructions:
+                                                        </strong>{' '}
+                                                        {
+                                                            latestInterview.instructions
+                                                        }
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="py-6 text-center">
+                                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 ring-1 ring-sky-200">
+                                                <Clock className="h-7 w-7" />
+                                            </div>
+                                            <h2 className="mt-4 text-xl font-extrabold text-slate-900">
+                                                {steps.offer_unlocked
+                                                    ? 'Interview Cleared!'
+                                                    : 'Passed Assessment — Awaiting Interview Schedule'}
+                                            </h2>
+                                            <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+                                                {steps.offer_unlocked
+                                                    ? 'Congratulations! You cleared the interview stage and your Employment Offer is ready in Step 4.'
+                                                    : 'Congratulations on passing your assessment! HR will schedule your In-Person Office Visit or Online Video Interview shortly and notify you here in real time.'}
+                                            </p>
+                                            {steps.offer_unlocked && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setActiveStep(4)
+                                                    }
+                                                    style={{
+                                                        backgroundColor:
+                                                            'var(--ats-accent, #2563EB)',
+                                                    }}
+                                                    className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl px-6 text-xs font-bold text-white shadow-md"
+                                                >
+                                                    Open Offer Letter
+                                                    <ArrowRight className="h-4 w-4" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* STEP 4: OFFER LETTER & DIGITAL E-SIGNATURE */}
+                            {safeActiveStep === 4 && (
+                                <div className="space-y-6">
+                                    {!steps.offer_unlocked ? (
+                                        <div className="py-8 text-center">
+                                            <Lock className="mx-auto h-10 w-10 text-slate-300" />
+                                            <h2 className="mt-3 text-lg font-bold text-slate-900">
+                                                Employment Offer Locked
+                                            </h2>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                Unlocks automatically once HR
+                                                selects you and issues your
+                                                official offer letter.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {/* Top Action Bar */}
+                                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                                <div>
+                                                    <h2 className="text-xl font-extrabold text-slate-900">
+                                                        Official Employment
+                                                        Offer Letter
+                                                    </h2>
+                                                    <p className="text-xs text-slate-500">
+                                                        Review your complete
+                                                        offer terms and affix
+                                                        your digital signature
+                                                        below.
+                                                    </p>
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {offerLetter && (
+                                                        <a
+                                                            href={
+                                                                offerLetter.document_url
+                                                            }
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50"
+                                                        >
+                                                            <Download className="h-3.5 w-3.5 text-sky-600" />
+                                                            {steps.offer_approved
+                                                                ? 'Download / Print Signed PDF'
+                                                                : 'Print / Save PDF'}
+                                                        </a>
+                                                    )}
+                                                    {steps.offer_approved && (
+                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                                            <Award className="h-4 w-4" />{' '}
+                                                            Digitally Signed
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* Branded Official Letterhead Sheet */}
+                                            <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+                                                {/* Letterhead Header with Company Logo */}
+                                                <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-5">
+                                                    <div>
+                                                        {offerLetter?.company_logo_url && (
+                                                            <img
+                                                                src={
+                                                                    offerLetter.company_logo_url
+                                                                }
+                                                                alt={
+                                                                    offerLetter.company_name
+                                                                }
+                                                                className="mb-2.5 max-h-14 w-auto object-contain"
+                                                            />
+                                                        )}
+                                                        <h3 className="text-lg font-extrabold tracking-tight text-slate-900">
+                                                            {offerLetter?.company_name ||
+                                                                application?.property_name ||
+                                                                'ApplicantTrack ATS'}
+                                                        </h3>
+                                                        {offerLetter?.company_address && (
+                                                            <p className="mt-0.5 text-xs text-slate-500">
+                                                                {
+                                                                    offerLetter.company_address
+                                                                }
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <div className="text-left text-xs text-slate-500 sm:text-right">
+                                                        <p>
+                                                            <strong className="text-slate-800">
+                                                                Prepared For:
+                                                            </strong>{' '}
+                                                            {offerLetter?.candidate_name ||
+                                                                userName}
+                                                        </p>
+                                                        {offerLetter?.sent_at && (
+                                                            <p className="mt-0.5">
+                                                                <strong className="text-slate-800">
+                                                                    Offer Date:
+                                                                </strong>{' '}
+                                                                {
+                                                                    offerLetter.sent_at
+                                                                }
+                                                            </p>
+                                                        )}
+                                                        {offerLetter?.expiration_date && (
+                                                            <p className="mt-0.5">
+                                                                <strong className="text-slate-800">
+                                                                    Valid Until:
+                                                                </strong>{' '}
+                                                                {
+                                                                    offerLetter.expiration_date
+                                                                }
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Compensation & Role Terms Grid */}
+                                                <div className="mt-5 grid gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-3">
+                                                    <div>
+                                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                            Position Title
+                                                        </p>
+                                                        <p className="mt-0.5 text-sm font-bold text-slate-900">
+                                                            {offerLetter?.position_title ||
+                                                                application?.position}
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                            Compensation / Pay
+                                                        </p>
+                                                        <p className="mt-0.5 text-sm font-extrabold text-emerald-700">
+                                                            {offerLetter?.compensation ||
+                                                                application?.compensation}
+                                                            {offerLetter?.pay_frequency
+                                                                ? ` (${offerLetter.pay_frequency})`
+                                                                : ''}
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                            Employment Type
+                                                        </p>
+                                                        <p className="mt-0.5 text-sm font-bold text-slate-900">
+                                                            {offerLetter?.employment_type ||
+                                                                'Full-time'}
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                            Work Location
+                                                        </p>
+                                                        <p className="mt-0.5 text-xs font-semibold text-slate-800">
+                                                            {offerLetter?.property_name ||
+                                                                application?.property_name}
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                            Start Date
+                                                        </p>
+                                                        <p className="mt-0.5 text-xs font-semibold text-slate-800">
+                                                            {offerLetter?.start_date ||
+                                                                application?.start_date}
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                            Reporting To
+                                                        </p>
+                                                        <p className="mt-0.5 text-xs font-semibold text-slate-800">
+                                                            {offerLetter?.reporting_to ||
+                                                                'Hiring Manager'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                {/* Full Offer Letter Body */}
+                                                {offerLetter?.letter_body && (
+                                                    <div className="mt-5 text-sm leading-relaxed whitespace-pre-wrap text-slate-700">
+                                                        {
+                                                            offerLetter.letter_body
+                                                        }
+                                                    </div>
+                                                )}
+
+                                                {offerLetter?.benefits_summary && (
+                                                    <div className="mt-5 rounded-xl border-l-4 border-sky-500 bg-sky-50/50 px-4 py-3 text-xs leading-relaxed text-slate-700">
+                                                        <strong className="text-slate-900">
+                                                            Benefits &amp;
+                                                            Additional Terms:
+                                                        </strong>{' '}
+                                                        {
+                                                            offerLetter.benefits_summary
+                                                        }
+                                                    </div>
+                                                )}
+
+                                                {/* Optional Attached Custom PDF Viewer */}
+                                                {offerLetter?.attachment_url && (
+                                                    <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                                            <span className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                                                                <FileText className="h-4 w-4 text-rose-600" />
+                                                                Attached Offer
+                                                                Document:{' '}
+                                                                {
+                                                                    offerLetter.attachment_name
+                                                                }
+                                                            </span>
+                                                            <a
+                                                                href={
+                                                                    offerLetter.attachment_url
+                                                                }
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="inline-flex items-center gap-1 text-xs font-bold text-sky-700 hover:underline"
+                                                            >
+                                                                Open Full PDF
+                                                                <ExternalLink className="h-3.5 w-3.5" />
+                                                            </a>
+                                                        </div>
+                                                        <iframe
+                                                            src={
+                                                                offerLetter.attachment_url
+                                                            }
+                                                            title={
+                                                                offerLetter.attachment_name ||
+                                                                'Offer Letter PDF'
+                                                            }
+                                                            className="h-80 w-full rounded-xl border border-slate-200 bg-white"
+                                                        />
+                                                    </div>
+                                                )}
+
+                                                {/* Employer Signatory */}
+                                                {offerLetter?.hr_signer_name && (
+                                                    <div className="mt-6 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                                                        <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                            Authorized Employer
+                                                            Representative
+                                                        </p>
+                                                        <p className="mt-1 font-serif text-xl text-slate-900 italic">
+                                                            {
+                                                                offerLetter.hr_signer_name
+                                                            }
+                                                        </p>
+                                                        <p className="font-semibold text-slate-800">
+                                                            {
+                                                                offerLetter.hr_signer_name
+                                                            }
+                                                            {offerLetter.hr_signer_title
+                                                                ? ` · ${offerLetter.hr_signer_title}`
+                                                                : ''}
+                                                        </p>
+                                                    </div>
+                                                )}
+                                            </article>
+
+                                            {/* Signed Confirmation OR Interactive Digital Signature Pad */}
+                                            {steps.offer_approved ? (
+                                                <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 text-xs text-emerald-900">
+                                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                                        <div>
+                                                            <p className="font-bold text-emerald-900">
+                                                                Digitally Signed
+                                                                &amp; Accepted
+                                                            </p>
+                                                            <p className="mt-0.5 text-emerald-800">
+                                                                Signed by{' '}
+                                                                <strong>
+                                                                    {
+                                                                        application?.offer_signature
+                                                                    }
+                                                                </strong>{' '}
+                                                                on{' '}
+                                                                <strong>
+                                                                    {
+                                                                        application?.offer_approved_at
+                                                                    }
+                                                                </strong>
+                                                            </p>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setActiveStep(5)
+                                                            }
+                                                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-800"
+                                                        >
+                                                            Upload Onboarding
+                                                            Docs
+                                                            <ArrowRight className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    </div>
+                                                    {offerLetter?.signature_type ===
+                                                        'drawn' &&
+                                                        offerLetter.signature_data && (
+                                                            <div className="inline-block rounded-xl border border-emerald-200 bg-white p-2.5">
+                                                                <img
+                                                                    src={
+                                                                        offerLetter.signature_data
+                                                                    }
+                                                                    alt="Your digital signature"
+                                                                    className="max-h-16 w-auto object-contain"
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    {offerLetter?.signature_hash && (
+                                                        <p className="font-mono text-[10px] break-all text-emerald-700/90">
+                                                            Verification
+                                                            SHA-256:{' '}
+                                                            {
+                                                                offerLetter.signature_hash
+                                                            }
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <form
+                                                    onSubmit={
+                                                        handleApproveOffer
+                                                    }
+                                                    className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 sm:p-6"
+                                                >
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div>
+                                                            <h3 className="text-sm font-bold text-slate-900">
+                                                                Digital
+                                                                Signature
+                                                                Acceptance
+                                                            </h3>
+                                                            <p className="text-xs text-slate-500">
+                                                                Draw your
+                                                                signature with
+                                                                your
+                                                                mouse/finger or
+                                                                type your full
+                                                                legal name
+                                                                below.
+                                                            </p>
+                                                        </div>
+                                                        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setSignatureMode(
+                                                                        'drawn',
+                                                                    )
+                                                                }
+                                                                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                                                                    signatureMode ===
+                                                                    'drawn'
+                                                                        ? 'bg-slate-900 text-white'
+                                                                        : 'text-slate-600 hover:bg-slate-100'
+                                                                }`}
+                                                            >
+                                                                Draw Signature
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setSignatureMode(
+                                                                        'typed',
+                                                                    )
+                                                                }
+                                                                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                                                                    signatureMode ===
+                                                                    'typed'
+                                                                        ? 'bg-slate-900 text-white'
+                                                                        : 'text-slate-600 hover:bg-slate-100'
+                                                                }`}
+                                                            >
+                                                                Type Signature
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    {signatureMode ===
+                                                    'drawn' ? (
+                                                        <div>
+                                                            <div className="mb-1.5 flex items-center justify-between">
+                                                                <span className="text-xs font-semibold text-slate-700">
+                                                                    Sign inside
+                                                                    the box
+                                                                    below
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={
+                                                                        clearSignatureCanvas
+                                                                    }
+                                                                    className="text-xs font-semibold text-rose-600 hover:underline"
+                                                                >
+                                                                    Clear Pad
+                                                                </button>
+                                                            </div>
+                                                            <canvas
+                                                                ref={canvasRef}
+                                                                width={640}
+                                                                height={160}
+                                                                onPointerDown={
+                                                                    handleSigPointerDown
+                                                                }
+                                                                onPointerMove={
+                                                                    handleSigPointerMove
+                                                                }
+                                                                onPointerUp={
+                                                                    handleSigPointerUp
+                                                                }
+                                                                onPointerLeave={
+                                                                    handleSigPointerUp
+                                                                }
+                                                                className="h-36 w-full cursor-crosshair touch-none rounded-xl border-2 border-dashed border-slate-300 bg-white"
+                                                            />
+                                                        </div>
+                                                    ) : (
+                                                        <div className="rounded-xl border border-slate-200 bg-white p-5 text-center">
+                                                            <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                                Electronic
+                                                                Signature
+                                                                Preview
+                                                            </p>
+                                                            <p className="mt-2 font-serif text-3xl text-slate-900 italic">
+                                                                {offerForm.data
+                                                                    .offer_signature ||
+                                                                    userName}
+                                                            </p>
+                                                        </div>
+                                                    )}
+
+                                                    <div>
+                                                        <label className="text-xs font-semibold text-slate-700">
+                                                            Full Legal Name *
+                                                        </label>
+                                                        <input
+                                                            type="text"
+                                                            required
+                                                            value={
+                                                                offerForm.data
+                                                                    .offer_signature
+                                                            }
+                                                            onChange={(e) =>
+                                                                offerForm.setData(
+                                                                    'offer_signature',
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900"
+                                                        />
+                                                    </div>
+
+                                                    <label className="flex items-start gap-2.5 text-xs text-slate-600">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={
+                                                                consentChecked
+                                                            }
+                                                            onChange={(e) =>
+                                                                setConsentChecked(
+                                                                    e.target
+                                                                        .checked,
+                                                                )
+                                                            }
+                                                            className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                                                        />
+                                                        <span>
+                                                            I have read and
+                                                            accept the terms of
+                                                            this Employment
+                                                            Offer Letter and
+                                                            agree that my
+                                                            electronic signature
+                                                            above is legally
+                                                            binding.
+                                                        </span>
+                                                    </label>
+
+                                                    <div className="flex justify-end">
+                                                        <button
+                                                            type="submit"
+                                                            disabled={
+                                                                offerForm.processing
+                                                            }
+                                                            className="inline-flex h-11 items-center gap-2 rounded-xl bg-emerald-600 px-6 text-xs font-bold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-50"
+                                                        >
+                                                            <FileSignature className="h-4 w-4" />
+                                                            {offerForm.processing
+                                                                ? 'Signing Offer...'
+                                                                : 'Accept & Digitally Sign Offer Letter'}
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* STEP 5: ONBOARDING DOCUMENTS UPLOAD */}
+                            {safeActiveStep === 5 && (
+                                <div className="space-y-6">
+                                    {!steps.documents_unlocked ? (
+                                        <div className="py-8 text-center">
+                                            <Lock className="mx-auto h-10 w-10 text-slate-300" />
+                                            <h2 className="mt-3 text-lg font-bold text-slate-900">
+                                                Onboarding Documents Locked
+                                            </h2>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                Document uploads strictly unlock
+                                                after you review and e-sign your
+                                                Employment Offer in Step 4.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                                <div>
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                                        <ShieldCheck className="h-3.5 w-3.5" />{' '}
+                                                        Encrypted Vault ·
+                                                        Real-Time HR Sync
+                                                    </span>
+                                                    <h2 className="mt-2.5 text-xl font-extrabold text-slate-900">
+                                                        Required Onboarding
+                                                        Documents
+                                                    </h2>
+                                                    <p className="mt-1 text-xs text-slate-500">
+                                                        Upload or drop each
+                                                        HR-requested document
+                                                        directly in the list
+                                                        below (PDF, DOC, DOCX,
+                                                        JPG, PNG up to 10 MB).
+                                                    </p>
+                                                </div>
+                                                <div className="flex items-center gap-2.5">
+                                                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-right">
+                                                        <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                                                            Uploaded
+                                                        </p>
+                                                        <p className="font-mono text-sm font-extrabold text-slate-900">
+                                                            {
+                                                                requiredDocuments.filter(
+                                                                    (
+                                                                        typeLabel,
+                                                                    ) =>
+                                                                        documents.some(
+                                                                            (
+                                                                                d,
+                                                                            ) =>
+                                                                                d.document_type ===
+                                                                                typeLabel,
+                                                                        ),
+                                                                ).length
+                                                            }{' '}
+                                                            /{' '}
+                                                            {
+                                                                requiredDocuments.length
+                                                            }
+                                                        </p>
+                                                    </div>
+                                                    <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2 text-right">
+                                                        <p className="text-[10px] font-semibold tracking-wider text-emerald-700 uppercase">
+                                                            Verified by HR
+                                                        </p>
+                                                        <p className="font-mono text-sm font-extrabold text-emerald-700">
+                                                            {
+                                                                documents.filter(
+                                                                    (d) =>
+                                                                        d.status ===
+                                                                        'verified',
+                                                                ).length
+                                                            }{' '}
+                                                            /{' '}
+                                                            {
+                                                                requiredDocuments.length
+                                                            }
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Required Documents List View */}
+                                            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                                                <div className="hidden grid-cols-[minmax(0,1fr)_140px_auto] items-center gap-4 border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase sm:grid">
+                                                    <span>Document</span>
+                                                    <span>Status</span>
+                                                    <span className="text-right">
+                                                        Action
+                                                    </span>
+                                                </div>
+
+                                                <div className="divide-y divide-slate-100">
+                                                    {requiredDocuments.map(
+                                                        (typeLabel, idx) => {
+                                                            const existing =
+                                                                documents.find(
+                                                                    (d) =>
+                                                                        d.document_type ===
+                                                                        typeLabel,
+                                                                );
+                                                            const isUploadingThis =
+                                                                uploadingType ===
+                                                                typeLabel;
+                                                            const isDraggingThis =
+                                                                draggingType ===
+                                                                typeLabel;
+
+                                                            return (
+                                                                <div
+                                                                    key={
+                                                                        typeLabel
+                                                                    }
+                                                                    onDragOver={(
+                                                                        e,
+                                                                    ) => {
+                                                                        e.preventDefault();
+                                                                        setDraggingType(
+                                                                            typeLabel,
+                                                                        );
+                                                                    }}
+                                                                    onDragLeave={() =>
+                                                                        setDraggingType(
+                                                                            (
+                                                                                prev,
+                                                                            ) =>
+                                                                                prev ===
+                                                                                typeLabel
+                                                                                    ? null
+                                                                                    : prev,
+                                                                        )
+                                                                    }
+                                                                    onDrop={(
+                                                                        e,
+                                                                    ) => {
+                                                                        e.preventDefault();
+                                                                        setDraggingType(
+                                                                            null,
+                                                                        );
+                                                                        const dropped =
+                                                                            e
+                                                                                .dataTransfer
+                                                                                .files?.[0] ??
+                                                                            null;
+                                                                        if (
+                                                                            dropped
+                                                                        ) {
+                                                                            handleUploadForType(
+                                                                                typeLabel,
+                                                                                dropped,
+                                                                            );
+                                                                        }
+                                                                    }}
+                                                                    className={`flex flex-col gap-3 px-4 py-3.5 text-xs transition sm:grid sm:grid-cols-[minmax(0,1fr)_140px_auto] sm:items-center sm:gap-4 ${
+                                                                        isDraggingThis
+                                                                            ? 'bg-sky-50/80 ring-2 ring-[var(--ats-accent,#2563EB)] ring-inset'
+                                                                            : 'hover:bg-slate-50/60'
+                                                                    }`}
+                                                                >
+                                                                    {/* Document Info */}
+                                                                    <div className="flex min-w-0 items-center gap-3">
+                                                                        <span
+                                                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                                                                                existing?.status ===
+                                                                                'verified'
+                                                                                    ? 'bg-emerald-50 text-emerald-600'
+                                                                                    : existing?.status ===
+                                                                                        'rejected'
+                                                                                      ? 'bg-rose-50 text-rose-600'
+                                                                                      : existing
+                                                                                        ? 'bg-amber-50 text-amber-600'
+                                                                                        : 'bg-slate-100 text-slate-500'
+                                                                            }`}
+                                                                        >
+                                                                            {existing?.status ===
+                                                                            'verified' ? (
+                                                                                <FileCheck2 className="h-4 w-4" />
+                                                                            ) : existing?.status ===
+                                                                              'rejected' ? (
+                                                                                <AlertTriangle className="h-4 w-4" />
+                                                                            ) : existing ? (
+                                                                                <Clock className="h-4 w-4" />
+                                                                            ) : (
+                                                                                <FileText className="h-4 w-4" />
+                                                                            )}
+                                                                        </span>
+                                                                        <div className="min-w-0 flex-1">
+                                                                            <div className="flex items-center gap-2">
+                                                                                <span className="font-mono text-[10px] font-bold text-slate-400">
+                                                                                    {String(
+                                                                                        idx +
+                                                                                            1,
+                                                                                    ).padStart(
+                                                                                        2,
+                                                                                        '0',
+                                                                                    )}
+                                                                                </span>
+                                                                                <p className="truncate font-bold text-slate-900">
+                                                                                    {
+                                                                                        typeLabel
+                                                                                    }
+                                                                                </p>
+                                                                            </div>
+                                                                            {isUploadingThis ? (
+                                                                                <div className="mt-1.5 flex items-center gap-2">
+                                                                                    <div className="h-1.5 w-36 overflow-hidden rounded-full bg-slate-200">
+                                                                                        <div
+                                                                                            className="h-full rounded-full transition-all duration-200"
+                                                                                            style={{
+                                                                                                width: `${uploadProgress}%`,
+                                                                                                backgroundColor:
+                                                                                                    'var(--ats-accent, #2563EB)',
+                                                                                            }}
+                                                                                        />
+                                                                                    </div>
+                                                                                    <span className="font-mono text-[10px] font-semibold text-slate-600">
+                                                                                        {
+                                                                                            uploadProgress
+                                                                                        }
+                                                                                        %
+                                                                                    </span>
+                                                                                </div>
+                                                                            ) : existing ? (
+                                                                                <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                                                                                    {
+                                                                                        existing.original_name
+                                                                                    }
+                                                                                    {existing.uploaded_at
+                                                                                        ? ` · ${existing.uploaded_at}`
+                                                                                        : ''}
+                                                                                </p>
+                                                                            ) : (
+                                                                                <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                                                                                    Required
+                                                                                    by
+                                                                                    HR
+                                                                                    ·
+                                                                                    Click
+                                                                                    Upload
+                                                                                    or
+                                                                                    drop
+                                                                                    file
+                                                                                    here
+                                                                                </p>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+
+                                                                    {/* Status Badge */}
+                                                                    <div>
+                                                                        {existing ? (
+                                                                            <span
+                                                                                className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                                                                                    existing.status ===
+                                                                                    'verified'
+                                                                                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                                                                        : existing.status ===
+                                                                                            'rejected'
+                                                                                          ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                                                                                          : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                                                                                }`}
+                                                                            >
+                                                                                {existing.status ===
+                                                                                'rejected'
+                                                                                    ? 'Re-Upload Needed'
+                                                                                    : existing.status ===
+                                                                                        'verified'
+                                                                                      ? 'Approved by HR'
+                                                                                      : 'Pending Review'}
+                                                                            </span>
+                                                                        ) : (
+                                                                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600 uppercase">
+                                                                                Not
+                                                                                Uploaded
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+
+                                                                    {/* Row Actions */}
+                                                                    <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                                                                        {existing && (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() =>
+                                                                                    setPreviewDoc(
+                                                                                        existing,
+                                                                                    )
+                                                                                }
+                                                                                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+                                                                            >
+                                                                                <Eye className="h-3.5 w-3.5 text-sky-600" />
+                                                                                View
+                                                                            </button>
+                                                                        )}
+                                                                        {existing?.status !==
+                                                                            'verified' && (
+                                                                            <label
+                                                                                style={
+                                                                                    !existing ||
+                                                                                    existing.status ===
+                                                                                        'rejected'
+                                                                                        ? {
+                                                                                              backgroundColor:
+                                                                                                  'var(--ats-accent, #2563EB)',
+                                                                                          }
+                                                                                        : undefined
+                                                                                }
+                                                                                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[11px] font-bold transition ${
+                                                                                    uploadingType !==
+                                                                                    null
+                                                                                        ? 'pointer-events-none opacity-50'
+                                                                                        : ''
+                                                                                } ${
+                                                                                    !existing ||
+                                                                                    existing.status ===
+                                                                                        'rejected'
+                                                                                        ? 'text-white shadow-xs hover:brightness-110'
+                                                                                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                                                                }`}
+                                                                            >
+                                                                                <Upload className="h-3.5 w-3.5" />
+                                                                                {isUploadingThis
+                                                                                    ? 'Uploading...'
+                                                                                    : existing?.status ===
+                                                                                        'rejected'
+                                                                                      ? 'Re-Upload'
+                                                                                      : existing
+                                                                                        ? 'Replace'
+                                                                                        : 'Upload'}
+                                                                                <input
+                                                                                    type="file"
+                                                                                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                                                                                    className="hidden"
+                                                                                    disabled={
+                                                                                        uploadingType !==
+                                                                                        null
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        e,
+                                                                                    ) => {
+                                                                                        const picked =
+                                                                                            e
+                                                                                                .target
+                                                                                                .files?.[0] ??
+                                                                                            null;
+                                                                                        if (
+                                                                                            picked
+                                                                                        ) {
+                                                                                            handleUploadForType(
+                                                                                                typeLabel,
+                                                                                                picked,
+                                                                                            );
+                                                                                        }
+                                                                                        e.target.value =
+                                                                                            '';
+                                                                                    }}
+                                                                                />
+                                                                            </label>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        },
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* Additional Uploaded Documents (outside the current required list, if any) */}
+                                            {documents.some(
+                                                (doc) =>
+                                                    !requiredDocuments.includes(
+                                                        doc.document_type,
+                                                    ),
+                                            ) && (
+                                                <div>
+                                                    <p className="mb-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                                                        Additional Uploaded
+                                                        Documents
+                                                    </p>
+                                                    <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+                                                        {documents
+                                                            .filter(
+                                                                (doc) =>
+                                                                    !requiredDocuments.includes(
+                                                                        doc.document_type,
+                                                                    ),
+                                                            )
+                                                            .map((doc) => (
+                                                                <div
+                                                                    key={
+                                                                        doc.ulid
+                                                                    }
+                                                                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs transition hover:bg-slate-50/60"
+                                                                >
+                                                                    <div className="flex min-w-0 items-center gap-3">
+                                                                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                                                                            <FileText className="h-4 w-4" />
+                                                                        </span>
+                                                                        <div className="min-w-0">
+                                                                            <p className="truncate font-bold text-slate-900">
+                                                                                {
+                                                                                    doc.document_type
+                                                                                }
+                                                                            </p>
+                                                                            <p className="truncate text-[11px] text-slate-400">
+                                                                                {
+                                                                                    doc.original_name
+                                                                                }
+                                                                                {doc.uploaded_at
+                                                                                    ? ` · ${doc.uploaded_at}`
+                                                                                    : ''}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                                        <span
+                                                                            className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                                                                                doc.status ===
+                                                                                'verified'
+                                                                                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                                                                    : doc.status ===
+                                                                                        'rejected'
+                                                                                      ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                                                                                      : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                                                                            }`}
+                                                                        >
+                                                                            {doc.status ===
+                                                                            'rejected'
+                                                                                ? 'Re-Upload Needed'
+                                                                                : doc.status ===
+                                                                                    'verified'
+                                                                                  ? 'Approved by HR'
+                                                                                  : 'Pending Review'}
+                                                                        </span>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                setPreviewDoc(
+                                                                                    doc,
+                                                                                )
+                                                                            }
+                                                                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+                                                                        >
+                                                                            <Eye className="h-3.5 w-3.5 text-sky-600" />
+                                                                            View
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* STEP 6: ACTIVE EMPLOYEE CLEARANCE */}
+                            {safeActiveStep === 6 && (
+                                <div className="py-8 text-center">
+                                    <div
+                                        className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${
+                                            steps.employee_active
+                                                ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200'
+                                                : 'bg-slate-100 text-slate-400'
+                                        }`}
+                                    >
+                                        {steps.employee_active ? (
+                                            <UserCheck className="h-8 w-8" />
+                                        ) : (
+                                            <Lock className="h-8 w-8" />
+                                        )}
+                                    </div>
+                                    <h2 className="mt-4 text-xl font-extrabold text-slate-900">
+                                        {steps.employee_active
+                                            ? 'Welcome to the Team — Active Employee!'
+                                            : 'Pending Final HR Clearance'}
+                                    </h2>
+                                    <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+                                        {steps.employee_active
+                                            ? `All onboarding paperwork has been verified for ${application?.position} at ${application?.property_name}.`
+                                            : 'Once HR reviews and approves all your uploaded onboarding documents, your employee profile will be activated here.'}
+                                    </p>
+                                </div>
+                            )}
+                        </section>
+                    )}
+                </main>
+            </div>
+
+            {/* Candidate In-App Document Preview Modal */}
+            <Dialog
+                open={previewDoc !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPreviewDoc(null);
+                    }
+                }}
+            >
+                <DialogContent className="max-w-4xl rounded-2xl">
+                    <DialogHeader>
+                        <DialogTitle className="flex flex-wrap items-center justify-between gap-2 pr-6">
+                            <span>{previewDoc?.document_type}</span>
+                        </DialogTitle>
+                        <DialogDescription className="text-xs">
+                            {previewDoc?.original_name}
+                            {previewDoc?.uploaded_at
+                                ? ` · Uploaded ${previewDoc.uploaded_at}`
+                                : ''}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {previewDoc && (
+                        <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                            {['jpg', 'jpeg', 'png', 'webp'].includes(
+                                previewDoc.file_ext,
+                            ) ? (
+                                <img
+                                    src={previewDoc.view_url}
+                                    alt={previewDoc.original_name}
+                                    className="mx-auto max-h-[70vh] w-auto object-contain"
+                                />
+                            ) : previewDoc.file_ext === 'pdf' ? (
+                                <iframe
+                                    src={previewDoc.view_url}
+                                    title={previewDoc.original_name}
+                                    className="h-[70vh] w-full"
+                                />
+                            ) : (
+                                <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+                                    <FileText className="h-10 w-10 text-slate-400" />
+                                    <p className="text-xs font-semibold text-slate-700">
+                                        Inline preview is not supported for .
+                                        {previewDoc.file_ext || 'file'} files in
+                                        the browser.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+}

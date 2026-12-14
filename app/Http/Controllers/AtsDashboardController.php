@@ -1725,7 +1725,7 @@ class AtsDashboardController extends Controller
             'subtitle' => $n->message,
             'type' => $n->type,
             'stage' => ucfirst($n->type),
-            'source' => 'LIVE',
+            'source' => ucfirst(str_replace('_', ' ', (string) $n->type)),
             'unread' => $n->read_at === null,
             'time' => $n->created_at?->diffForHumans() ?? 'Just now',
             'href' => $n->action_url ?? '/dashboard',

@@ -16,10 +16,17 @@ import {
 } from '@/components/liquid-glass/glass-dialog';
 import PasswordInput from '@/components/password-input';
 import { Label } from '@/components/ui/label';
+import { useAtsTheme } from '@/hooks/use-ats-theme';
 import { GLASS_BTN_DANGER } from '@/lib/liquid-glass-theme';
+import RegularDeleteUser from '@/regular/components/delete-user';
 
 export default function DeleteUser() {
+    const { glassMode } = useAtsTheme();
     const passwordInput = useRef<HTMLInputElement>(null);
+
+    if (!glassMode) {
+        return <RegularDeleteUser />;
+    }
 
     return (
         <div className="space-y-6">

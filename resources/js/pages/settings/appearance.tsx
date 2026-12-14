@@ -15,26 +15,13 @@ import {
 export default function Appearance() {
     const { accent, setAccent, glassMode, setGlassMode } = useAtsTheme();
 
-    const handleGlassToggle = (
-        next: boolean,
-        control?: Element | null,
-    ) => {
+    const handleGlassToggle = (next: boolean) => {
         if (next === glassMode) {
             return;
         }
-        sweepThemeChange(
-            () => {
-                setGlassMode(next);
-                toast.success(
-                    next
-                        ? 'Liquid Glass UI enabled.'
-                        : 'Switched to Regular UI mode.',
-                );
-            },
-            {
-                control,
-                forceSweep: next,
-            },
+        setGlassMode(next);
+        toast.success(
+            next ? 'Liquid Glass UI enabled.' : 'Switched to Regular UI mode.',
         );
     };
 
@@ -71,9 +58,7 @@ export default function Appearance() {
                                     <Sparkles className="size-3.5" />
                                 )
                             }
-                            onClick={(e) =>
-                                handleGlassToggle(!glassMode, e.currentTarget)
-                            }
+                            onClick={() => handleGlassToggle(!glassMode)}
                             className={
                                 glassMode ? GLASS_BTN_SUBTLE : GLASS_BTN_PRIMARY
                             }
@@ -87,9 +72,7 @@ export default function Appearance() {
                     <div className="grid gap-3.5 sm:grid-cols-2">
                         <button
                             type="button"
-                            onClick={(e) =>
-                                handleGlassToggle(true, e.currentTarget)
-                            }
+                            onClick={() => handleGlassToggle(true)}
                             className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition-all duration-150 ${
                                 glassMode
                                     ? 'border-[var(--ats-accent,#2563EB)] bg-[var(--ats-accent,#2563EB)]/[0.05] ring-1 ring-[var(--ats-accent,#2563EB)]/40 dark:bg-white/[0.06]'
@@ -125,9 +108,7 @@ export default function Appearance() {
 
                         <button
                             type="button"
-                            onClick={(e) =>
-                                handleGlassToggle(false, e.currentTarget)
-                            }
+                            onClick={() => handleGlassToggle(false)}
                             className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition-all duration-150 ${
                                 !glassMode
                                     ? 'border-[var(--ats-accent,#2563EB)] bg-[var(--ats-accent,#2563EB)]/[0.05] ring-1 ring-[var(--ats-accent,#2563EB)]/40 dark:bg-white/[0.06]'

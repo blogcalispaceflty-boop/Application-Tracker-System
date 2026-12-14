@@ -24,6 +24,7 @@ import {
     sweepThemeChange,
     sweepVisit,
 } from '@/lib/liquid-glass-theme';
+import RegularAuthSimpleLayout from '@/regular/layouts/auth/auth-simple-layout';
 import type { AuthLayoutProps } from '@/types';
 
 const SHOWCASE_PILLARS = [
@@ -50,6 +51,14 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     const { mode, cycleMode, glassMode, setGlassMode } = useAtsTheme();
+
+    if (!glassMode) {
+        return (
+            <RegularAuthSimpleLayout title={title} description={description}>
+                {children}
+            </RegularAuthSimpleLayout>
+        );
+    }
 
     return (
         <div className="ats-auth-backdrop relative flex min-h-svh flex-col justify-between overflow-hidden bg-gradient-to-br from-[#F4F7FC] via-[#EAF1FB] to-[#E0EAF8] px-4 py-5 sm:px-6 sm:py-7 dark:from-[#060912] dark:via-[#0A1122] dark:to-[#060913]">
@@ -99,61 +108,59 @@ export default function AuthSimpleLayout({
                     size="sm"
                     aria-label="Display preferences"
                 >
-                    <GlassButtonGroupItem
-                        onClick={(e) =>
-                            sweepThemeChange(
-                                () => {
-                                    cycleMode();
-                                },
-                                { control: e.currentTarget },
-                            )
-                        }
-                        aria-label={`Switch theme mode (currently ${mode})`}
-                        className="gap-1.5"
-                    >
-                        {mode === 'light' ? (
-                            <Sun className="size-3.5 text-amber-500" />
-                        ) : mode === 'amoled' ? (
-                            <Contrast className="size-3.5 text-sky-400" />
-                        ) : (
-                            <Moon className="size-3.5 text-indigo-400" />
-                        )}
-                        <span className="capitalize">{mode}</span>
+                    <GlassButtonGroupItem asChild>
+                        <button
+                            type="button"
+                            onClick={(e) =>
+                                sweepThemeChange(
+                                    () => {
+                                        cycleMode();
+                                    },
+                                    { control: e.currentTarget },
+                                )
+                            }
+                            aria-label={`Switch theme mode (currently ${mode})`}
+                            className="gap-1.5"
+                        >
+                            {mode === 'light' ? (
+                                <Sun className="size-3.5 text-amber-500" />
+                            ) : mode === 'amoled' ? (
+                                <Contrast className="size-3.5 text-sky-400" />
+                            ) : (
+                                <Moon className="size-3.5 text-indigo-400" />
+                            )}
+                            <span className="capitalize">{mode}</span>
+                        </button>
                     </GlassButtonGroupItem>
 
-                    <GlassButtonGroupItem
-                        onClick={(e) => {
-                            const next = !glassMode;
-                            sweepThemeChange(
-                                () => {
-                                    setGlassMode(next);
-                                    toast.success(
-                                        next
-                                            ? 'Liquid Glass UI enabled.'
-                                            : 'Switched to Regular UI mode.',
-                                    );
-                                },
-                                {
-                                    control: e.currentTarget,
-                                    forceSweep: next,
-                                },
-                            );
-                        }}
-                        aria-label={
-                            glassMode
-                                ? 'Switch to Regular UI'
-                                : 'Enable Liquid Glass UI'
-                        }
-                        className="gap-1.5"
-                    >
-                        {glassMode ? (
-                            <Sparkles className="size-3.5 text-[var(--ats-accent,#2563EB)]" />
-                        ) : (
-                            <Layers className="size-3.5 text-slate-500 dark:text-slate-300" />
-                        )}
-                        <span className="hidden sm:inline">
-                            {glassMode ? 'Glass' : 'Regular'}
-                        </span>
+                    <GlassButtonGroupItem asChild>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const next = !glassMode;
+                                setGlassMode(next);
+                                toast.success(
+                                    next
+                                        ? 'Liquid Glass UI enabled.'
+                                        : 'Switched to Regular UI mode.',
+                                );
+                            }}
+                            aria-label={
+                                glassMode
+                                    ? 'Switch to Regular UI'
+                                    : 'Enable Liquid Glass UI'
+                            }
+                            className="gap-1.5"
+                        >
+                            {glassMode ? (
+                                <Sparkles className="size-3.5 text-[var(--ats-accent,#2563EB)]" />
+                            ) : (
+                                <Layers className="size-3.5 text-slate-500 dark:text-slate-300" />
+                            )}
+                            <span className="hidden sm:inline">
+                                {glassMode ? 'Glass' : 'Regular'}
+                            </span>
+                        </button>
                     </GlassButtonGroupItem>
                 </GlassButtonGroup>
             </header>

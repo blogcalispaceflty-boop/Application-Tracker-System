@@ -1,5 +1,4 @@
 import { router } from '@inertiajs/react';
-import { flushSync } from 'react-dom';
 import { setGlassTempo, type GlassOptics } from '@/components/liquid-glass';
 import {
     sweepFrom,
@@ -20,7 +19,7 @@ export const GLASS_BTN_DARK =
     'bg-neutral-900 text-white shadow-[0_6px_18px_-6px_rgba(15,23,42,0.35)] dark:bg-white dark:text-neutral-950';
 
 export const GLASS_BTN_SUBTLE =
-    'border border-black/[0.08] bg-white/85 text-neutral-900 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_12px_-4px_rgba(15,23,42,0.08)] dark:border-white/[0.12] dark:bg-white/[0.10] dark:text-white dark:shadow-[0_1px_0_rgba(255,255,255,0.06)]';
+    'border border-black/[0.08] bg-white/90 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_12px_-4px_rgba(15,23,42,0.08)] dark:border-white/[0.14] dark:bg-slate-800/95 dark:text-white dark:shadow-[0_1px_0_rgba(255,255,255,0.08)]';
 
 export const GLASS_BTN_DANGER =
     'bg-rose-600 text-white shadow-[0_6px_18px_-6px_rgba(225,29,72,0.45)]';
@@ -28,16 +27,11 @@ export const GLASS_BTN_DANGER =
 export const GLASS_BTN_SUCCESS =
     'bg-emerald-600 text-white shadow-[0_6px_18px_-6px_rgba(5,150,105,0.45)]';
 
-/** Subtle shadow + crisp light/dark tint optics for GlassInput & GlassSearch so inputs never look dark in light mode */
+/** Subtle shadow optics for GlassInput & GlassSearch; lets --glass-tint automatically adapt to Light / Dark / AMOLED */
 export const GLASS_INPUT_OPTICS: GlassOptics = {
-    tintColor: '#ffffff',
     shadow: 0.35,
     shadowSoftness: 2.2,
     shadowOffset: 1,
-    dark: {
-        tintColor: '#1e293b',
-        tint: 0.68,
-    },
 };
 
 export const GLASS_PANEL =
@@ -75,9 +69,9 @@ export function getActiveSweepColors(): readonly [
 
 export function isGlassModeEnabled(): boolean {
     if (typeof document === 'undefined') {
-        return true;
+        return false;
     }
-    return document.documentElement.dataset.glassMode !== 'off';
+    return document.documentElement.dataset.glassMode === 'on';
 }
 
 export function initializeLiquidGlass(): void {
@@ -146,9 +140,7 @@ export function sweepThemeChange(
     }
 
     const change = () => {
-        flushSync(() => {
-            applyChange();
-        });
+        applyChange();
     };
 
     const origin = options?.control ? sweepFrom(options.control) : undefined;
