@@ -1,0 +1,1 @@
+function e(){if(typeof document>`u`)return{};let e=document.querySelector(`meta[name="csrf-token"]`);if(e?.content)return{"X-CSRF-TOKEN":e.content};let t=document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);return t?{"X-XSRF-TOKEN":decodeURIComponent(t[1])}:{}}export{e as t};

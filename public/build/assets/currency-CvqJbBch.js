@@ -1,0 +1,1 @@
+function e(e){let t=(e??``).trim();return t===``||t.includes(`$`)||!/\d/.test(t)||/\b(usd|eur|gbp|inr|cad|aud)\b|[€£₹¥]/i.test(t)?t:t.replace(/(?<![\d.,\w])(\d[\d,]*(?:\.\d+)?k?)(?![\d.,]|\s*(?:%|percent\b))/gi,e=>`$${e}`)}export{e as t};
