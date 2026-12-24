@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\Formatting\CurrencyFormatter;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -34,6 +36,7 @@ use Illuminate\Support\Str;
     'letter_body',
     'hr_signer_name',
     'hr_signer_title',
+    'hr_signature_data',
     'attachment_disk',
     'attachment_path',
     'attachment_original_name',
@@ -68,6 +71,19 @@ class OfferLetter extends Model
             'sent_at' => 'datetime',
             'signed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Always present the pay value with a dollar sign.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function compensation(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): ?string => CurrencyFormatter::withDollarSign($value),
+            set: fn (?string $value): ?string => CurrencyFormatter::withDollarSign($value),
+        );
     }
 
     /**

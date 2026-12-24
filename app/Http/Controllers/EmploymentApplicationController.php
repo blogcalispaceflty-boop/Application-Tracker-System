@@ -108,6 +108,7 @@ class EmploymentApplicationController extends Controller
                 'california_waive_public_records' => (bool) ($validated['california_waive_public_records'] ?? false),
                 'acknowledgment_accepted' => true,
                 'applicant_signature' => (string) $validated['applicant_signature'],
+                'applicant_signature_data' => (string) $validated['applicant_signature_data'],
             ],
             educations: (array) ($validated['educations'] ?? []),
             employments: (array) ($validated['employments'] ?? []),

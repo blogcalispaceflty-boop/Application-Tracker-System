@@ -55,8 +55,8 @@ return new class extends Migration
             $table->unsignedSmallInteger('scored_marks')->default(0);
             $table->unsignedTinyInteger('percentage')->default(0);
             $table->boolean('passed')->default(false);
-            $table->timestamp('started_at');
-            $table->timestamp('expires_at');
+            $table->dateTime('started_at');
+            $table->dateTime('expires_at');
             $table->timestamp('submitted_at')->nullable();
             $table->timestamps();
         });

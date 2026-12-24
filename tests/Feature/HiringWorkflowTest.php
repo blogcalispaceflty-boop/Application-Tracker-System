@@ -5,6 +5,7 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\JobRequisition;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -74,15 +75,18 @@ test('the offer handoff requires a current official letter and preserves signed 
     ];
 
     $this->actingAs($candidate)
-        ->post(route('portal.offer.approve'), ['offer_signature' => 'Candidate Name'])
+        ->post(route('portal.offer.approve'), ['offer_signature' => 'Candidate Name', 'signature_data' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='])
         ->assertSessionHasErrors('offer');
 
     $this->actingAs($recruiter)
-        ->post(route('ats.offer-letter.store', $application->ulid), $letter + ['expiration_date' => today()->subDay()->toDateString()])
+        ->post(route('ats.offer-letter.store', $application->ulid), $letter + [
+            'expiration_date' => today()->subDay()->toDateString(),
+            'company_logo' => UploadedFile::fake()->image('logo.png', 200, 80),
+        ])
         ->assertSessionHasNoErrors();
 
     $this->actingAs($candidate)
-        ->post(route('portal.offer.approve'), ['offer_signature' => 'Candidate Name'])
+        ->post(route('portal.offer.approve'), ['offer_signature' => 'Candidate Name', 'signature_data' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='])
         ->assertSessionHasErrors(['offer' => 'This offer has expired. Contact your recruiter for an updated offer.']);
 
     expect($application->refresh()->stage)->toBe(ApplicationStage::Offer);
@@ -93,7 +97,7 @@ test('the offer handoff requires a current official letter and preserves signed 
         ->assertSessionHasNoErrors();
 
     $this->actingAs($candidate)
-        ->post(route('portal.offer.approve'), ['offer_signature' => 'Candidate Name'])
+        ->post(route('portal.offer.approve'), ['offer_signature' => 'Candidate Name', 'signature_data' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='])
         ->assertRedirect(route('portal.dashboard'));
 
     $offer = $application->refresh()->offerLetter;
@@ -190,6 +194,7 @@ test('a first offer gives an applicant without a portal account an invitation an
         'compensation' => '$25/hour',
         'pay_frequency' => 'Hourly',
         'letter_body' => 'We are pleased to offer you this position.',
+        'company_logo' => UploadedFile::fake()->image('logo.png', 200, 80),
     ])->assertSessionHasNoErrors();
 
     $this->get(route('ats.offers'))

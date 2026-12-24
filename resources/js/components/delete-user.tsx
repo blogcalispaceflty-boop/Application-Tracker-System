@@ -1,23 +1,32 @@
 import { Form } from '@inertiajs/react';
+import { AlertTriangle } from 'lucide-react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+    GlassDialog,
+    GlassDialogClose,
+    GlassDialogContent,
+    GlassDialogDescription,
+    GlassDialogFooter,
+    GlassDialogIcon,
+    GlassDialogTitle,
+    GlassDialogTrigger,
+} from '@/components/liquid-glass/glass-dialog';
+import PasswordInput from '@/components/password-input';
 import { Label } from '@/components/ui/label';
+import { useAtsTheme } from '@/hooks/use-ats-theme';
+import { GLASS_BTN_DANGER } from '@/lib/liquid-glass-theme';
+import RegularDeleteUser from '@/regular/components/delete-user';
 
 export default function DeleteUser() {
+    const { glassMode } = useAtsTheme();
     const passwordInput = useRef<HTMLInputElement>(null);
+
+    if (!glassMode) {
+        return <RegularDeleteUser />;
+    }
 
     return (
         <div className="space-y-6">
@@ -26,33 +35,33 @@ export default function DeleteUser() {
                 title="Delete account"
                 description="Delete your account and all of its resources"
             />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">
+            <div className="space-y-4 rounded-2xl border border-rose-200/80 bg-rose-50/80 p-5 dark:border-rose-500/20 dark:bg-rose-950/20">
+                <div className="relative space-y-0.5 text-rose-700 dark:text-rose-200">
+                    <p className="font-semibold">Warning</p>
+                    <p className="text-sm opacity-90">
                         Please proceed with caution, this cannot be undone.
                     </p>
                 </div>
 
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
-                            data-test="delete-user-button"
-                        >
-                            Delete account
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>
-                            Are you sure you want to delete your account?
-                        </DialogTitle>
-                        <DialogDescription>
-                            Once your account is deleted, all of its resources
-                            and data will also be permanently deleted. Please
-                            enter your password to confirm you would like to
-                            permanently delete your account.
-                        </DialogDescription>
+                <GlassDialog alert>
+                    <GlassDialogTrigger
+                        material="tinted"
+                        className={GLASS_BTN_DANGER}
+                        data-test="delete-user-button"
+                    >
+                        Delete Account
+                    </GlassDialogTrigger>
+                    <GlassDialogContent>
+                        <GlassDialogIcon>
+                            <AlertTriangle className="size-6 text-rose-500" />
+                        </GlassDialogIcon>
+                        <GlassDialogTitle>
+                            Delete your account permanently?
+                        </GlassDialogTitle>
+                        <GlassDialogDescription>
+                            All of your resources and data will be permanently
+                            removed. Enter your password to confirm.
+                        </GlassDialogDescription>
 
                         <Form
                             {...ProfileController.destroy.form()}
@@ -61,7 +70,7 @@ export default function DeleteUser() {
                             }}
                             onError={() => passwordInput.current?.focus()}
                             resetOnSuccess
-                            className="space-y-6"
+                            className="mt-4 space-y-4"
                         >
                             {({ resetAndClearErrors, processing, errors }) => (
                                 <>
@@ -84,36 +93,28 @@ export default function DeleteUser() {
                                         <InputError message={errors.password} />
                                     </div>
 
-                                    <DialogFooter className="gap-2">
-                                        <DialogClose asChild>
-                                            <Button
-                                                variant="secondary"
-                                                onClick={() =>
-                                                    resetAndClearErrors()
-                                                }
-                                            >
-                                                Cancel
-                                            </Button>
-                                        </DialogClose>
-
-                                        <Button
-                                            variant="destructive"
-                                            disabled={processing}
-                                            asChild
+                                    <GlassDialogFooter>
+                                        <GlassDialogClose
+                                            onClick={() =>
+                                                resetAndClearErrors()
+                                            }
                                         >
-                                            <button
-                                                type="submit"
-                                                data-test="confirm-delete-user-button"
-                                            >
-                                                Delete account
-                                            </button>
-                                        </Button>
-                                    </DialogFooter>
+                                            Cancel
+                                        </GlassDialogClose>
+                                        <GlassDialogClose
+                                            type="submit"
+                                            variant="solid"
+                                            disabled={processing}
+                                            data-test="confirm-delete-user-button"
+                                        >
+                                            Delete Account
+                                        </GlassDialogClose>
+                                    </GlassDialogFooter>
                                 </>
                             )}
                         </Form>
-                    </DialogContent>
-                </Dialog>
+                    </GlassDialogContent>
+                </GlassDialog>
             </div>
         </div>
     );

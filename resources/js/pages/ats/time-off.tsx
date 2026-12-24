@@ -1,16 +1,20 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { getLocalDateInputValue } from '@/lib/date';
 import { Calendar, CheckCircle2, Clock, Plus, XCircle } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { GlassButton } from '@/components/liquid-glass';
+import { GlassDateReel } from '@/components/liquid-glass/glass-date-reel';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+    GlassDialog,
+    GlassDialogClose,
+    GlassDialogContent,
+    GlassDialogDescription,
+    GlassDialogFooter,
+    GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { toast } from '@/components/liquid-glass/glass-toast';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
 
@@ -52,8 +56,8 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
     const [form, setForm] = useState({
         application_ulid: employees[0]?.ulid ?? '',
         leave_type: 'pto',
-        start_date: new Date().toISOString().slice(0, 10),
-        end_date: new Date().toISOString().slice(0, 10),
+        start_date: getLocalDateInputValue(),
+        end_date: getLocalDateInputValue(),
         hours: '8',
         reason: '',
     });
@@ -83,7 +87,8 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
             {
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: () => toast.success(`Request ${status} and employee notified.`),
+                onSuccess: () =>
+                    toast.success(`Request ${status} and employee notified.`),
             },
         );
     };
@@ -96,27 +101,44 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                 title="Time Off Requests"
                 subtitle="Review PTO, sick leave, and holiday requests with instant portal notifications and real-time balance tracking."
                 actions={
-                    <Button
+                    <GlassButton
                         type="button"
                         size="sm"
+                        tint={0.3}
+                        icon={<Plus />}
+                        iconPosition="start"
                         onClick={() => setOpen(true)}
                         disabled={employees.length === 0}
-                        style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
-                        className="h-9 rounded-xl text-xs font-bold text-white"
+                        className="text-white"
                     >
-                        <Plus className="mr-1.5 h-3.5 w-3.5" />
                         New Request
-                    </Button>
+                    </GlassButton>
                 }
             />
 
             <div className="ats-enter mx-auto w-full max-w-[1560px] space-y-5 px-5 py-5 sm:px-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                        { label: 'Pending Approval', value: stats.pending, icon: Clock },
-                        { label: 'Approved Requests', value: stats.approved, icon: CheckCircle2 },
-                        { label: 'Denied Requests', value: stats.denied, icon: XCircle },
-                        { label: 'Approved Hours (YTD)', value: `${stats.approved_hours}h`, icon: Calendar },
+                        {
+                            label: 'Pending Approval',
+                            value: stats.pending,
+                            icon: Clock,
+                        },
+                        {
+                            label: 'Approved Requests',
+                            value: stats.approved,
+                            icon: CheckCircle2,
+                        },
+                        {
+                            label: 'Denied Requests',
+                            value: stats.denied,
+                            icon: XCircle,
+                        },
+                        {
+                            label: 'Approved Hours (YTD)',
+                            value: `${stats.approved_hours}h`,
+                            icon: Calendar,
+                        },
                     ].map((kpi) => {
                         const Icon = kpi.icon;
                         return (
@@ -162,12 +184,15 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                                         >
                                             {req.employee_name}
                                         </Link>{' '}
-                                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 uppercase">
                                             {req.leave_type} · {req.hours} hrs
                                         </span>
                                         <p className="mt-0.5 text-[11px] text-slate-500">
-                                            {req.start_date} – {req.end_date} · {req.property_name}
-                                            {req.reason ? ` · "${req.reason}"` : ''}
+                                            {req.start_date} – {req.end_date} ·{' '}
+                                            {req.property_name}
+                                            {req.reason
+                                                ? ` · "${req.reason}"`
+                                                : ''}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -176,7 +201,12 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                                                 <Button
                                                     type="button"
                                                     size="sm"
-                                                    onClick={() => review(req.ulid, 'approved')}
+                                                    onClick={() =>
+                                                        review(
+                                                            req.ulid,
+                                                            'approved',
+                                                        )
+                                                    }
                                                     className="h-8 rounded-lg bg-emerald-600 text-xs text-white hover:bg-emerald-700"
                                                 >
                                                     Approve
@@ -185,7 +215,12 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                                                     type="button"
                                                     size="sm"
                                                     variant="outline"
-                                                    onClick={() => review(req.ulid, 'denied')}
+                                                    onClick={() =>
+                                                        review(
+                                                            req.ulid,
+                                                            'denied',
+                                                        )
+                                                    }
                                                     className="h-8 rounded-lg text-xs text-rose-700"
                                                 >
                                                     Deny
@@ -200,7 +235,9 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                                                 }`}
                                             >
                                                 {req.status}
-                                                {req.reviewer ? ` · ${req.reviewer}` : ''}
+                                                {req.reviewer
+                                                    ? ` · ${req.reviewer}`
+                                                    : ''}
                                             </span>
                                         )}
                                     </div>
@@ -211,24 +248,28 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                 </section>
             </div>
 
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-md rounded-2xl">
-                    <DialogHeader>
-                        <DialogTitle>New Time Off Request</DialogTitle>
-                        <DialogDescription className="text-xs">
-                            Log a PTO, Sick, or Holiday request for an employee.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+            <GlassDialog open={open} onOpenChange={setOpen}>
+                <GlassDialogContent className="w-[min(32rem,calc(100vw-2rem))]">
+                    <GlassDialogTitle>New Time Off Request</GlassDialogTitle>
+                    <GlassDialogDescription>
+                        Log a PTO, Sick, or Holiday request for an employee.
+                    </GlassDialogDescription>
+                    <form
+                        onSubmit={handleSubmit}
+                        className="mt-4 min-h-0 space-y-3.5 overflow-y-auto text-xs"
+                    >
                         <div className="space-y-1">
                             <Label>Employee</Label>
                             <select
                                 value={form.application_ulid}
                                 onChange={(e) =>
-                                    setForm({ ...form, application_ulid: e.target.value })
+                                    setForm({
+                                        ...form,
+                                        application_ulid: e.target.value,
+                                    })
                                 }
                                 required
-                                className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs"
+                                className="flex h-10 w-full rounded-xl border border-black/10 bg-white/80 px-3 text-xs dark:border-white/15 dark:bg-white/10"
                             >
                                 {employees.map((e) => (
                                     <option key={e.ulid} value={e.ulid}>
@@ -243,9 +284,12 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                                 <select
                                     value={form.leave_type}
                                     onChange={(e) =>
-                                        setForm({ ...form, leave_type: e.target.value })
+                                        setForm({
+                                            ...form,
+                                            leave_type: e.target.value,
+                                        })
                                     }
-                                    className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs"
+                                    className="flex h-10 w-full rounded-xl border border-black/10 bg-white/80 px-3 text-xs dark:border-white/15 dark:bg-white/10"
                                 >
                                     <option value="pto">PTO</option>
                                     <option value="sick">Sick</option>
@@ -255,55 +299,73 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                             </div>
                             <div className="space-y-1">
                                 <Label>Hours</Label>
-                                <Input
+                                <GlassInput
                                     type="number"
+                                    size="sm"
                                     min="1"
                                     max="240"
                                     value={form.hours}
-                                    onChange={(e) => setForm({ ...form, hours: e.target.value })}
+                                    onValueChange={(v) =>
+                                        setForm({ ...form, hours: v })
+                                    }
+                                    className="w-full"
                                     required
                                 />
                             </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1">
                                 <Label>Start Date</Label>
-                                <Input
-                                    type="date"
+                                <GlassDateReel
+                                    mode="date"
+                                    aria-label="Start Date"
                                     value={form.start_date}
-                                    onChange={(e) =>
-                                        setForm({ ...form, start_date: e.target.value })
-                                    }
-                                    required
+                                    onValueChange={(v) => {
+                                        if (v) {
+                                            setForm({ ...form, start_date: v });
+                                        }
+                                    }}
                                 />
                             </div>
                             <div className="space-y-1">
                                 <Label>End Date</Label>
-                                <Input
-                                    type="date"
+                                <GlassDateReel
+                                    mode="date"
+                                    aria-label="End Date"
                                     value={form.end_date}
-                                    onChange={(e) => setForm({ ...form, end_date: e.target.value })}
-                                    required
+                                    onValueChange={(v) => {
+                                        if (v) {
+                                            setForm({ ...form, end_date: v });
+                                        }
+                                    }}
                                 />
                             </div>
                         </div>
                         <div className="space-y-1">
                             <Label>Reason</Label>
-                            <Input
+                            <GlassInput
+                                size="sm"
                                 value={form.reason}
-                                onChange={(e) => setForm({ ...form, reason: e.target.value })}
+                                onValueChange={(v) =>
+                                    setForm({ ...form, reason: v })
+                                }
+                                placeholder="Optional reason..."
+                                className="w-full"
                             />
                         </div>
-                        <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" disabled={submitting}>
+                        <GlassDialogFooter>
+                            <GlassDialogClose>Cancel</GlassDialogClose>
+                            <GlassDialogClose
+                                type="submit"
+                                variant="solid"
+                                disabled={submitting}
+                            >
                                 Submit Request
-                            </Button>
-                        </div>
+                            </GlassDialogClose>
+                        </GlassDialogFooter>
                     </form>
-                </DialogContent>
-            </Dialog>
+                </GlassDialogContent>
+            </GlassDialog>
         </div>
     );
 }
-

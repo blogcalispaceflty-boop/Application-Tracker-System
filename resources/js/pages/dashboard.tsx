@@ -7,15 +7,12 @@ import {
     Calendar,
     CheckCircle2,
     Clock,
-    Columns3,
     FileText,
     Globe,
     Layers,
-    LayoutList,
     Mail,
     MapPin,
     MoreHorizontal,
-    Plus,
     Search,
     TrendingUp,
     UserCheck,
@@ -23,18 +20,23 @@ import {
     Users,
     X,
 } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { useEffect, useState } from 'react';
+import { GlassFilterDropdown } from '@/components/glass-filter-dropdown';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+    GlassDropdownMenu,
+    GlassDropdownMenuContent,
+    GlassDropdownMenuItem,
+    GlassDropdownMenuSeparator,
+    GlassDropdownMenuTrigger,
+} from '@/components/liquid-glass/glass-dropdown-menu';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
+import {
+    GLASS_BTN_SUBTLE,
+    GLASS_INPUT_OPTICS,
+} from '@/lib/liquid-glass-theme';
 import { dashboard } from '@/routes';
 import { stage as updateApplicationStage } from '@/routes/ats/applications';
 import { checklist } from '@/routes/ats/onboarding';
@@ -188,6 +190,11 @@ export default function Dashboard({
     filters,
 }: Props) {
     const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
+    const [pipelineSearch, setPipelineSearch] = useState(filters.search ?? '');
+
+    useEffect(() => {
+        setPipelineSearch(filters.search ?? '');
+    }, [filters.search]);
 
     const totalCandidates = lifecycle.total_candidates;
     const pctOf = (value: number) =>
@@ -316,48 +323,56 @@ export default function Dashboard({
 
             {/* Full-Width Cinematic Hero */}
             <AtsHeroBanner
-                badge="Live Redis & Multi-Portal Command Center"
+                badge="Live"
                 title="Recruitment & HR Workflow"
                 subtitle="Real-time talent acquisition, portal ingestion, onboarding readiness, and workforce operations."
                 actions={
-                    <Button
-                        asChild
-                        size="sm"
-                        variant="outline"
-                        className="rounded-xl border-white/25 bg-white/10 text-white backdrop-blur-xs hover:bg-white/20 hover:text-white"
-                    >
-                        <Link href="/job-openings">
-                            <Briefcase
-                                className="mr-1.5 h-4 w-4"
-                                aria-hidden="true"
-                            />
-                            Job Openings
-                        </Link>
-                    </Button>
+                    <>
+                        <GlassButton
+                            asChild
+                            size="md"
+                            tint={0.28}
+                            icon={<Briefcase />}
+                            iconPosition="start"
+                            className="!text-white"
+                        >
+                            <Link href="/job-openings">Job Openings</Link>
+                        </GlassButton>
+                        <GlassButton
+                            asChild
+                            size="md"
+                            tint={0.28}
+                            icon={<UserPlus />}
+                            iconPosition="start"
+                            className="!text-white"
+                        >
+                            <Link href="/onboarding">Onboarding</Link>
+                        </GlassButton>
+                    </>
                 }
             />
 
-            {/* Balanced Executive Container (max-w-[1360px]) */}
+            {/* Balanced Executive Container (max-w-[1560px]) */}
             <div className="ats-enter mx-auto w-full max-w-[1560px] space-y-5 px-5 py-5 sm:px-6">
-                {/* ROW 1: 4 Crisp Executive Bento KPI Cards */}
+                {/* ROW 1: 4 Liquid Glass Executive Bento KPI Cards */}
                 <section
                     aria-label="Key recruitment metrics"
                     className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
                 >
                     <Link
                         href="/job-openings"
-                        className="ats-surface ats-surface-interactive group relative overflow-hidden p-4 text-left"
+                        className="ats-glass-card group relative block overflow-hidden p-4 text-left transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[var(--ats-accent)] focus-visible:outline-none"
                     >
                         <div className="flex items-start justify-between">
                             <div>
-                                <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                                <p className="text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-300">
                                     Open Requisitions
                                 </p>
-                                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#081726] tabular-nums">
+                                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-950 tabular-nums dark:text-white">
                                     {lifecycle.open_roles}
                                 </p>
                             </div>
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100 transition group-hover:bg-blue-100">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/12 text-blue-700 ring-1 ring-blue-500/20 transition group-hover:bg-blue-500/20 dark:text-sky-300">
                                 <Briefcase
                                     className="h-4.5 w-4.5"
                                     aria-hidden="true"
@@ -365,14 +380,14 @@ export default function Dashboard({
                             </div>
                         </div>
                         <div className="mt-3 flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-800 dark:text-emerald-300">
                                 <TrendingUp
                                     className="h-3 w-3"
                                     aria-hidden="true"
                                 />{' '}
                                 {properties.length} Locations
                             </span>
-                            <span className="text-[11px] font-semibold text-slate-400 group-hover:text-[#0369A1]">
+                            <span className="text-[11px] font-semibold text-slate-700 group-hover:text-[#0369A1] dark:text-slate-200">
                                 Manage →
                             </span>
                         </div>
@@ -381,18 +396,18 @@ export default function Dashboard({
                     <button
                         type="button"
                         onClick={() => applyFilter({ stage: '' })}
-                        className="ats-surface ats-surface-interactive group relative overflow-hidden p-4 text-left"
+                        className="ats-glass-card group relative block w-full overflow-hidden p-4 text-left transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[var(--ats-accent)] focus-visible:outline-none"
                     >
                         <div className="flex items-start justify-between">
                             <div>
-                                <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                                <p className="text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-300">
                                     Active Candidates
                                 </p>
-                                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#081726] tabular-nums">
+                                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-950 tabular-nums dark:text-white">
                                     {totalCandidates}
                                 </p>
                             </div>
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-100 transition group-hover:bg-sky-100">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/12 text-sky-700 ring-1 ring-sky-500/20 transition group-hover:bg-sky-500/20 dark:text-sky-300">
                                 <Users
                                     className="h-4.5 w-4.5"
                                     aria-hidden="true"
@@ -400,11 +415,14 @@ export default function Dashboard({
                             </div>
                         </div>
                         <div className="mt-3 flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-sky-700">
-                                <Globe className="h-3 w-3" aria-hidden="true" />{' '}
+                            <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-sky-800 dark:text-sky-300">
+                                <Globe
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                />{' '}
                                 {lifecycle.applications} New
                             </span>
-                            <span className="text-[11px] font-semibold text-slate-400 group-hover:text-[#0369A1]">
+                            <span className="text-[11px] font-semibold text-slate-700 group-hover:text-[#0369A1] dark:text-slate-200">
                                 Filter →
                             </span>
                         </div>
@@ -412,18 +430,18 @@ export default function Dashboard({
 
                     <Link
                         href="/interviews"
-                        className="ats-surface ats-surface-interactive group relative overflow-hidden p-4 text-left"
+                        className="ats-glass-card group relative block overflow-hidden p-4 text-left transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[var(--ats-accent)] focus-visible:outline-none"
                     >
                         <div className="flex items-start justify-between">
                             <div>
-                                <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                                <p className="text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-300">
                                     Interviews &amp; Offers
                                 </p>
-                                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#081726] tabular-nums">
+                                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-950 tabular-nums dark:text-white">
                                     {lifecycle.interview + lifecycle.offer}
                                 </p>
                             </div>
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-100 transition group-hover:bg-amber-100">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-700 ring-1 ring-amber-500/20 transition group-hover:bg-amber-500/20 dark:text-amber-300">
                                 <Award
                                     className="h-4.5 w-4.5"
                                     aria-hidden="true"
@@ -431,11 +449,11 @@ export default function Dashboard({
                             </div>
                         </div>
                         <div className="mt-3 flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-amber-800">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-amber-900 dark:text-amber-300">
                                 {lifecycle.interview} Interviews •{' '}
                                 {lifecycle.offer} Offers
                             </span>
-                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-400 group-hover:text-[#0369A1]">
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-700 group-hover:text-[#0369A1] dark:text-slate-200">
                                 Evaluate{' '}
                                 <ArrowUpRight
                                     className="h-3.5 w-3.5"
@@ -447,18 +465,18 @@ export default function Dashboard({
 
                     <Link
                         href="/employees"
-                        className="ats-surface ats-surface-interactive group relative overflow-hidden p-4 text-left"
+                        className="ats-glass-card group relative block overflow-hidden p-4 text-left transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[var(--ats-accent)] focus-visible:outline-none"
                     >
                         <div className="flex items-start justify-between">
                             <div>
-                                <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                                <p className="text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-300">
                                     Active Workforce
                                 </p>
-                                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#081726] tabular-nums">
+                                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-950 tabular-nums dark:text-white">
                                     {lifecycle.active_employees}
                                 </p>
                             </div>
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100 transition group-hover:bg-emerald-100">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-700 ring-1 ring-emerald-500/20 transition group-hover:bg-emerald-500/20 dark:text-emerald-300">
                                 <UserCheck
                                     className="h-4.5 w-4.5"
                                     aria-hidden="true"
@@ -466,14 +484,14 @@ export default function Dashboard({
                             </div>
                         </div>
                         <div className="mt-3 flex items-center justify-between text-xs">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-emerald-800 dark:text-emerald-300">
                                 <CheckCircle2
                                     className="h-3 w-3"
                                     aria-hidden="true"
                                 />{' '}
                                 {lifecycle.onboarding} Onboarding
                             </span>
-                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-400 group-hover:text-[#0369A1]">
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-700 group-hover:text-[#0369A1] dark:text-slate-200">
                                 Directory{' '}
                                 <ArrowUpRight
                                     className="h-3.5 w-3.5"
@@ -490,20 +508,22 @@ export default function Dashboard({
                     <div className="ats-surface flex flex-col justify-between p-5 xl:col-span-8">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h2 className="text-[15px] font-bold tracking-tight text-slate-900">
+                                <h2 className="text-[15px] font-bold tracking-tight text-slate-950 dark:text-white">
                                     Hiring &amp; Employee Conversion Funnel
                                 </h2>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-slate-600 dark:text-slate-300">
                                     Click any stage to filter the live Candidate
                                     Pipeline below.
                                 </p>
                             </div>
                             {hasActiveFilters && (
-                                <Button
+                                <GlassButton
                                     type="button"
                                     size="sm"
-                                    variant="outline"
-                                    className="h-8 rounded-lg text-xs"
+                                    material="tinted"
+                                    icon={<X />}
+                                    iconPosition="start"
+                                    className={GLASS_BTN_SUBTLE}
                                     onClick={() =>
                                         applyFilter({
                                             position: '',
@@ -515,12 +535,8 @@ export default function Dashboard({
                                         })
                                     }
                                 >
-                                    <X
-                                        className="mr-1 h-3.5 w-3.5"
-                                        aria-hidden="true"
-                                    />{' '}
                                     Reset Filters
-                                </Button>
+                                </GlassButton>
                             )}
                         </div>
 
@@ -538,16 +554,15 @@ export default function Dashboard({
                                             applyFilter({
                                                 stage:
                                                     stage.key === '' ||
-                                                    isSelected
+                                                        isSelected
                                                         ? ''
                                                         : stage.key,
                                             })
                                         }
-                                        className={`group flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${
-                                            isSelected
-                                                ? 'border-[#0369A1] bg-sky-50/70 ring-2 ring-[#0369A1]/20'
-                                                : 'border-slate-200/80 bg-slate-50/50 hover:border-slate-300 hover:bg-white'
-                                        }`}
+                                        className={`group flex flex-col justify-between rounded-2xl border p-3.5 text-left transition ${isSelected
+                                                ? 'border-[var(--ats-accent)] bg-sky-50/80 ring-2 ring-[var(--ats-accent)]/25 dark:bg-sky-500/15'
+                                                : 'border-white/70 bg-white/55 hover:border-[var(--ats-accent)]/40 hover:bg-white/85 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.09]'
+                                            }`}
                                     >
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-700 shadow-2xs ring-1 ring-slate-200/70">
@@ -584,20 +599,20 @@ export default function Dashboard({
                         </div>
                     </div>
 
-                    {/* Right 4 Cols: Multi-Portal Source Attribution + Property Card */}
+                    {/* Right 4 Cols: Liquid Glass Portal Source Attribution + Property Card */}
                     <div className="grid gap-4 sm:grid-cols-2 xl:col-span-4 xl:grid-cols-1">
-                        <div className="ats-surface p-5">
+                        <div className="ats-glass-card p-5">
                             <div className="mb-3.5 flex items-center justify-between">
                                 <div>
-                                    <h3 className="text-sm font-bold text-slate-900">
+                                    <h3 className="text-sm font-bold text-slate-950 dark:text-white">
                                         Portal Application Sources
                                     </h3>
-                                    <p className="text-[11px] text-slate-500">
+                                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
                                         Direct API v1 &amp; Career Site
                                         ingestion
                                     </p>
                                 </div>
-                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-emerald-700 ring-1 ring-emerald-200">
+                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold whitespace-nowrap text-emerald-800 ring-1 ring-emerald-200 dark:text-emerald-300">
                                     HMAC Verified
                                 </span>
                             </div>
@@ -606,17 +621,17 @@ export default function Dashboard({
                                 {portalSources.map((src) => (
                                     <div key={src.name} className="space-y-1">
                                         <div className="flex items-center justify-between text-xs">
-                                            <span className="font-semibold text-slate-700">
+                                            <span className="font-semibold text-slate-800 dark:text-slate-100">
                                                 {src.name}
                                             </span>
-                                            <span className="font-bold text-slate-900 tabular-nums">
+                                            <span className="font-bold text-slate-950 tabular-nums dark:text-white">
                                                 {src.pct}%{' '}
-                                                <span className="font-normal text-slate-400">
+                                                <span className="font-medium text-slate-600 dark:text-slate-300">
                                                     ({src.count})
                                                 </span>
                                             </span>
                                         </div>
-                                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
                                             <div
                                                 className={`h-full rounded-full ${src.color}`}
                                                 style={{ width: `${src.pct}%` }}
@@ -627,15 +642,15 @@ export default function Dashboard({
                             </div>
                         </div>
 
-                        <div className="group relative overflow-hidden rounded-2xl border border-slate-200 shadow-xs">
+                        <div className="group relative overflow-hidden rounded-[28px] border border-white/25 shadow-md">
                             <img
                                 src="/images/ats/property-palm-terrace.jpg"
                                 alt="ATS Communities"
                                 className="h-36 w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-[#081726]/90 via-[#081726]/40 to-transparent" />
-                            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-4 text-white">
-                                <div>
+                            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white">
+                                <div className="min-w-0">
                                     <p className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-amber-300 uppercase">
                                         <Building2
                                             className="h-3.5 w-3.5"
@@ -643,16 +658,20 @@ export default function Dashboard({
                                         />
                                         ATS Locations
                                     </p>
-                                    <p className="text-sm font-semibold">
+                                    <p className="truncate text-sm font-semibold text-white">
                                         Active Sites &amp; Portfolio Communities
                                     </p>
                                 </div>
-                                <Link
-                                    href="/onboarding"
-                                    className="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white backdrop-blur-xs transition hover:bg-white/25"
+                                <GlassButton
+                                    asChild
+                                    size="sm"
+                                    tint={0.28}
+                                    icon={<ArrowUpRight />}
+                                    iconPosition="end"
+                                    className="!text-white"
                                 >
-                                    Onboarding →
-                                </Link>
+                                    <Link href="/onboarding">Onboarding</Link>
+                                </GlassButton>
                             </div>
                         </div>
                     </div>
@@ -663,137 +682,159 @@ export default function Dashboard({
                     <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 lg:flex-row lg:items-center">
                         <div>
                             <div className="flex items-center gap-2.5">
-                                <h2 className="text-base font-bold tracking-tight text-slate-900">
+                                <h2 className="text-base font-bold tracking-tight text-slate-950 dark:text-white">
                                     Candidate Pipeline
                                 </h2>
-                                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-slate-700 tabular-nums">
+                                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-slate-800 tabular-nums dark:text-slate-200">
                                     {pagination.total} applications
                                 </span>
                             </div>
-                            <p className="mt-0.5 text-xs text-slate-500">
-                                {requisitionTitle
-                                    ? `Opening: ${requisitionTitle}`
-                                    : 'Applications from the careers form and connected job portals.'}
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                                <span>
+                                    {requisitionTitle
+                                        ? `Opening: ${requisitionTitle}`
+                                        : 'Applications from the careers form and connected job portals.'}
+                                </span>
                                 {filters.requisition_id && (
-                                    <button
+                                    <GlassButton
                                         type="button"
-                                        className="ml-2 underline"
+                                        size="sm"
+                                        material="tinted"
+                                        icon={<X />}
+                                        iconPosition="start"
+                                        className={GLASS_BTN_SUBTLE}
                                         onClick={() =>
                                             applyFilter({
                                                 requisition_id: null,
                                             })
                                         }
                                     >
-                                        Clear opening filter
-                                    </button>
+                                        Clear opening
+                                    </GlassButton>
                                 )}
-                            </p>
+                            </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            {/* Segmented View Toggle (Table vs Board) */}
-                            <div
-                                role="group"
-                                aria-label="Pipeline view mode"
-                                className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('table')}
-                                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                                        viewMode === 'table'
-                                            ? 'bg-white text-[#081726] shadow-2xs'
-                                            : 'text-slate-500 hover:text-slate-900'
-                                    }`}
-                                >
-                                    <LayoutList
-                                        className="h-3.5 w-3.5"
-                                        aria-hidden="true"
-                                    />
-                                    Table
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('board')}
-                                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                                        viewMode === 'board'
-                                            ? 'bg-white text-[#081726] shadow-2xs'
-                                            : 'text-slate-500 hover:text-slate-900'
-                                    }`}
-                                >
-                                    <Columns3
-                                        className="h-3.5 w-3.5"
-                                        aria-hidden="true"
-                                    />
-                                    Board
-                                </button>
-                            </div>
-
-                            <select
-                                aria-label="Filter by position"
-                                value={filters.position}
-                                onChange={(e) =>
-                                    applyFilter({ position: e.target.value })
-                                }
-                                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#0369A1] focus:outline-none"
-                            >
-                                <option value="">All Positions</option>
-                                {positions.map((pos) => (
-                                    <option key={pos} value={pos}>
-                                        {pos}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <select
-                                aria-label="Filter by application status"
-                                value={filters.status}
-                                onChange={(e) =>
-                                    applyFilter({ status: e.target.value })
-                                }
-                                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700"
-                            >
-                                <option value="">All Statuses</option>
-                                {statuses.map(({ value, label }) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <select
-                                aria-label="Filter by property"
-                                value={filters.property_id ?? ''}
-                                onChange={(e) =>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
                                     applyFilter({
-                                        property_id: e.target.value
-                                            ? Number(e.target.value)
-                                            : null,
-                                    })
-                                }
-                                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#0369A1] focus:outline-none"
+                                        search: pipelineSearch.trim(),
+                                    });
+                                }}
+                                className="w-full sm:w-56"
                             >
-                                <option value="">All Properties</option>
-                                {properties.map((prop) => (
-                                    <option key={prop.id} value={prop.id}>
-                                        {prop.name}
-                                    </option>
-                                ))}
-                            </select>
+                                <GlassInput
+                                    id="dashboard-pipeline-search"
+                                    type="search"
+                                    size="md"
+                                    clearable
+                                    clearLabel="Clear candidate search"
+                                    optics={GLASS_INPUT_OPTICS}
+                                    start={<Search className="size-4" />}
+                                    value={pipelineSearch}
+                                    onValueChange={(next) => {
+                                        setPipelineSearch(next);
+                                        if (next === '' && filters.search) {
+                                            applyFilter({ search: '' });
+                                        }
+                                    }}
+                                    placeholder="Filter candidates..."
+                                    className="w-full"
+                                />
+                            </form>
 
-                            <Button
-                                asChild
-                                size="sm"
-                                className="rounded-xl bg-[#081726] text-white hover:bg-[#133252]"
-                            >
-                                <Link href="/apply">
-                                    <Plus
-                                        className="mr-1 h-4 w-4"
-                                        aria-hidden="true"
-                                    />{' '}
-                                    Add Candidate
-                                </Link>
-                            </Button>
+                            {/* Liquid Glass Segmented View Toggle (Table vs Board) */}
+                            <GlassTabs
+                                aria-label="Pipeline view mode"
+                                size="md"
+                                value={viewMode}
+                                onValueChange={(v) =>
+                                    setViewMode(v as 'table' | 'board')
+                                }
+                                options={[
+                                    { value: 'table', label: 'Table' },
+                                    { value: 'board', label: 'Board' },
+                                ]}
+                            />
+
+                            <GlassFilterDropdown
+                                ariaLabel="Filter by position"
+                                placeholder="All Positions"
+                                value={filters.position || '__all__'}
+                                onValueChange={(v) => {
+                                    const next = v === '__all__' ? '' : v;
+                                    if (next !== filters.position) {
+                                        applyFilter({ position: next });
+                                    }
+                                }}
+                                className="w-44"
+                                options={[
+                                    {
+                                        value: '__all__',
+                                        label: 'All Positions',
+                                    },
+                                    ...Array.from(
+                                        new Set(
+                                            (positions ?? []).filter(Boolean),
+                                        ),
+                                    ).map((pos) => ({
+                                        value: pos,
+                                        label: pos,
+                                    })),
+                                ]}
+                            />
+
+                            <GlassFilterDropdown
+                                ariaLabel="Filter by status"
+                                placeholder="All Statuses"
+                                value={filters.status || '__all__'}
+                                onValueChange={(v) => {
+                                    const next = v === '__all__' ? '' : v;
+                                    if (next !== filters.status) {
+                                        applyFilter({ status: next });
+                                    }
+                                }}
+                                className="w-40"
+                                options={[
+                                    { value: '__all__', label: 'All Statuses' },
+                                    ...(statuses ?? [])
+                                        .filter((s) => Boolean(s.value))
+                                        .map(({ value, label }) => ({
+                                            value,
+                                            label,
+                                        })),
+                                ]}
+                            />
+
+                            <GlassFilterDropdown
+                                ariaLabel="Filter by property"
+                                placeholder="All Properties"
+                                value={
+                                    filters.property_id
+                                        ? String(filters.property_id)
+                                        : '__all__'
+                                }
+                                onValueChange={(v) => {
+                                    const next =
+                                        v === '__all__' ? null : Number(v);
+                                    if (next !== filters.property_id) {
+                                        applyFilter({ property_id: next });
+                                    }
+                                }}
+                                className="w-44"
+                                options={[
+                                    {
+                                        value: '__all__',
+                                        label: 'All Properties',
+                                    },
+                                    ...(properties ?? []).map((prop) => ({
+                                        value: String(prop.id),
+                                        label: prop.name,
+                                    })),
+                                ]}
+                            />
                         </div>
                     </div>
 
@@ -845,7 +886,7 @@ export default function Dashboard({
                                                     <td className="px-6 py-4">
                                                         <div className="flex items-center gap-3.5">
                                                             {row.candidate_email ===
-                                                            'jordan.martinez@email.com' ? (
+                                                                'jordan.martinez@email.com' ? (
                                                                 <img
                                                                     src="/images/ats/jordan-martinez.jpg"
                                                                     alt={
@@ -855,12 +896,11 @@ export default function Dashboard({
                                                                 />
                                                             ) : (
                                                                 <div
-                                                                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ${
-                                                                        AVATAR_TONES[
-                                                                            index %
-                                                                                AVATAR_TONES.length
+                                                                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold shadow-2xs ${AVATAR_TONES[
+                                                                        index %
+                                                                        AVATAR_TONES.length
                                                                         ]
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     {
                                                                         row.candidate_initials
@@ -886,13 +926,12 @@ export default function Dashboard({
                                                             {row.position}
                                                         </p>
                                                         <span
-                                                            className={`mt-1 inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap uppercase ${
-                                                                PORTAL_BADGE[
-                                                                    row
-                                                                        .source_portal
+                                                            className={`mt-1 inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap uppercase ${PORTAL_BADGE[
+                                                                row
+                                                                    .source_portal
                                                                 ] ??
                                                                 PORTAL_BADGE.career_site
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {row.source_portal.replace(
                                                                 '_',
@@ -954,85 +993,72 @@ export default function Dashboard({
                                                             )}
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
-                                                        <div className="inline-flex items-center gap-1.5">
-                                                            <Button
-                                                                asChild
-                                                                size="sm"
-                                                                variant="outline"
-                                                                className="h-8 rounded-lg px-3 text-xs font-semibold"
+                                                        <div className="inline-flex items-center gap-2">
+                                                            <Link
+                                                                href={`/interviews/${row.ulid}`}
+                                                                className="inline-flex h-8 items-center rounded-full border border-black/10 bg-white/90 px-3.5 text-xs font-semibold text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:border-[var(--ats-accent)] hover:text-[var(--ats-accent)] dark:border-white/15 dark:bg-slate-800/90 dark:text-white"
                                                             >
-                                                                <Link
-                                                                    href={`/interviews/${row.ulid}`}
+                                                                View
+                                                            </Link>
+                                                            <GlassDropdownMenu>
+                                                                <GlassDropdownMenuTrigger
+                                                                    aria-label={`More actions for ${row.candidate_name}`}
+                                                                    className={`h-8 w-8 !px-0 ${GLASS_BTN_SUBTLE}`}
                                                                 >
-                                                                    View
-                                                                </Link>
-                                                            </Button>
-                                                            <DropdownMenu>
-                                                                <DropdownMenuTrigger
-                                                                    asChild
-                                                                >
-                                                                    <button
-                                                                        type="button"
-                                                                        aria-label={`Actions for ${row.candidate_name}`}
-                                                                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-800"
+                                                                    <MoreHorizontal
+                                                                        className="h-4 w-4"
+                                                                        aria-hidden="true"
+                                                                    />
+                                                                </GlassDropdownMenuTrigger>
+                                                                <GlassDropdownMenuContent align="end">
+                                                                    <GlassDropdownMenuItem
+                                                                        onSelect={() =>
+                                                                            router.visit(
+                                                                                `/interviews/${row.ulid}`,
+                                                                            )
+                                                                        }
                                                                     >
-                                                                        <MoreHorizontal
-                                                                            className="h-4 w-4"
-                                                                            aria-hidden="true"
-                                                                        />
-                                                                    </button>
-                                                                </DropdownMenuTrigger>
-                                                                <DropdownMenuContent
-                                                                    align="end"
-                                                                    className="w-52 rounded-xl"
-                                                                >
-                                                                    <DropdownMenuLabel>
-                                                                        Candidate
-                                                                        Actions
-                                                                    </DropdownMenuLabel>
-                                                                    <DropdownMenuItem
-                                                                        asChild
-                                                                    >
-                                                                        <Link
-                                                                            href={`/interviews/${row.ulid}`}
-                                                                        >
-                                                                            Interview
-                                                                            &amp;
-                                                                            Offer
-                                                                        </Link>
-                                                                    </DropdownMenuItem>
+                                                                        Interview
+                                                                        &amp;
+                                                                        Offer
+                                                                    </GlassDropdownMenuItem>
                                                                     {row.resume_url && (
-                                                                        <DropdownMenuItem
-                                                                            asChild
-                                                                        >
-                                                                            <a
-                                                                                href={
+                                                                        <GlassDropdownMenuItem
+                                                                            onSelect={() => {
+                                                                                if (
                                                                                     row.resume_url
+                                                                                ) {
+                                                                                    window.open(
+                                                                                        row.resume_url,
+                                                                                        '_blank',
+                                                                                        'noopener,noreferrer',
+                                                                                    );
                                                                                 }
-                                                                            >
-                                                                                Download
-                                                                                Resume
-                                                                            </a>
-                                                                        </DropdownMenuItem>
+                                                                            }}
+                                                                        >
+                                                                            Download
+                                                                            Resume
+                                                                        </GlassDropdownMenuItem>
                                                                     )}
                                                                     {(row.stage ===
                                                                         'onboarding' ||
                                                                         row.stage ===
-                                                                            'active_employee') && (
-                                                                        <DropdownMenuItem
-                                                                            asChild
-                                                                        >
-                                                                            <Link
-                                                                                href={checklist(
-                                                                                    row.ulid,
-                                                                                )}
+                                                                        'active_employee') && (
+                                                                            <GlassDropdownMenuItem
+                                                                                onSelect={() =>
+                                                                                    router.visit(
+                                                                                        checklist(
+                                                                                            row.ulid,
+                                                                                        )
+                                                                                            .url,
+                                                                                    )
+                                                                                }
                                                                             >
                                                                                 Onboarding
                                                                                 Checklist
-                                                                            </Link>
-                                                                        </DropdownMenuItem>
-                                                                    )}
-                                                                    <DropdownMenuSeparator />
+                                                                            </GlassDropdownMenuItem>
+                                                                        )}
+                                                                    <GlassDropdownMenuSeparator />
                                                                     {![
                                                                         'onboarding',
                                                                         'active_employee',
@@ -1055,11 +1081,11 @@ export default function Dashboard({
                                                                             (
                                                                                 ms,
                                                                             ) => (
-                                                                                <DropdownMenuItem
+                                                                                <GlassDropdownMenuItem
                                                                                     key={
                                                                                         ms.value
                                                                                     }
-                                                                                    onClick={() =>
+                                                                                    onSelect={() =>
                                                                                         handleStageMove(
                                                                                             row.ulid,
                                                                                             row.candidate_name,
@@ -1071,11 +1097,11 @@ export default function Dashboard({
                                                                                     {
                                                                                         ms.label
                                                                                     }
-                                                                                </DropdownMenuItem>
+                                                                                </GlassDropdownMenuItem>
                                                                             ),
                                                                         )}
-                                                                </DropdownMenuContent>
-                                                            </DropdownMenu>
+                                                                </GlassDropdownMenuContent>
+                                                            </GlassDropdownMenu>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -1086,36 +1112,36 @@ export default function Dashboard({
                             </table>
                         </div>
                     ) : (
-                        /* Modern Full-Width Kanban Board View */
-                        <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-5">
+                        /* Modern Full-Width Liquid Glass Kanban Board View */
+                        <div className="grid gap-4 p-5 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
                             {KANBAN_COLUMNS.map((col) => {
                                 const cards = pipeline.filter((item) =>
                                     col.key === 'assessment'
                                         ? item.stage === 'assessment' ||
-                                          item.stage === 'screening'
+                                        item.stage === 'screening'
                                         : item.stage === col.key,
                                 );
                                 return (
                                     <div
                                         key={col.key}
-                                        className="flex flex-col rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3"
+                                        className="flex flex-col rounded-2xl border border-white/65 bg-white/55 p-3 dark:border-white/10 dark:bg-white/[0.03]"
                                     >
                                         <div className="mb-3 flex items-center justify-between px-1">
-                                            <span className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                                            <span className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
                                                 <span
                                                     className={`h-2 w-2 rounded-full ${col.accent}`}
                                                     aria-hidden="true"
                                                 />
                                                 {col.title}
                                             </span>
-                                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 tabular-nums ring-1 ring-slate-200">
+                                            <span className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-slate-600 tabular-nums ring-1 ring-slate-200/80 dark:bg-white/10 dark:text-slate-200 dark:ring-white/15">
                                                 {cards.length}
                                             </span>
                                         </div>
 
                                         <div className="space-y-2.5">
                                             {cards.length === 0 ? (
-                                                <p className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400">
+                                                <p className="rounded-xl border border-dashed border-slate-300/80 py-6 text-center text-xs text-slate-400 dark:border-white/15">
                                                     No candidates
                                                 </p>
                                             ) : (
@@ -1123,11 +1149,11 @@ export default function Dashboard({
                                                     <Link
                                                         key={card.ulid}
                                                         href={`/interviews/${card.ulid}`}
-                                                        className="block rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs transition hover:border-[#0369A1] hover:shadow-sm"
+                                                        className="block rounded-2xl border border-white/75 bg-white/85 p-3.5 shadow-xs transition hover:-translate-y-0.5 hover:border-[var(--ats-accent)] hover:shadow-md dark:border-white/12 dark:bg-slate-800/85 dark:hover:bg-slate-800"
                                                     >
                                                         <div className="flex items-center gap-2.5">
                                                             {card.candidate_email ===
-                                                            'jordan.martinez@email.com' ? (
+                                                                'jordan.martinez@email.com' ? (
                                                                 <img
                                                                     src="/images/ats/jordan-martinez.jpg"
                                                                     alt={
@@ -1190,7 +1216,12 @@ export default function Dashboard({
                             </p>
                             <div className="flex gap-2">
                                 {pagination.previous && (
-                                    <Button asChild variant="outline" size="sm">
+                                    <GlassButton
+                                        asChild
+                                        size="sm"
+                                        material="tinted"
+                                        className={GLASS_BTN_SUBTLE}
+                                    >
                                         <Link
                                             href={pagination.previous}
                                             preserveState
@@ -1198,10 +1229,15 @@ export default function Dashboard({
                                         >
                                             Previous
                                         </Link>
-                                    </Button>
+                                    </GlassButton>
                                 )}
                                 {pagination.next && (
-                                    <Button asChild variant="outline" size="sm">
+                                    <GlassButton
+                                        asChild
+                                        size="sm"
+                                        material="tinted"
+                                        className={GLASS_BTN_SUBTLE}
+                                    >
                                         <Link
                                             href={pagination.next}
                                             preserveState
@@ -1209,7 +1245,7 @@ export default function Dashboard({
                                         >
                                             Next
                                         </Link>
-                                    </Button>
+                                    </GlassButton>
                                 )}
                             </div>
                         </nav>

@@ -30,17 +30,25 @@ import {
     User as UserIcon,
     UserCheck,
     Video,
+    X,
+    XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { AssessmentResultCard } from '@/components/assessment-result-card';
 import { AtsBrandLogo } from '@/components/ats-logo';
+import { GlassButton } from '@/components/liquid-glass';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    GlassDialog,
+    GlassDialogClose,
+    GlassDialogContent,
+    GlassDialogDescription,
+    GlassDialogFooter,
+    GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import { toast } from '@/components/liquid-glass/glass-toast';
+import { SignaturePad } from '@/components/signature-pad';
+import { getCsrfHeaders } from '@/lib/csrf';
+import { withDollarSign } from '@/lib/currency';
 
 interface ProfileData {
     name: string;
@@ -66,6 +74,7 @@ interface Props {
         property_name: string;
         stage: string;
         stage_label: string;
+        status: string;
         status_label: string;
         compensation: string;
         start_date: string;
@@ -114,6 +123,12 @@ interface Props {
         interviewer_name: string;
         instructions: string | null;
         status: 'scheduled' | 'completed' | 'cancelled';
+        outcome:
+            | 'rejected'
+            | 'hold'
+            | 'cleared'
+            | 'under_review'
+            | 'scheduled';
         evaluated_at: string | null;
     } | null;
     offerLetter: {
@@ -134,6 +149,7 @@ interface Props {
         letter_body: string;
         hr_signer_name: string | null;
         hr_signer_title: string | null;
+        hr_signature_data: string | null;
         attachment_name: string | null;
         attachment_url: string | null;
         document_url: string;
@@ -156,7 +172,20 @@ interface Props {
         view_url: string;
         download_url: string;
     }>;
+    initialStep?: number | null;
 }
+
+const PORTAL_RELOAD_PROPS = [
+    'application',
+    'steps',
+    'assessmentConfig',
+    'latestAttempt',
+    'latestInterview',
+    'offerLetter',
+    'requiredDocuments',
+    'documents',
+    'profile',
+];
 
 function getDefaultActiveStep(steps: Props['steps']): number {
     if (steps.employee_active) {
@@ -189,10 +218,36 @@ export default function CandidatePortalDashboard({
     offerLetter,
     requiredDocuments,
     documents,
+    initialStep,
 }: Props) {
-    const [activeStep, setActiveStep] = useState<number>(() =>
-        getDefaultActiveStep(steps),
-    );
+    const [activeStep, setActiveStep] = useState<number>(() => {
+        if (
+            typeof initialStep === 'number' &&
+            initialStep >= 1 &&
+            initialStep <= 6
+        ) {
+            return initialStep;
+        }
+        if (typeof window !== 'undefined') {
+            const param = Number(
+                new URLSearchParams(window.location.search).get('step'),
+            );
+            if (Number.isInteger(param) && param >= 1 && param <= 6) {
+                return param;
+            }
+        }
+        return getDefaultActiveStep(steps);
+    });
+
+    useEffect(() => {
+        if (
+            typeof initialStep === 'number' &&
+            initialStep >= 1 &&
+            initialStep <= 6
+        ) {
+            setActiveStep(initialStep);
+        }
+    }, [initialStep]);
     const [showProfile, setShowProfile] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const [notifications, setNotifications] = useState<
@@ -218,78 +273,15 @@ export default function CandidatePortalDashboard({
         profile.avatar_url,
     );
 
-    const offerForm = useForm({
+    const offerForm = useForm<{
+        offer_signature: string;
+        signature_data: string;
+    }>({
         offer_signature: userName,
-        signature_type: 'drawn' as 'drawn' | 'typed',
         signature_data: '',
     });
 
-    const [signatureMode, setSignatureMode] = useState<'drawn' | 'typed'>(
-        'drawn',
-    );
     const [consentChecked, setConsentChecked] = useState(false);
-    const [hasDrawn, setHasDrawn] = useState(false);
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    const isDrawingRef = useRef(false);
-
-    const getCanvasPoint = (
-        e: React.PointerEvent<HTMLCanvasElement>,
-        canvas: HTMLCanvasElement,
-    ) => {
-        const rect = canvas.getBoundingClientRect();
-        return {
-            x: ((e.clientX - rect.left) / rect.width) * canvas.width,
-            y: ((e.clientY - rect.top) / rect.height) * canvas.height,
-        };
-    };
-
-    const handleSigPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-        const canvas = canvasRef.current;
-        if (!canvas) {
-            return;
-        }
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-            return;
-        }
-        canvas.setPointerCapture(e.pointerId);
-        isDrawingRef.current = true;
-        const pt = getCanvasPoint(e, canvas);
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(pt.x, pt.y);
-        setHasDrawn(true);
-    };
-
-    const handleSigPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-        if (!isDrawingRef.current) {
-            return;
-        }
-        const canvas = canvasRef.current;
-        const ctx = canvas?.getContext('2d');
-        if (!canvas || !ctx) {
-            return;
-        }
-        const pt = getCanvasPoint(e, canvas);
-        ctx.lineTo(pt.x, pt.y);
-        ctx.stroke();
-    };
-
-    const handleSigPointerUp = () => {
-        isDrawingRef.current = false;
-    };
-
-    const clearSignatureCanvas = () => {
-        const canvas = canvasRef.current;
-        const ctx = canvas?.getContext('2d');
-        if (canvas && ctx) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-        setHasDrawn(false);
-    };
 
     const profileForm = useForm<{
         name: string;
@@ -355,12 +347,7 @@ export default function CandidatePortalDashboard({
                         });
                     });
                     router.reload({
-                        only: [
-                            'application',
-                            'steps',
-                            'latestAttempt',
-                            'documents',
-                        ],
+                        only: PORTAL_RELOAD_PROPS,
                     });
                 }
                 lastSeenNotifIdRef.current = latestId;
@@ -378,25 +365,71 @@ export default function CandidatePortalDashboard({
         return () => window.clearInterval(timer);
     }, [fetchCandidateNotifications]);
 
-    const markAllCandidateRead = async () => {
-        const meta = document.querySelector<HTMLMetaElement>(
-            'meta[name="csrf-token"]',
-        );
-        const cookieMatch = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-        const token =
-            meta?.content ??
-            (cookieMatch ? decodeURIComponent(cookieMatch[1]) : '');
-        await fetch('/portal/notifications/read', {
-            method: 'POST',
-            headers: {
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': token,
-                'X-XSRF-TOKEN': token,
-            },
-            credentials: 'same-origin',
-        });
-        setUnreadCount(0);
-        setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+    const markCandidateNotifRead = async (id?: number) => {
+        try {
+            const res = await fetch('/portal/notifications/read', {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    ...getCsrfHeaders(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(id !== undefined ? { id } : {}),
+            });
+            if (!res.ok) {
+                toast.error('Could not mark notifications as read.');
+                return;
+            }
+            if (id !== undefined) {
+                setNotifications((prev) =>
+                    prev.map((n) => (n.id === id ? { ...n, unread: false } : n)),
+                );
+                setUnreadCount((prev) => Math.max(0, prev - 1));
+            } else {
+                setUnreadCount(0);
+                setNotifications((prev) =>
+                    prev.map((n) => ({ ...n, unread: false })),
+                );
+                toast.success('All notifications marked as read.');
+            }
+        } catch {
+            toast.error('Network error while updating notifications.');
+        }
+    };
+
+    const clearCandidateNotifications = async (id?: number) => {
+        try {
+            const res = await fetch('/portal/notifications/clear', {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    ...getCsrfHeaders(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(id !== undefined ? { id } : {}),
+            });
+            if (!res.ok) {
+                toast.error('Could not clear notifications.');
+                return;
+            }
+            if (id !== undefined) {
+                setNotifications((prev) => {
+                    const target = prev.find((n) => n.id === id);
+                    if (target?.unread) {
+                        setUnreadCount((c) => Math.max(0, c - 1));
+                    }
+                    return prev.filter((n) => n.id !== id);
+                });
+            } else {
+                setNotifications([]);
+                setUnreadCount(0);
+                toast.success('All notifications cleared.');
+            }
+        } catch {
+            toast.error('Network error while clearing notifications.');
+        }
     };
 
     const completedStepsCount = [
@@ -428,39 +461,27 @@ export default function CandidatePortalDashboard({
             );
             return;
         }
-        let drawnData = '';
-        if (signatureMode === 'drawn') {
-            if (!hasDrawn || !canvasRef.current) {
-                toast.error(
-                    'Please draw your signature in the box or switch to Type Signature.',
-                );
-                return;
-            }
-            drawnData = canvasRef.current.toDataURL('image/png');
+        if (!offerForm.data.signature_data) {
+            const message = 'Please draw your signature in the box.';
+            offerForm.setError('signature_data', message);
+            toast.error(message);
+            return;
         }
-        router.post(
-            approveOffer.url(),
-            {
-                offer_signature: offerForm.data.offer_signature,
-                signature_type: signatureMode,
-                signature_data: drawnData,
+        offerForm.post(approveOffer.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success(
+                    'Offer digitally signed! Onboarding Document Upload is now unlocked.',
+                );
             },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    toast.success(
-                        'Offer digitally signed! Onboarding Document Upload is now unlocked.',
-                    );
-                    setActiveStep(5);
-                },
-                onError: (errors) =>
-                    toast.error(
-                        errors.offer ??
-                            errors.offer_signature ??
-                            'Could not sign the offer.',
-                    ),
-            },
-        );
+            onError: (errors: Record<string, string>) =>
+                toast.error(
+                    errors.offer ??
+                        errors.offer_signature ??
+                        errors.signature_data ??
+                        'Could not sign the offer.',
+                ),
+        });
     };
 
     const handleUploadForType = (targetType: string, file: File | null) => {
@@ -566,7 +587,7 @@ export default function CandidatePortalDashboard({
     }, [activeStep, highestUnlockedStep, visibleStepTiles.length]);
 
     return (
-        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-16 text-slate-900">
+        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-16 text-slate-900 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12] dark:text-slate-100">
             <Head title="Candidate Portal — ApplicantTrack ATS" />
 
             {/* Subtle Ambient Accent Glows (Matches /apply) */}
@@ -584,7 +605,7 @@ export default function CandidatePortalDashboard({
             <header className="relative z-20 w-full border-b border-slate-200/80 bg-white shadow-xs">
                 <div className="relative bg-gradient-to-r from-[#081726] via-[#0B293D] to-[#0B3B49] px-4 py-3 text-white sm:px-8 lg:px-10">
                     <img
-                        src="/images/ats/hero-banner.jpg"
+                        src="/images/ats/hero-banner.webp"
                         alt=""
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-luminosity"
@@ -603,7 +624,12 @@ export default function CandidatePortalDashboard({
                             <div className="relative">
                                 <button
                                     type="button"
-                                    onClick={() => setNotifOpen((p) => !p)}
+                                    onClick={() => {
+                                        if (!notifOpen) {
+                                            void fetchCandidateNotifications();
+                                        }
+                                        setNotifOpen((p) => !p);
+                                    }}
                                     aria-label="Notifications"
                                     className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white backdrop-blur-xs transition hover:bg-white/20"
                                 >
@@ -634,17 +660,31 @@ export default function CandidatePortalDashboard({
                                                         </span>
                                                     )}
                                                 </div>
-                                                {unreadCount > 0 && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            void markAllCandidateRead()
-                                                        }
-                                                        className="text-[11px] font-semibold text-sky-700 transition hover:text-sky-900"
-                                                    >
-                                                        Mark all read
-                                                    </button>
-                                                )}
+                                                <div className="flex items-center gap-3">
+                                                    {unreadCount > 0 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                void markCandidateNotifRead()
+                                                            }
+                                                            className="text-[11px] font-semibold text-sky-700 transition hover:text-sky-900"
+                                                        >
+                                                            Mark all read
+                                                        </button>
+                                                    )}
+                                                    {notifications.length >
+                                                        0 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                void clearCandidateNotifications()
+                                                            }
+                                                            className="text-[11px] font-semibold text-slate-500 transition hover:text-rose-600"
+                                                        >
+                                                            Clear all
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {/* Clean Notification List */}
@@ -665,9 +705,16 @@ export default function CandidatePortalDashboard({
                                                     notifications.map((n) => (
                                                         <div
                                                             key={n.id}
+                                                            onClick={() => {
+                                                                if (n.unread) {
+                                                                    void markCandidateNotifRead(
+                                                                        n.id,
+                                                                    );
+                                                                }
+                                                            }}
                                                             className={`flex items-start gap-2.5 px-4 py-3 transition-colors hover:bg-slate-50 ${
                                                                 n.unread
-                                                                    ? 'bg-sky-50/40'
+                                                                    ? 'cursor-pointer bg-sky-50/40'
                                                                     : 'bg-white'
                                                             }`}
                                                         >
@@ -693,6 +740,22 @@ export default function CandidatePortalDashboard({
                                                                     {n.message}
                                                                 </p>
                                                             </div>
+                                                            <button
+                                                                type="button"
+                                                                aria-label="Dismiss notification"
+                                                                title="Dismiss"
+                                                                onClick={(
+                                                                    e,
+                                                                ) => {
+                                                                    e.stopPropagation();
+                                                                    void clearCandidateNotifications(
+                                                                        n.id,
+                                                                    );
+                                                                }}
+                                                                className="mt-0.5 shrink-0 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                                                            >
+                                                                <X className="h-3.5 w-3.5" />
+                                                            </button>
                                                         </div>
                                                     ))
                                                 )}
@@ -703,33 +766,50 @@ export default function CandidatePortalDashboard({
                             </div>
 
                             {/* Profile Toggle */}
-                            <button
-                                type="button"
-                                onClick={() => setShowProfile((p) => !p)}
-                                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold backdrop-blur-xs transition sm:px-3 ${
+                            <GlassButton
+                                size="sm"
+                                material={showProfile ? 'tinted' : 'clear'}
+                                tint={0.28}
+                                icon={<UserIcon />}
+                                iconPosition="start"
+                                onClick={() => {
+                                    const next = !showProfile;
+                                    setShowProfile(next);
+                                    if (next) {
+                                        router.reload({
+                                            only: [
+                                                'profile',
+                                                'application',
+                                                'steps',
+                                            ],
+                                        });
+                                    }
+                                }}
+                                className={
                                     showProfile
-                                        ? 'border-amber-300 bg-amber-400 text-[#081726]'
-                                        : 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-                                }`}
+                                        ? 'bg-amber-400 text-[#081726]'
+                                        : 'text-white'
+                                }
                             >
-                                <UserIcon className="h-3.5 w-3.5" />
-                                <span className="xs:inline hidden sm:inline">
+                                <span className="hidden sm:inline">
                                     My Profile
                                 </span>
-                            </button>
+                            </GlassButton>
 
                             {/* Sign Out */}
-                            <button
-                                type="button"
+                            <GlassButton
+                                size="sm"
+                                tint={0.28}
+                                icon={<LogOut />}
+                                iconPosition="start"
                                 onClick={() => router.post('/logout')}
                                 aria-label="Sign Out"
-                                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 sm:px-3"
+                                className="text-white"
                             >
-                                <LogOut className="h-3.5 w-3.5" />
                                 <span className="hidden sm:inline">
                                     Sign Out
                                 </span>
-                            </button>
+                            </GlassButton>
                         </div>
                     </div>
                 </div>
@@ -766,6 +846,9 @@ export default function CandidatePortalDashboard({
                                             onClick={() => {
                                                 setShowProfile(false);
                                                 setActiveStep(tile.id);
+                                                router.reload({
+                                                    only: PORTAL_RELOAD_PROPS,
+                                                });
                                             }}
                                             style={
                                                 isActive
@@ -825,7 +908,16 @@ export default function CandidatePortalDashboard({
                         <div className="mt-3 hidden border-t border-slate-100 pt-3 lg:block">
                             <button
                                 type="button"
-                                onClick={() => setShowProfile(true)}
+                                onClick={() => {
+                                    setShowProfile(true);
+                                    router.reload({
+                                        only: [
+                                            'profile',
+                                            'application',
+                                            'steps',
+                                        ],
+                                    });
+                                }}
                                 style={
                                     showProfile
                                         ? {
@@ -961,8 +1053,10 @@ export default function CandidatePortalDashboard({
                                             Approved Compensation
                                         </p>
                                         <p className="mt-1 text-sm font-extrabold text-slate-900">
-                                            {offerLetter?.compensation ||
-                                                application?.compensation}
+                                            {withDollarSign(
+                                                offerLetter?.compensation ||
+                                                    application?.compensation,
+                                            )}
                                         </p>
                                         <p className="mt-0.5 text-[11px] text-slate-500">
                                             {offerLetter?.pay_frequency ||
@@ -1416,7 +1510,10 @@ export default function CandidatePortalDashboard({
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center">
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm">
+                                            <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-200/60">
+                                                <ClipboardCheck className="h-4 w-4" />
+                                            </div>
                                             <p className="text-[11px] font-semibold text-slate-500">
                                                 Questions
                                             </p>
@@ -1426,7 +1523,10 @@ export default function CandidatePortalDashboard({
                                                 }
                                             </p>
                                         </div>
-                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center">
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm">
+                                            <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/60">
+                                                <Award className="h-4 w-4" />
+                                            </div>
                                             <p className="text-[11px] font-semibold text-slate-500">
                                                 Total Marks
                                             </p>
@@ -1434,7 +1534,10 @@ export default function CandidatePortalDashboard({
                                                 {assessmentConfig.total_marks}
                                             </p>
                                         </div>
-                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center">
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm">
+                                            <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/60">
+                                                <Clock className="h-4 w-4" />
+                                            </div>
                                             <p className="text-[11px] font-semibold text-slate-500">
                                                 Time Limit
                                             </p>
@@ -1445,7 +1548,10 @@ export default function CandidatePortalDashboard({
                                                 min
                                             </p>
                                         </div>
-                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center">
+                                        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center transition hover:-translate-y-0.5 hover:shadow-sm">
+                                            <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/60">
+                                                <CheckCircle2 className="h-4 w-4" />
+                                            </div>
                                             <p className="text-[11px] font-semibold text-slate-500">
                                                 Passing
                                             </p>
@@ -1481,41 +1587,28 @@ export default function CandidatePortalDashboard({
 
                                     {latestAttempt &&
                                         latestAttempt.submitted_at && (
-                                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-xs">
-                                                <div>
-                                                    <p className="text-[11px] font-semibold text-slate-500">
-                                                        Latest Completed Attempt
-                                                        (
-                                                        {
-                                                            latestAttempt.submitted_at
-                                                        }
-                                                        )
-                                                    </p>
-                                                    <p className="mt-0.5 font-mono text-lg font-extrabold text-slate-900">
-                                                        {
-                                                            latestAttempt.scored_marks
-                                                        }{' '}
-                                                        /{' '}
-                                                        {
-                                                            latestAttempt.total_marks
-                                                        }{' '}
-                                                        (
-                                                        {
-                                                            latestAttempt.percentage
-                                                        }
-                                                        %)
-                                                    </p>
-                                                </div>
-                                                {latestAttempt.flagged_for_cheating && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-3 py-1 font-bold text-rose-700">
-                                                        <AlertTriangle className="h-3.5 w-3.5" />
-                                                        {
-                                                            latestAttempt.violations_count
-                                                        }{' '}
-                                                        Proctoring Violation(s)
-                                                    </span>
-                                                )}
-                                            </div>
+                                            <AssessmentResultCard
+                                                attempt={{
+                                                    ...latestAttempt,
+                                                    department:
+                                                        latestAttempt.department ??
+                                                        undefined,
+                                                }}
+                                                passingPercentage={
+                                                    assessmentConfig.passing_percentage
+                                                }
+                                                position={application?.position}
+                                                bankReady={
+                                                    assessmentConfig.bank_ready
+                                                }
+                                                interviewUnlocked={
+                                                    steps.interview_unlocked
+                                                }
+                                                onRetake={handleStartAssessment}
+                                                onContinueToInterview={() =>
+                                                    setActiveStep(3)
+                                                }
+                                            />
                                         )}
                                 </div>
                             )}
@@ -1542,42 +1635,95 @@ export default function CandidatePortalDashboard({
                                         <div className="space-y-5">
                                             <div className="flex flex-wrap items-start justify-between gap-4">
                                                 <div>
-                                                    <span
-                                                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                                                            latestInterview.interview_type ===
-                                                            'in_person'
-                                                                ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
-                                                                : 'bg-sky-50 text-sky-700 ring-1 ring-sky-200'
-                                                        }`}
-                                                    >
-                                                        {latestInterview.interview_type ===
-                                                        'in_person' ? (
-                                                            <>
-                                                                <Building2 className="h-3.5 w-3.5" />
-                                                                In-Person Office
-                                                                Visit
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <Video className="h-3.5 w-3.5" />
-                                                                Online Video
-                                                                Interview
-                                                            </>
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span
+                                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                                                                latestInterview.interview_type ===
+                                                                'in_person'
+                                                                    ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
+                                                                    : 'bg-sky-50 text-sky-700 ring-1 ring-sky-200'
+                                                            }`}
+                                                        >
+                                                            {latestInterview.interview_type ===
+                                                            'in_person' ? (
+                                                                <>
+                                                                    <Building2 className="h-3.5 w-3.5" />
+                                                                    In-Person
+                                                                    Office Visit
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Video className="h-3.5 w-3.5" />
+                                                                    Online Video
+                                                                    Interview
+                                                                </>
+                                                            )}
+                                                        </span>
+                                                        {(application?.status ===
+                                                            'rejected' ||
+                                                            latestInterview.outcome ===
+                                                                'rejected') && (
+                                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
+                                                                <XCircle className="h-3.5 w-3.5" />
+                                                                Rejected
+                                                            </span>
                                                         )}
-                                                    </span>
+                                                        {application?.status !==
+                                                            'rejected' &&
+                                                            latestInterview.outcome ===
+                                                                'hold' && (
+                                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 ring-1 ring-amber-200">
+                                                                    <Clock className="h-3.5 w-3.5" />
+                                                                    On Hold
+                                                                </span>
+                                                            )}
+                                                        {application?.status !==
+                                                            'rejected' &&
+                                                            latestInterview.outcome !==
+                                                                'hold' &&
+                                                            latestInterview.outcome !==
+                                                                'rejected' &&
+                                                            steps.offer_unlocked && (
+                                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                                                    Cleared
+                                                                </span>
+                                                            )}
+                                                    </div>
                                                     <h2 className="mt-2.5 text-xl font-extrabold text-slate-900">
-                                                        {steps.offer_unlocked
-                                                            ? 'Interview Completed & Cleared!'
-                                                            : latestInterview.status ===
-                                                                'completed'
-                                                              ? 'Interview Completed — Under HR Review'
-                                                              : 'Your Interview Is Scheduled'}
+                                                        {application?.status ===
+                                                            'rejected' ||
+                                                        latestInterview.outcome ===
+                                                            'rejected'
+                                                            ? 'Interview Completed — Not Selected'
+                                                            : latestInterview.outcome ===
+                                                                'hold'
+                                                              ? 'Interview Completed — On Hold'
+                                                              : steps.offer_unlocked
+                                                                ? 'Interview Completed & Cleared!'
+                                                                : latestInterview.status ===
+                                                                    'completed'
+                                                                  ? 'Interview Completed — Under HR Review'
+                                                                  : 'Your Interview Is Scheduled'}
                                                     </h2>
                                                     <p className="mt-1 text-xs text-slate-500">
-                                                        {latestInterview.interview_type ===
-                                                        'in_person'
-                                                            ? 'Please visit our office at the address below for your in-person interview.'
-                                                            : 'Join your online video interview using the secure meeting link below.'}
+                                                        {application?.status ===
+                                                            'rejected' ||
+                                                        latestInterview.outcome ===
+                                                            'rejected'
+                                                            ? 'Thank you for taking the time to interview with us. Unfortunately, we will not be moving forward with your application at this time.'
+                                                            : latestInterview.outcome ===
+                                                                'hold'
+                                                              ? 'Thank you for interviewing with us. Your application is currently on hold while HR completes the final review. We will notify you here once there is an update.'
+                                                              : steps.offer_unlocked
+                                                                ? 'Congratulations! You have cleared the interview stage. Open your offer letter in Step 4 to review and sign.'
+                                                                : latestInterview.status ===
+                                                                    'completed'
+                                                                  ? 'Thank you for attending your interview. HR is reviewing your feedback and will notify you here with the next steps.'
+                                                                  : latestInterview.interview_type ===
+                                                                      'in_person'
+                                                                    ? 'Please visit our office at the address below for your in-person interview.'
+                                                                    : 'Join your online video interview using the secure meeting link below.'}
                                                     </p>
                                                 </div>
                                                 {steps.offer_unlocked && (
@@ -1597,6 +1743,61 @@ export default function CandidatePortalDashboard({
                                                     </button>
                                                 )}
                                             </div>
+
+                                            {(application?.status ===
+                                                'rejected' ||
+                                                latestInterview.outcome ===
+                                                    'rejected') && (
+                                                <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-xs text-rose-800">
+                                                    <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+                                                    <div>
+                                                        <p className="font-bold text-rose-900">
+                                                            Status: Rejected
+                                                        </p>
+                                                        <p className="mt-0.5 text-rose-700">
+                                                            HR has updated your
+                                                            interview outcome.
+                                                            Thank you for your
+                                                            interest in{' '}
+                                                            {application?.position ??
+                                                                'this role'}
+                                                            .
+                                                            {latestInterview.evaluated_at
+                                                                ? ` Updated ${latestInterview.evaluated_at}.`
+                                                                : ''}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {application?.status !==
+                                                'rejected' &&
+                                                latestInterview.outcome ===
+                                                    'hold' && (
+                                                    <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-800">
+                                                        <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                                                        <div>
+                                                            <p className="font-bold text-amber-900">
+                                                                Status: On Hold
+                                                            </p>
+                                                            <p className="mt-0.5 text-amber-700">
+                                                                Your application
+                                                                is currently on
+                                                                hold while HR
+                                                                reviews other
+                                                                candidates and
+                                                                finalizes next
+                                                                steps. You will
+                                                                be notified here
+                                                                as soon as there
+                                                                is an update.
+                                                                {latestInterview.evaluated_at
+                                                                    ? ` Updated ${latestInterview.evaluated_at}.`
+                                                                    : ''}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                )}
 
                                             <div className="grid gap-3 sm:grid-cols-3">
                                                 <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
@@ -1878,8 +2079,10 @@ export default function CandidatePortalDashboard({
                                                             Compensation / Pay
                                                         </p>
                                                         <p className="mt-0.5 text-sm font-extrabold text-emerald-700">
-                                                            {offerLetter?.compensation ||
-                                                                application?.compensation}
+                                                            {withDollarSign(
+                                                                offerLetter?.compensation ||
+                                                                    application?.compensation,
+                                                            )}
                                                             {offerLetter?.pay_frequency
                                                                 ? ` (${offerLetter.pay_frequency})`
                                                                 : ''}
@@ -1988,6 +2191,15 @@ export default function CandidatePortalDashboard({
                                                             Authorized Employer
                                                             Representative
                                                         </p>
+                                                        {offerLetter.hr_signature_data && (
+                                                            <img
+                                                                src={
+                                                                    offerLetter.hr_signature_data
+                                                                }
+                                                                alt="Employer signature"
+                                                                className="mt-1 h-12 object-contain"
+                                                            />
+                                                        )}
                                                         <p className="mt-1 font-serif text-xl text-slate-900 italic">
                                                             {
                                                                 offerLetter.hr_signer_name
@@ -2041,9 +2253,7 @@ export default function CandidatePortalDashboard({
                                                             <ArrowRight className="h-3.5 w-3.5" />
                                                         </button>
                                                     </div>
-                                                    {offerLetter?.signature_type ===
-                                                        'drawn' &&
-                                                        offerLetter.signature_data && (
+                                                    {offerLetter?.signature_data && (
                                                             <div className="inline-block rounded-xl border border-emerald-200 bg-white p-2.5">
                                                                 <img
                                                                     src={
@@ -2082,100 +2292,42 @@ export default function CandidatePortalDashboard({
                                                                 Draw your
                                                                 signature with
                                                                 your
-                                                                mouse/finger or
-                                                                type your full
+                                                                mouse/finger and
+                                                                enter your full
                                                                 legal name
                                                                 below.
                                                             </p>
                                                         </div>
-                                                        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setSignatureMode(
-                                                                        'drawn',
-                                                                    )
-                                                                }
-                                                                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                                                                    signatureMode ===
-                                                                    'drawn'
-                                                                        ? 'bg-slate-900 text-white'
-                                                                        : 'text-slate-600 hover:bg-slate-100'
-                                                                }`}
-                                                            >
-                                                                Draw Signature
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setSignatureMode(
-                                                                        'typed',
-                                                                    )
-                                                                }
-                                                                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                                                                    signatureMode ===
-                                                                    'typed'
-                                                                        ? 'bg-slate-900 text-white'
-                                                                        : 'text-slate-600 hover:bg-slate-100'
-                                                                }`}
-                                                            >
-                                                                Type Signature
-                                                            </button>
-                                                        </div>
                                                     </div>
 
-                                                    {signatureMode ===
-                                                    'drawn' ? (
-                                                        <div>
-                                                            <div className="mb-1.5 flex items-center justify-between">
-                                                                <span className="text-xs font-semibold text-slate-700">
-                                                                    Sign inside
-                                                                    the box
-                                                                    below
-                                                                </span>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={
-                                                                        clearSignatureCanvas
-                                                                    }
-                                                                    className="text-xs font-semibold text-rose-600 hover:underline"
-                                                                >
-                                                                    Clear Pad
-                                                                </button>
-                                                            </div>
-                                                            <canvas
-                                                                ref={canvasRef}
-                                                                width={640}
-                                                                height={160}
-                                                                onPointerDown={
-                                                                    handleSigPointerDown
-                                                                }
-                                                                onPointerMove={
-                                                                    handleSigPointerMove
-                                                                }
-                                                                onPointerUp={
-                                                                    handleSigPointerUp
-                                                                }
-                                                                onPointerLeave={
-                                                                    handleSigPointerUp
-                                                                }
-                                                                className="h-36 w-full cursor-crosshair touch-none rounded-xl border-2 border-dashed border-slate-300 bg-white"
-                                                            />
-                                                        </div>
-                                                    ) : (
-                                                        <div className="rounded-xl border border-slate-200 bg-white p-5 text-center">
-                                                            <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                                                                Electronic
-                                                                Signature
-                                                                Preview
-                                                            </p>
-                                                            <p className="mt-2 font-serif text-3xl text-slate-900 italic">
-                                                                {offerForm.data
-                                                                    .offer_signature ||
-                                                                    userName}
-                                                            </p>
-                                                        </div>
-                                                    )}
+                                                    <SignaturePad
+                                                        id="offer_signature_pad"
+                                                        label="Draw your signature"
+                                                        signerName={
+                                                            offerForm.data
+                                                                .offer_signature
+                                                        }
+                                                        error={
+                                                            offerForm.errors
+                                                                .signature_data
+                                                        }
+                                                        disabled={
+                                                            offerForm.processing
+                                                        }
+                                                        onChange={(
+                                                            dataUrl: string | null,
+                                                        ) => {
+                                                            offerForm.setData(
+                                                                'signature_data',
+                                                                dataUrl ?? '',
+                                                            );
+                                                            if (dataUrl) {
+                                                                offerForm.clearErrors(
+                                                                    'signature_data',
+                                                                );
+                                                            }
+                                                        }}
+                                                    />
 
                                                     <div>
                                                         <label className="text-xs font-semibold text-slate-700">
@@ -2314,10 +2466,19 @@ export default function CandidatePortalDashboard({
                                                         </p>
                                                         <p className="font-mono text-sm font-extrabold text-emerald-700">
                                                             {
-                                                                documents.filter(
-                                                                    (d) =>
-                                                                        d.status ===
-                                                                        'verified',
+                                                                requiredDocuments.filter(
+                                                                    (
+                                                                        typeLabel,
+                                                                    ) =>
+                                                                        documents.some(
+                                                                            (
+                                                                                d,
+                                                                            ) =>
+                                                                                d.document_type ===
+                                                                                    typeLabel &&
+                                                                                d.status ===
+                                                                                    'verified',
+                                                                        ),
                                                                 ).length
                                                             }{' '}
                                                             /{' '}
@@ -2330,6 +2491,47 @@ export default function CandidatePortalDashboard({
                                             </div>
 
                                             {/* Required Documents List View */}
+                                            {(() => {
+                                                const missingRequired =
+                                                    requiredDocuments.filter(
+                                                        (typeLabel) =>
+                                                            !documents.some(
+                                                                (d) =>
+                                                                    d.document_type ===
+                                                                    typeLabel,
+                                                            ),
+                                                    );
+                                                if (
+                                                    documents.length === 0 ||
+                                                    missingRequired.length === 0
+                                                ) {
+                                                    return null;
+                                                }
+                                                return (
+                                                    <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900">
+                                                        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                                                        <div>
+                                                            <p className="font-bold">
+                                                                New / Pending
+                                                                Checklist Item
+                                                                {missingRequired.length ===
+                                                                1
+                                                                    ? ''
+                                                                    : 's'}
+                                                            </p>
+                                                            <p className="mt-0.5 text-amber-800">
+                                                                Please upload:{' '}
+                                                                <strong>
+                                                                    {missingRequired.join(
+                                                                        ', ',
+                                                                    )}
+                                                                </strong>
+                                                                .
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })()}
                                             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                                                 <div className="hidden grid-cols-[minmax(0,1fr)_140px_auto] items-center gap-4 border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase sm:grid">
                                                     <span>Document</span>
@@ -2737,8 +2939,8 @@ export default function CandidatePortalDashboard({
                 </main>
             </div>
 
-            {/* Candidate In-App Document Preview Modal */}
-            <Dialog
+            {/* Candidate In-App Document Preview Liquid Glass Dialog */}
+            <GlassDialog
                 open={previewDoc !== null}
                 onOpenChange={(open) => {
                     if (!open) {
@@ -2746,38 +2948,36 @@ export default function CandidatePortalDashboard({
                     }
                 }}
             >
-                <DialogContent className="max-w-4xl rounded-2xl">
-                    <DialogHeader>
-                        <DialogTitle className="flex flex-wrap items-center justify-between gap-2 pr-6">
-                            <span>{previewDoc?.document_type}</span>
-                        </DialogTitle>
-                        <DialogDescription className="text-xs">
-                            {previewDoc?.original_name}
-                            {previewDoc?.uploaded_at
-                                ? ` · Uploaded ${previewDoc.uploaded_at}`
-                                : ''}
-                        </DialogDescription>
-                    </DialogHeader>
+                <GlassDialogContent className="w-[min(56rem,calc(100vw-2rem))]">
+                    <GlassDialogTitle>
+                        {previewDoc?.document_type ?? 'Document Preview'}
+                    </GlassDialogTitle>
+                    <GlassDialogDescription>
+                        {previewDoc?.original_name}
+                        {previewDoc?.uploaded_at
+                            ? ` · Uploaded ${previewDoc.uploaded_at}`
+                            : ''}
+                    </GlassDialogDescription>
                     {previewDoc && (
-                        <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                        <div className="mt-3 min-h-0 overflow-y-auto rounded-2xl border border-black/8 bg-black/[0.03] dark:border-white/10 dark:bg-white/[0.03]">
                             {['jpg', 'jpeg', 'png', 'webp'].includes(
                                 previewDoc.file_ext,
                             ) ? (
                                 <img
                                     src={previewDoc.view_url}
                                     alt={previewDoc.original_name}
-                                    className="mx-auto max-h-[70vh] w-auto object-contain"
+                                    className="mx-auto max-h-[65vh] w-auto object-contain"
                                 />
                             ) : previewDoc.file_ext === 'pdf' ? (
                                 <iframe
                                     src={previewDoc.view_url}
                                     title={previewDoc.original_name}
-                                    className="h-[70vh] w-full"
+                                    className="h-[65vh] w-full"
                                 />
                             ) : (
                                 <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
                                     <FileText className="h-10 w-10 text-slate-400" />
-                                    <p className="text-xs font-semibold text-slate-700">
+                                    <p className="text-xs font-semibold">
                                         Inline preview is not supported for .
                                         {previewDoc.file_ext || 'file'} files in
                                         the browser.
@@ -2786,8 +2986,11 @@ export default function CandidatePortalDashboard({
                             )}
                         </div>
                     )}
-                </DialogContent>
-            </Dialog>
+                    <GlassDialogFooter>
+                        <GlassDialogClose>Close</GlassDialogClose>
+                    </GlassDialogFooter>
+                </GlassDialogContent>
+            </GlassDialog>
         </div>
     );
 }

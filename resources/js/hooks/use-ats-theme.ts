@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { UserUiPreferences } from '@/types/auth';
 
 export type AtsThemeMode = 'light' | 'dark' | 'amoled' | 'system';
 export type AtsAccentTheme =
@@ -19,6 +20,99 @@ export interface CustomThemeColors {
 const MODE_KEY = 'ats_theme_mode';
 const ACCENT_KEY = 'ats_theme_accent';
 const CUSTOM_KEY = 'ats_theme_custom';
+const GLASS_KEY = 'ats_glass_mode';
+const USER_KEY = 'ats_theme_user_id';
+
+let activeAuthUserId: number | null = null;
+
+function readXsrfToken(): string {
+    if (typeof document === 'undefined') {
+        return '';
+    }
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function persistUiPreferencesToServer(patch: Partial<UserUiPreferences>): void {
+    if (typeof window === 'undefined' || activeAuthUserId === null) {
+        return;
+    }
+
+    const xsrf = readXsrfToken();
+    void fetch('/settings/ui-preferences', {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            ...(xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}),
+        },
+        body: JSON.stringify(patch),
+    }).catch(() => {
+        // Non-blocking background persistence; local state already applied
+    });
+}
+
+export function getStoredGlassMode(): boolean {
+    if (typeof window === 'undefined') {
+        return false;
+    }
+    return window.localStorage.getItem(GLASS_KEY) === 'on';
+}
+
+export function applyGlassMode(enabled: boolean): void {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    document.documentElement.dataset.glassMode = enabled ? 'on' : 'off';
+}
+
+/**
+ * Syncs per-user UI preferences from the authenticated user's database record
+ * whenever they log in or switch accounts. Defaults to Regular UI (glass_mode = false)
+ * unless the user explicitly enabled Liquid Glass.
+ */
+export function syncUserUiPreferences(
+    userId: number | null,
+    prefs?: UserUiPreferences | null,
+): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const previousUserId = activeAuthUserId;
+    activeAuthUserId = userId;
+
+    if (userId === null) {
+        if (previousUserId !== null) {
+            window.localStorage.removeItem(USER_KEY);
+        }
+        return;
+    }
+
+    const storedUserId = window.localStorage.getItem(USER_KEY);
+    const switchedUser = storedUserId !== String(userId) || previousUserId !== userId;
+
+    if (!switchedUser) {
+        return;
+    }
+
+    const nextMode: AtsThemeMode = prefs?.mode ?? 'light';
+    const nextAccent: AtsAccentTheme = prefs?.accent ?? 'sapphire';
+    const nextGlass = prefs?.glass_mode === true;
+    const nextCustom: CustomThemeColors =
+        prefs?.custom_colors ?? DEFAULT_CUSTOM_COLORS;
+
+    window.localStorage.setItem(USER_KEY, String(userId));
+    window.localStorage.setItem(MODE_KEY, nextMode);
+    window.localStorage.setItem(ACCENT_KEY, nextAccent);
+    window.localStorage.setItem(GLASS_KEY, nextGlass ? 'on' : 'off');
+    window.localStorage.setItem(CUSTOM_KEY, JSON.stringify(nextCustom));
+
+    applyAtsTheme(nextMode, nextAccent, nextCustom);
+    applyGlassMode(nextGlass);
+    window.dispatchEvent(new Event(THEME_SYNC_EVENT));
+}
 
 export const DEFAULT_CUSTOM_COLORS: CustomThemeColors = {
     accent: '#2563EB',
@@ -34,55 +128,55 @@ export const ACCENT_OPTIONS: ReadonlyArray<{
     pill: string;
     description: string;
 }> = [
-    {
-        id: 'sapphire',
-        name: 'Midnight Sapphire',
-        accent: '#2563EB',
-        sidebar: '#0B1221',
-        pill: '#38BDF8',
-        description: 'Crisp sapphire blue & deep midnight navy',
-    },
-    {
-        id: 'emerald',
-        name: 'Obsidian Emerald',
-        accent: '#10B981',
-        sidebar: '#0A1412',
-        pill: '#34D399',
-        description: 'Modern emerald green & obsidian slate',
-    },
-    {
-        id: 'violet',
-        name: 'Carbon Violet',
-        accent: '#6366F1',
-        sidebar: '#11101D',
-        pill: '#A5B4FC',
-        description: 'Electric indigo & sleek carbon dark',
-    },
-    {
-        id: 'teal',
-        name: 'Nordic Teal',
-        accent: '#0D9488',
-        sidebar: '#0B1A1F',
-        pill: '#2DD4BF',
-        description: 'Refined aqua teal & deep fjord slate',
-    },
-    {
-        id: 'coral',
-        name: 'Graphite Coral',
-        accent: '#F43F5E',
-        sidebar: '#141218',
-        pill: '#FB7185',
-        description: 'Vibrant sunset coral & dark graphite',
-    },
-    {
-        id: 'gold',
-        name: 'Onyx Champagne',
-        accent: '#D97706',
-        sidebar: '#121110',
-        pill: '#FBBF24',
-        description: 'Warm luxury gold & deep onyx black',
-    },
-];
+        {
+            id: 'sapphire',
+            name: 'Midnight Sapphire',
+            accent: '#2563EB',
+            sidebar: '#0B1221',
+            pill: '#38BDF8',
+            description: 'Crisp sapphire blue & deep midnight navy',
+        },
+        {
+            id: 'emerald',
+            name: 'Obsidian Emerald',
+            accent: '#10B981',
+            sidebar: '#0A1412',
+            pill: '#34D399',
+            description: 'Modern emerald green & obsidian slate',
+        },
+        {
+            id: 'violet',
+            name: 'Carbon Violet',
+            accent: '#6366F1',
+            sidebar: '#11101D',
+            pill: '#A5B4FC',
+            description: 'Electric indigo & sleek carbon dark',
+        },
+        {
+            id: 'teal',
+            name: 'Nordic Teal',
+            accent: '#0D9488',
+            sidebar: '#0B1A1F',
+            pill: '#2DD4BF',
+            description: 'Refined aqua teal & deep fjord slate',
+        },
+        {
+            id: 'coral',
+            name: 'Graphite Coral',
+            accent: '#F43F5E',
+            sidebar: '#141218',
+            pill: '#FB7185',
+            description: 'Vibrant sunset coral & dark graphite',
+        },
+        {
+            id: 'gold',
+            name: 'Onyx Champagne',
+            accent: '#D97706',
+            sidebar: '#121110',
+            pill: '#FBBF24',
+            description: 'Warm luxury gold & deep onyx black',
+        },
+    ];
 
 function getStoredCustomColors(): CustomThemeColors {
     if (typeof window === 'undefined') {
@@ -149,30 +243,23 @@ export function initializeAtsTheme(): void {
     const storedMode = (window.localStorage.getItem(MODE_KEY) as AtsThemeMode | null) ?? 'light';
     const storedAccent = (window.localStorage.getItem(ACCENT_KEY) as AtsAccentTheme | null) ?? 'sapphire';
     const storedCustom = getStoredCustomColors();
+    const storedGlass = getStoredGlassMode();
 
     applyAtsTheme(storedMode, storedAccent, storedCustom);
+    applyGlassMode(storedGlass);
 }
 
 const THEME_SYNC_EVENT = 'ats-theme-changed';
 
 export function useAtsTheme() {
-    const [mode, setModeState] = useState<AtsThemeMode>(() => {
-        if (typeof window === 'undefined') {
-            return 'light';
-        }
-        return (window.localStorage.getItem(MODE_KEY) as AtsThemeMode | null) ?? 'light';
-    });
-
-    const [accent, setAccentState] = useState<AtsAccentTheme>(() => {
-        if (typeof window === 'undefined') {
-            return 'sapphire';
-        }
-        return (window.localStorage.getItem(ACCENT_KEY) as AtsAccentTheme | null) ?? 'sapphire';
-    });
-
-    const [customColors, setCustomColorsState] = useState<CustomThemeColors>(() =>
-        getStoredCustomColors(),
+    // Deterministic SSR-safe defaults; hydrated from localStorage on mount in useEffect
+    // (app.blade.php inline script already applies classes/CSS vars before first paint).
+    const [mode, setModeState] = useState<AtsThemeMode>('light');
+    const [accent, setAccentState] = useState<AtsAccentTheme>('sapphire');
+    const [customColors, setCustomColorsState] = useState<CustomThemeColors>(
+        DEFAULT_CUSTOM_COLORS,
     );
+    const [glassMode, setGlassModeState] = useState<boolean>(false);
 
     useEffect(() => {
         const handleSync = () => {
@@ -181,11 +268,16 @@ export function useAtsTheme() {
             const nextAccent =
                 (window.localStorage.getItem(ACCENT_KEY) as AtsAccentTheme | null) ?? 'sapphire';
             const nextCustom = getStoredCustomColors();
+            const nextGlass = getStoredGlassMode();
             setModeState(nextMode);
             setAccentState(nextAccent);
             setCustomColorsState(nextCustom);
+            setGlassModeState(nextGlass);
             applyAtsTheme(nextMode, nextAccent, nextCustom);
+            applyGlassMode(nextGlass);
         };
+
+        handleSync();
 
         window.addEventListener(THEME_SYNC_EVENT, handleSync);
         window.addEventListener('storage', handleSync);
@@ -204,6 +296,7 @@ export function useAtsTheme() {
             window.localStorage.setItem(MODE_KEY, next);
             applyAtsTheme(next, currentAccent, currentCustom);
             window.dispatchEvent(new Event(THEME_SYNC_EVENT));
+            persistUiPreferencesToServer({ mode: next });
         },
         [accent],
     );
@@ -217,6 +310,7 @@ export function useAtsTheme() {
             window.localStorage.setItem(ACCENT_KEY, next);
             applyAtsTheme(currentMode, next, currentCustom);
             window.dispatchEvent(new Event(THEME_SYNC_EVENT));
+            persistUiPreferencesToServer({ accent: next });
         },
         [mode],
     );
@@ -231,6 +325,10 @@ export function useAtsTheme() {
             window.localStorage.setItem(ACCENT_KEY, 'custom');
             applyAtsTheme(currentMode, 'custom', next);
             window.dispatchEvent(new Event(THEME_SYNC_EVENT));
+            persistUiPreferencesToServer({
+                accent: 'custom',
+                custom_colors: next,
+            });
         },
         [mode],
     );
@@ -242,13 +340,30 @@ export function useAtsTheme() {
         return next;
     }, [mode, setMode]);
 
+    const setGlassMode = useCallback((enabled: boolean) => {
+        setGlassModeState(enabled);
+        window.localStorage.setItem(GLASS_KEY, enabled ? 'on' : 'off');
+        applyGlassMode(enabled);
+        window.dispatchEvent(new Event(THEME_SYNC_EVENT));
+        persistUiPreferencesToServer({ glass_mode: enabled });
+    }, []);
+
+    const toggleGlassMode = useCallback(() => {
+        const next = !getStoredGlassMode();
+        setGlassMode(next);
+        return next;
+    }, [setGlassMode]);
+
     return {
         mode,
         accent,
         customColors,
+        glassMode,
         setMode,
         setAccent,
         updateCustomColors,
         cycleMode,
+        setGlassMode,
+        toggleGlassMode,
     };
 }

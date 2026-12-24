@@ -1,7 +1,16 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CheckCircle2, Clock, Download, Eye, FileText, Search, Upload } from 'lucide-react';
+import {
+    CheckCircle2,
+    Clock,
+    Download,
+    Eye,
+    FileText,
+    Search,
+    Upload,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { GlassButton } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -46,7 +55,11 @@ interface Props {
     };
 }
 
-export default function EmployeeDocuments({ employees, documents, stats }: Props) {
+export default function EmployeeDocuments({
+    employees,
+    documents,
+    stats,
+}: Props) {
     const [search, setSearch] = useState('');
     const [employeeFilter, setEmployeeFilter] = useState('all');
     const [previewDoc, setPreviewDoc] = useState<DocRow | null>(null);
@@ -59,7 +72,10 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
     const filtered = useMemo(() => {
         const term = search.trim().toLowerCase();
         return documents.filter((d) => {
-            if (employeeFilter !== 'all' && d.application_ulid !== employeeFilter) {
+            if (
+                employeeFilter !== 'all' &&
+                d.application_ulid !== employeeFilter
+            ) {
                 return false;
             }
             if (!term) {
@@ -90,7 +106,10 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                 setDocFile(null);
                 setUploadOpen(false);
             },
-            onError: () => toast.error('Upload failed. Ensure PDF/DOC/JPG/PNG under 10 MB.'),
+            onError: () =>
+                toast.error(
+                    'Upload failed. Ensure PDF/DOC/JPG/PNG under 10 MB.',
+                ),
             onFinish: () => setSubmitting(false),
         });
     };
@@ -104,7 +123,9 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                 preserveState: true,
                 onSuccess: () =>
                     toast.success(
-                        status === 'verified' ? 'Document verified.' : 'Re-upload requested.',
+                        status === 'verified'
+                            ? 'Document verified.'
+                            : 'Re-upload requested.',
                     ),
             },
         );
@@ -118,26 +139,39 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                 title="Employee Documents"
                 subtitle="Central encrypted repository of I-9 forms, photo IDs, employment agreements, and compliance records across all active employees."
                 actions={
-                    <Button
+                    <GlassButton
                         type="button"
                         size="sm"
+                        tint={0.3}
+                        icon={<Upload />}
+                        iconPosition="start"
                         onClick={() => setUploadOpen(true)}
                         disabled={employees.length === 0}
-                        style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
-                        className="h-9 rounded-xl text-xs font-bold text-white"
+                        className="text-white"
                     >
-                        <Upload className="mr-1.5 h-3.5 w-3.5" />
                         Upload Document
-                    </Button>
+                    </GlassButton>
                 }
             />
 
             <div className="ats-enter mx-auto w-full max-w-[1560px] space-y-5 px-5 py-5 sm:px-6">
                 <div className="grid gap-4 sm:grid-cols-3">
                     {[
-                        { label: 'Total Employee Files', value: stats.total, icon: FileText },
-                        { label: 'Verified by HR', value: stats.verified, icon: CheckCircle2 },
-                        { label: 'Pending Review', value: stats.pending, icon: Clock },
+                        {
+                            label: 'Total Employee Files',
+                            value: stats.total,
+                            icon: FileText,
+                        },
+                        {
+                            label: 'Verified by HR',
+                            value: stats.verified,
+                            icon: CheckCircle2,
+                        },
+                        {
+                            label: 'Pending Review',
+                            value: stats.pending,
+                            icon: Clock,
+                        },
                     ].map((kpi) => {
                         const Icon = kpi.icon;
                         return (
@@ -164,12 +198,15 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                 <section className="ats-surface p-5">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <h2 className="text-base font-bold text-slate-900">
-                            Encrypted Employee Document Vault ({filtered.length})
+                            Encrypted Employee Document Vault ({filtered.length}
+                            )
                         </h2>
                         <div className="flex flex-wrap items-center gap-2">
                             <select
                                 value={employeeFilter}
-                                onChange={(e) => setEmployeeFilter(e.target.value)}
+                                onChange={(e) =>
+                                    setEmployeeFilter(e.target.value)
+                                }
                                 className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700"
                             >
                                 <option value="all">All Employees</option>
@@ -214,7 +251,8 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                                             >
                                                 {doc.employee_name}
                                             </Link>{' '}
-                                            · {doc.original_name} · {doc.uploaded_at}
+                                            · {doc.original_name} ·{' '}
+                                            {doc.uploaded_at}
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-1.5">
@@ -248,7 +286,12 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                onClick={() => updateStatus(doc.ulid, 'verified')}
+                                                onClick={() =>
+                                                    updateStatus(
+                                                        doc.ulid,
+                                                        'verified',
+                                                    )
+                                                }
                                                 className="h-7 rounded-lg bg-emerald-600 text-[11px] text-white hover:bg-emerald-700"
                                             >
                                                 Approve
@@ -267,7 +310,8 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                     <DialogHeader>
                         <DialogTitle>Upload Employee Document</DialogTitle>
                         <DialogDescription className="text-xs">
-                            Upload a verified HR compliance document directly to an employee&apos;s file.
+                            Upload a verified HR compliance document directly to
+                            an employee&apos;s file.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleUpload} className="space-y-3 text-xs">
@@ -299,7 +343,9 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                             <Input
                                 type="file"
                                 accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
+                                onChange={(e) =>
+                                    setDocFile(e.target.files?.[0] ?? null)
+                                }
                                 required
                             />
                         </div>
@@ -311,7 +357,10 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                             >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={submitting || !docFile}>
+                            <Button
+                                type="submit"
+                                disabled={submitting || !docFile}
+                            >
                                 {submitting ? 'Uploading...' : 'Upload'}
                             </Button>
                         </div>
@@ -319,17 +368,23 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={previewDoc !== null} onOpenChange={(o) => !o && setPreviewDoc(null)}>
+            <Dialog
+                open={previewDoc !== null}
+                onOpenChange={(o) => !o && setPreviewDoc(null)}
+            >
                 <DialogContent className="max-w-4xl rounded-2xl">
                     <DialogHeader>
                         <DialogTitle>{previewDoc?.document_type}</DialogTitle>
                         <DialogDescription className="text-xs">
-                            {previewDoc?.employee_name} · {previewDoc?.original_name}
+                            {previewDoc?.employee_name} ·{' '}
+                            {previewDoc?.original_name}
                         </DialogDescription>
                     </DialogHeader>
                     {previewDoc && (
                         <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                            {['jpg', 'jpeg', 'png', 'webp'].includes(previewDoc.file_ext) ? (
+                            {['jpg', 'jpeg', 'png', 'webp'].includes(
+                                previewDoc.file_ext,
+                            ) ? (
                                 <img
                                     src={previewDoc.view_url}
                                     alt={previewDoc.original_name}
@@ -349,4 +404,3 @@ export default function EmployeeDocuments({ employees, documents, stats }: Props
         </div>
     );
 }
-

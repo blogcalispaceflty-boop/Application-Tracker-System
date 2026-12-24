@@ -1,138 +1,309 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, Contrast, Moon, ShieldCheck, Sun } from 'lucide-react';
+import {
+    ArrowRight,
+    CheckCircle2,
+    Contrast,
+    FileCheck2,
+    Layers,
+    Moon,
+    ShieldCheck,
+    SlidersHorizontal,
+    Sun,
+} from 'lucide-react';
 import { AtsLogoMark } from '@/components/ats-logo';
+import {
+    GlassButton,
+    GlassButtonGroup,
+    GlassButtonGroupItem,
+    GlassCard,
+} from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { useAtsTheme } from '@/hooks/use-ats-theme';
+import {
+    GLASS_BTN_SUBTLE,
+    sweepThemeChange,
+    sweepVisit,
+} from '@/lib/liquid-glass-theme';
 import type { AuthLayoutProps } from '@/types';
+
+const SHOWCASE_PILLARS = [
+    {
+        icon: Layers,
+        label: '01–09 Suite',
+        caption: 'Hiring to HRIS',
+    },
+    {
+        icon: ShieldCheck,
+        label: 'Proctored',
+        caption: 'Live assessments',
+    },
+    {
+        icon: FileCheck2,
+        label: 'E-Sign Ready',
+        caption: 'Instant offers',
+    },
+] as const;
 
 export default function AuthSimpleLayout({
     children,
     title,
     description,
 }: AuthLayoutProps) {
-    const { mode, cycleMode } = useAtsTheme();
+    const { mode, cycleMode, glassMode, setGlassMode } = useAtsTheme();
 
     return (
-        <div className="relative flex min-h-svh items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/80 px-4 py-10 sm:px-6 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12]">
-            {/* Subtle Ambient Glows */}
+        <div className="ats-auth-backdrop relative flex min-h-svh flex-col justify-between overflow-hidden bg-gradient-to-br from-[#F4F7FC] via-[#EAF1FB] to-[#E0EAF8] px-4 py-5 sm:px-6 sm:py-7 dark:from-[#060912] dark:via-[#0A1122] dark:to-[#060913]">
+            {/* Multi-layer ambient lighting for Liquid Glass refraction (auto-hidden in Regular UI mode) */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full opacity-20 blur-3xl"
+                className="ats-glass-ambient pointer-events-none absolute -top-40 -left-32 h-[480px] w-[480px] rounded-full opacity-28 blur-3xl"
                 style={{ backgroundColor: 'var(--ats-accent, #2563EB)' }}
             />
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-32 -bottom-32 h-96 w-96 rounded-full bg-amber-400/15 blur-3xl"
+                className="ats-glass-ambient pointer-events-none absolute -right-36 -bottom-40 h-[480px] w-[480px] rounded-full bg-cyan-400/25 blur-3xl dark:bg-indigo-500/20"
+            />
+            <div
+                aria-hidden="true"
+                className="ats-glass-ambient pointer-events-none absolute top-1/2 left-1/2 h-[340px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-300/15 blur-3xl dark:bg-blue-500/10"
             />
 
-            {/* Floating Top-Right Mode Switcher */}
-            <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
-                <button
-                    type="button"
-                    onClick={cycleMode}
-                    title={`Theme mode: ${mode} (click to switch)`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs backdrop-blur transition hover:bg-white dark:border-slate-800 dark:bg-slate-900/85 dark:text-slate-200 dark:hover:bg-slate-900"
+            {/* Minimal Apple-inspired Top Bar */}
+            <header className="relative z-20 mx-auto flex w-full max-w-[1060px] items-center justify-between gap-3">
+                <Link
+                    href="/"
+                    className="group inline-flex items-center gap-2.5 leading-none transition hover:opacity-90"
                 >
-                    {mode === 'light' ? (
-                        <Sun className="h-3.5 w-3.5 text-amber-500" />
-                    ) : mode === 'amoled' ? (
-                        <Contrast className="h-3.5 w-3.5 text-sky-400" />
-                    ) : (
-                        <Moon className="h-3.5 w-3.5 text-indigo-400" />
-                    )}
-                    <span className="capitalize">{mode}</span>
-                </button>
-            </div>
-
-            {/* Centered Modern Split Card */}
-            <div className="ats-surface relative z-10 grid w-full max-w-[980px] overflow-hidden rounded-3xl border border-slate-200/80 shadow-2xl shadow-slate-900/10 lg:grid-cols-12 dark:border-slate-800/80 dark:shadow-black/50">
-                {/* Left Column: Clean Auth Form */}
-                <div className="flex flex-col justify-between p-7 sm:p-10 lg:col-span-6 lg:p-11">
+                    <AtsLogoMark className="h-9 w-9" />
                     <div>
-                        {/* Brand Logo */}
-                        <Link href="/" className="inline-flex items-center gap-2.5 leading-none">
-                            <AtsLogoMark className="h-9 w-9" />
-                            <div>
-                                <div className="flex items-baseline gap-1.5">
-                                    <span className="text-lg font-extrabold tracking-[-0.03em] text-slate-900 dark:text-white">
-                                        ApplicantTrack
-                                    </span>
-                                    <span
-                                        className="text-xs font-black tracking-[0.08em]"
-                                        style={{ color: 'var(--ats-accent, #2563EB)' }}
-                                    >
-                                        ATS
-                                    </span>
-                                </div>
-                                <p className="mt-1 text-[9.5px] font-semibold tracking-[0.2em] text-slate-400 uppercase">
-                                    Talent &amp; HR Suite
-                                </p>
-                            </div>
-                        </Link>
+                        <div className="flex items-baseline gap-1.5">
+                            <span className="text-[17px] font-extrabold tracking-[-0.03em] text-slate-900 dark:text-white">
+                                ApplicantTrack
+                            </span>
+                            <span
+                                className="text-[11px] font-black tracking-[0.08em]"
+                                style={{
+                                    color: 'var(--ats-accent, #2563EB)',
+                                }}
+                            >
+                                ATS
+                            </span>
+                        </div>
+                        <p className="mt-0.5 text-[9.5px] font-semibold tracking-[0.2em] text-slate-500 uppercase dark:text-slate-400">
+                            Talent &amp; HR Suite
+                        </p>
+                    </div>
+                </Link>
 
-                        {/* Heading */}
-                        <div className="mt-8 space-y-1.5">
-                            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                                {title}
-                            </h1>
-                            {description && (
-                                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                                    {description}
-                                </p>
+                <GlassButtonGroup
+                    size="sm"
+                    aria-label="Display preferences"
+                >
+                    <GlassButtonGroupItem asChild>
+                        <button
+                            type="button"
+                            onClick={(e) =>
+                                sweepThemeChange(
+                                    () => {
+                                        cycleMode();
+                                    },
+                                    { control: e.currentTarget },
+                                )
+                            }
+                            aria-label={`Switch theme mode (currently ${mode})`}
+                            className="gap-1.5"
+                        >
+                            {mode === 'light' ? (
+                                <Sun className="size-3.5 text-amber-500" />
+                            ) : mode === 'amoled' ? (
+                                <Contrast className="size-3.5 text-sky-400" />
+                            ) : (
+                                <Moon className="size-3.5 text-indigo-400" />
                             )}
+                            <span className="capitalize">{mode}</span>
+                        </button>
+                    </GlassButtonGroupItem>
+
+                    <GlassButtonGroupItem asChild>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const next = !glassMode;
+                                setGlassMode(next);
+                                toast.success(
+                                    next
+                                        ? 'Liquid Glass UI enabled.'
+                                        : 'Switched to Regular UI mode.',
+                                );
+                            }}
+                            aria-label={
+                                glassMode
+                                    ? 'Switch to Regular UI'
+                                    : 'Enable Liquid Glass UI'
+                            }
+                            className="gap-1.5"
+                        >
+                            {glassMode ? (
+                                <SlidersHorizontal className="size-3.5 text-[var(--ats-accent,#2563EB)]" aria-hidden="true" />
+                            ) : (
+                                <Layers className="size-3.5 text-slate-500 dark:text-slate-300" />
+                            )}
+                            <span className="hidden sm:inline">
+                                {glassMode ? 'Glass' : 'Regular'}
+                            </span>
+                        </button>
+                    </GlassButtonGroupItem>
+                </GlassButtonGroup>
+            </header>
+
+            {/* Centered Flagship Split Auth Surface */}
+            <main className="relative z-10 mx-auto my-auto flex w-full max-w-[1060px] items-center justify-center py-6">
+                <div className="ats-surface ats-enter grid w-full overflow-hidden rounded-[30px] border border-black/[0.08] shadow-[0_24px_70px_-24px_rgba(15,23,42,0.18)] lg:grid-cols-12 dark:border-white/[0.1] dark:shadow-[0_28px_80px_-24px_rgba(0,0,0,0.65)]">
+                    {/* Left Column: Focused Auth Form */}
+                    <div className="flex flex-col justify-between p-7 sm:p-10 lg:col-span-6 lg:p-12">
+                        <div>
+                            <div className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.07] bg-slate-100/80 px-3 py-1 text-[11px] font-semibold text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-slate-300">
+                                <span
+                                    className="size-1.5 rounded-full"
+                                    style={{
+                                        backgroundColor:
+                                            'var(--ats-accent, #2563EB)',
+                                    }}
+                                />
+                                Workspace Authentication
+                            </div>
+
+                            <div className="mt-5 space-y-1.5">
+                                <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] text-slate-900 sm:text-[28px] dark:text-white">
+                                    {title}
+                                </h1>
+                                {description && (
+                                    <p className="text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                        {description}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="mt-7">{children}</div>
                         </div>
 
-                        {/* Form Content */}
-                        <div className="mt-7">{children}</div>
+                        {/* Footer Public Apply Callout */}
+                        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
+                            <div>
+                                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                    Applying for an open position?
+                                </p>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Submit your application directly without an
+                                    account.
+                                </p>
+                            </div>
+                            <GlassButton
+                                size="sm"
+                                material="clear"
+                                iconPosition="end"
+                                icon={<ArrowRight className="size-3.5" />}
+                                onClick={(e) =>
+                                    sweepVisit('/screening-form', {
+                                        control: e.currentTarget,
+                                    })
+                                }
+                                className={GLASS_BTN_SUBTLE}
+                            >
+                                Apply Now
+                            </GlassButton>
+                        </div>
                     </div>
 
-                    {/* Footer Link */}
-                    <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                        <span>Looking for an open role?</span>
-                        <Link
-                            href="/apply"
-                            className="inline-flex items-center gap-1 font-semibold transition hover:opacity-80"
-                            style={{ color: 'var(--ats-accent, #2563EB)' }}
-                        >
-                            Public Apply Form
-                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
+                    {/* Right Column: Full-Bleed Editorial Image Panel with Liquid Glass Showcase */}
+                    <div className="relative hidden min-h-[580px] flex-col justify-between overflow-hidden p-6 lg:col-span-6 lg:flex">
+                        <div
+                            aria-hidden="true"
+                            className="ats-auth-hero absolute inset-0 bg-cover bg-center"
+                        />
+                        <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-[#071324]/92 via-[#091a30]/45 to-[#071324]/20"
+                        />
+
+                        {/* Top Floating Security Indicator */}
+                        <div className="relative z-10 flex items-center justify-between gap-2">
+                            <GlassCard
+                                tint={0.42}
+                                blur={8}
+                                className="ats-auth-glass-card rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-white"
+                            >
+                                <span className="inline-flex items-center gap-1.5">
+                                    <CheckCircle2 className="size-3.5 text-emerald-400" />
+                                    All Systems Operational
+                                </span>
+                            </GlassCard>
+
+                            <GlassCard
+                                tint={0.42}
+                                blur={8}
+                                className="ats-auth-glass-card rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-white"
+                            >
+                                <span className="inline-flex items-center gap-1.5">
+                                    <ShieldCheck className="size-3.5 text-sky-300" />
+                                    AES-256 Encrypted
+                                </span>
+                            </GlassCard>
+                        </div>
+
+                        {/* Bottom Liquid Glass Editorial Stack */}
+                        <div className="relative z-10 space-y-3">
+                            <GlassCard
+                                tint={0.44}
+                                blur={10}
+                                className="ats-auth-glass-card rounded-[24px] p-5 text-white"
+                            >
+                                <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
+                                    Unified Recruiting &amp; HRIS Platform
+                                </p>
+                                <h2 className="mt-1.5 text-[19px] leading-snug font-bold tracking-[-0.015em] text-white">
+                                    Smart hiring, proctored assessments &amp;
+                                    effortless onboarding.
+                                </h2>
+                                <p className="mt-2 text-xs leading-relaxed text-slate-100/90">
+                                    Built for high-velocity recruiting teams and
+                                    candidates — real-time pipeline visibility,
+                                    automated e-signatures, and encrypted
+                                    document compliance.
+                                </p>
+                            </GlassCard>
+
+                            <div className="grid grid-cols-3 gap-2.5">
+                                {SHOWCASE_PILLARS.map((pillar) => {
+                                    const Icon = pillar.icon;
+                                    return (
+                                        <GlassCard
+                                            key={pillar.label}
+                                            tint={0.42}
+                                            blur={8}
+                                            className="ats-auth-glass-card rounded-2xl p-3 text-white"
+                                        >
+                                            <Icon className="size-4 text-sky-300" />
+                                            <p className="mt-2 text-xs font-bold tracking-tight text-white">
+                                                {pillar.label}
+                                            </p>
+                                            <p className="mt-0.5 text-[10.5px] text-slate-200/80">
+                                                {pillar.caption}
+                                            </p>
+                                        </GlassCard>
+                                    );
+                                })}
+                            </div>
+                        </div>
                     </div>
                 </div>
+            </main>
 
-                {/* Right Column: Full-Bleed Editorial Image Panel */}
-                <div className="relative hidden min-h-[540px] overflow-hidden lg:col-span-6 lg:block">
-                    <img
-                        src="/images/ats/hero-banner.jpg"
-                        alt="ApplicantTrack ATS Workspace"
-                        className="absolute inset-0 h-full w-full object-cover object-center"
-                    />
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#081726]/95 via-[#081726]/45 to-[#081726]/20"
-                    />
-
-                    {/* Top Floating Security Pill */}
-                    <div className="relative z-10 flex justify-end p-6">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/35 px-3.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md">
-                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                            Enterprise Encrypted ATS
-                        </span>
-                    </div>
-
-                    {/* Bottom Glass Editorial Caption */}
-                    <div className="absolute inset-x-6 bottom-6 z-10 rounded-2xl border border-white/15 bg-black/45 p-5 text-white backdrop-blur-md">
-                        <p className="text-[10px] font-bold tracking-[0.18em] text-amber-300 uppercase">
-                            01–09 Complete Hiring &amp; HRIS
-                        </p>
-                        <h2 className="mt-1.5 text-lg font-bold leading-snug tracking-tight">
-                            Smart hiring, proctored assessments &amp; effortless onboarding.
-                        </h2>
-                        <p className="mt-1.5 text-xs leading-relaxed text-slate-200/85">
-                            Built for modern recruiting teams and candidates — real-time pipeline updates, automated e-signatures, and secure document verification.
-                        </p>
-                    </div>
-                </div>
-            </div>
+            {/* Minimal Bottom Copyright / Trust Strip */}
+            <footer className="relative z-10 mx-auto flex w-full max-w-[1060px] items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>&copy; {new Date().getFullYear()} ApplicantTrack ATS</span>
+                <span>Protected by enterprise RBAC &amp; encrypted PII</span>
+            </footer>
         </div>
     );
 }

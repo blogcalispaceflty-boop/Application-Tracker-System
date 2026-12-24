@@ -73,6 +73,7 @@ class ApplicationIngestionService
                     $candidate->email,
                     $applicationAttributes['position_applied_for'],
                     $applicationAttributes['applicant_signature'],
+                    hash('sha256', (string) ($applicationAttributes['applicant_signature_data'] ?? '')),
                     $applicationAttributes['signed_at']->toIso8601String(),
                 ]));
             }

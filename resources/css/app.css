@@ -9,11 +9,11 @@
 
 @theme {
     --font-sans:
-        'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif,
+        ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
     --font-mono:
-        'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
         monospace;
 
     --radius-lg: var(--radius);
@@ -62,6 +62,12 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@media (width >= 64rem) {
+    .ats-auth-hero {
+        background-image: url('../../public/images/ats/hero-banner.webp');
+    }
 }
 
 :root {
@@ -156,14 +162,16 @@
     --ats-teal: #0d9488;
     --ats-sky: #2563eb;
     --ats-amber: #f59e0b;
-    --ats-canvas: #f3f6fa;
-    --ats-surface: #ffffff;
-    --ats-surface-subtle: #f8fafc;
-    --ats-border: #e2e8f0;
+    --ats-canvas: #eef3fb;
+    --ats-surface: rgba(255, 255, 255, 0.72);
+    --ats-surface-subtle: rgba(241, 245, 251, 0.72);
+    --ats-border: rgba(255, 255, 255, 0.65);
+    --ats-border-subtle: rgba(15, 23, 42, 0.08);
     --ats-accent: #2563eb;
     --ats-accent-pill: #38bdf8;
     --ats-sidebar-bg: #0b1221;
-    --ats-header-bg: rgba(255, 255, 255, 0.92);
+    --ats-header-bg: rgba(248, 250, 252, 0.72);
+    --glass-tint: #ffffff;
 }
 
 .ats-accent-bar {
@@ -182,11 +190,13 @@
 
 /* Standard Dark Mode */
 .dark {
-    --ats-canvas: #0b1120;
-    --ats-surface: #111827;
-    --ats-surface-subtle: #1e293b;
-    --ats-border: #1e293b;
-    --ats-header-bg: rgba(17, 24, 39, 0.92);
+    --ats-canvas: #080d19;
+    --ats-surface: rgba(15, 23, 42, 0.68);
+    --ats-surface-subtle: rgba(21, 30, 46, 0.72);
+    --ats-border: rgba(255, 255, 255, 0.12);
+    --ats-border-subtle: rgba(255, 255, 255, 0.08);
+    --ats-header-bg: rgba(11, 17, 32, 0.72);
+    --glass-tint: #162033;
 }
 
 /* True AMOLED Pure Black Mode (#000000) */
@@ -206,7 +216,8 @@
     --ats-surface-subtle: #111318;
     --ats-border: #1c1f26;
     --ats-sidebar-bg: #000000;
-    --ats-header-bg: rgba(0, 0, 0, 0.95);
+    --ats-header-bg: rgba(0, 0, 0, 0.92);
+    --glass-tint: #0d1017;
 }
 
 @keyframes atsFadeUp {
@@ -214,6 +225,7 @@
         opacity: 0;
         transform: translateY(8px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -225,21 +237,17 @@
 }
 
 .ats-sidebar {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--ats-accent) 16%, var(--ats-sidebar-bg)) 0%,
-        var(--ats-sidebar-bg) 28%,
-        color-mix(in srgb, var(--ats-sidebar-bg) 92%, #000000) 100%
-    );
+    background: linear-gradient(180deg,
+            color-mix(in srgb, var(--ats-accent) 16%, var(--ats-sidebar-bg)) 0%,
+            var(--ats-sidebar-bg) 28%,
+            color-mix(in srgb, var(--ats-sidebar-bg) 92%, #000000) 100%);
 }
 
 .dark.amoled .ats-sidebar {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--ats-accent) 12%, #000000) 0%,
-        #000000 32%,
-        #000000 100%
-    );
+    background: linear-gradient(180deg,
+            color-mix(in srgb, var(--ats-accent) 12%, #000000) 0%,
+            #000000 32%,
+            #000000 100%);
 }
 
 /* Slim, Modern, Theme-Aware Scrollbars */
@@ -298,25 +306,82 @@
 }
 
 .ats-sidebar nav:hover::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--ats-accent-pill) 55%, rgba(255, 255, 255, 0.2));
+    background-color: color-mix(in srgb,
+            var(--ats-accent-pill) 55%,
+            rgba(255, 255, 255, 0.2));
 }
 
 .ats-header {
     background-color: var(--ats-header-bg);
-    border-color: var(--ats-border);
+    border-color: var(--ats-border-subtle, var(--ats-border));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 .ats-surface {
     background-color: var(--ats-surface);
     border: 1px solid var(--ats-border);
-    border-radius: 1rem;
+    border-radius: 1.5rem;
     box-shadow:
-        0 1px 2px rgba(15, 23, 42, 0.04),
-        0 4px 16px -4px rgba(15, 23, 42, 0.05);
+        0 1px 0 rgba(255, 255, 255, 0.7) inset,
+        0 1px 3px rgba(15, 23, 42, 0.05),
+        0 12px 30px -12px rgba(15, 23, 42, 0.08);
+}
+
+.ats-glass-card {
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(255, 255, 255, 0.76) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 1.75rem;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.9) inset,
+        0 2px 6px rgba(15, 23, 42, 0.04),
+        0 16px 36px -14px rgba(15, 23, 42, 0.1);
+}
+
+.dark .ats-glass-card {
+    background: linear-gradient(
+        180deg,
+        rgba(30, 41, 59, 0.78) 0%,
+        rgba(15, 23, 42, 0.72) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.1) inset,
+        0 16px 36px -14px rgba(0, 0, 0, 0.5);
+}
+
+.dark.amoled .ats-glass-card {
+    background: linear-gradient(
+        180deg,
+        rgba(18, 22, 31, 0.92) 0%,
+        rgba(8, 10, 15, 0.92) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+/* Rich multi-point ambient backdrop on Liquid Glass canvas so clear controls refract colour */
+.ats-shell main {
+    background-image:
+        radial-gradient(ellipse 65% 45% at 10% 4%,
+            color-mix(in srgb, var(--ats-accent) 16%, transparent),
+            transparent 62%),
+        radial-gradient(ellipse 55% 40% at 88% 8%,
+            color-mix(in srgb, var(--ats-accent-pill) 18%, transparent),
+            transparent 58%),
+        radial-gradient(ellipse 55% 45% at 50% 70%,
+            color-mix(in srgb, var(--ats-accent) 9%, transparent),
+            transparent 65%);
 }
 
 .dark .ats-surface {
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.08) inset,
+        0 14px 36px -12px rgba(0, 0, 0, 0.45);
 }
 
 .dark.amoled .ats-surface {
@@ -354,129 +419,287 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--ats-accent) 25%, transparent) !important;
 }
 
-/* Comprehensive Dark & AMOLED Whole-Page Surface + Text + Badge Adaptation */
+/* Ensure every Liquid Glass host establishes a positioning context so its absolute WebGL2 canvas never escapes to an ancestor */
+[data-glass-host]:not(.fixed):not(.absolute):not(.sticky) {
+    position: relative;
+    isolation: isolate;
+}
+
+/* Liquid Glass Inputs & Search: keep inner native <input> borderless, transparent on browser autofill, and apply a clean pill focus ring on the outer glass capsule */
+[data-glass-host] input,
+[data-glass-host] input:focus,
+[data-glass-host] input:focus-visible,
+.ats-shell [data-glass-host] input,
+.ats-shell [data-glass-host] input:focus,
+.ats-shell [data-glass-host] input:focus-visible,
+.dark .ats-shell [data-glass-host] input,
+.dark .ats-shell [data-glass-host] input:focus {
+    border: 0 !important;
+    border-color: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+[data-glass-host] input:-webkit-autofill,
+[data-glass-host] input:-webkit-autofill:hover,
+[data-glass-host] input:-webkit-autofill:focus,
+[data-glass-host] input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+    box-shadow: 0 0 0 1000px transparent inset !important;
+    -webkit-text-fill-color: currentColor !important;
+    caret-color: currentColor !important;
+    background-color: transparent !important;
+    transition: background-color 999999s ease-in-out 0s !important;
+}
+
+[data-glass-host]:has(input:focus) {
+    box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--ats-accent, #2563eb) 42%, transparent),
+        0 6px 20px -6px color-mix(in srgb, var(--ats-accent, #2563eb) 28%, transparent);
+    transition: box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Inline toolbar GlassSelect: keeps the accessible label for screen readers while removing its layout height & gap so the 48px trigger aligns pixel-perfectly with GlassTabs and GlassInput */
+.glass-select-inline {
+    gap: 0 !important;
+}
+
+.glass-select-inline> :first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
+/* Comprehensive Dark & AMOLED Whole-Page + Dialog/Sheet Surface + Text + Badge Adaptation */
 .dark .ats-shell {
     background-color: var(--ats-canvas);
     color: #f1f5f9;
 }
 
-.dark .ats-shell .ats-surface,
-.dark .ats-shell .bg-white,
-.dark .ats-shell .bg-white\/95 {
+.dark [role='dialog']:not([data-glass-popup]) {
+    background-color: var(--ats-surface) !important;
+    border-color: var(--ats-border) !important;
+    color: #f1f5f9 !important;
+}
+
+.dark :is(.ats-shell, [role='dialog']) .ats-surface,
+.dark :is(.ats-shell, [role='dialog']) .bg-white:not([data-glass-host]):not([data-glass-popup]),
+.dark :is(.ats-shell, [role='dialog']) .bg-white\/95:not([data-glass-host]):not([data-glass-popup]),
+.dark :is(.ats-shell, [role='dialog']) .bg-white\/90:not([data-glass-host]):not([data-glass-popup]),
+.dark :is(.ats-shell, [role='dialog']) .bg-white\/85:not([data-glass-host]):not([data-glass-popup]),
+.dark :is(.ats-shell, [role='dialog']) .bg-white\/80:not([data-glass-host]):not([data-glass-popup]),
+.dark :is(.ats-shell, [role='dialog']) .bg-white\/75:not([data-glass-host]):not([data-glass-popup]),
+.dark :is(.ats-shell, [role='dialog']) .bg-white\/70:not([data-glass-host]):not([data-glass-popup]) {
     background-color: var(--ats-surface) !important;
     border-color: var(--ats-border) !important;
 }
 
-.dark .ats-shell .bg-slate-50,
-.dark .ats-shell .bg-slate-50\/50,
-.dark .ats-shell .bg-slate-50\/60,
-.dark .ats-shell .bg-slate-50\/70,
-.dark .ats-shell .bg-slate-50\/80,
-.dark .ats-shell .bg-slate-50\/90,
-.dark .ats-shell .bg-slate-100,
-.dark .ats-shell .bg-slate-200,
-.dark .ats-shell .bg-slate-200\/80 {
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/30,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/40,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/50,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/60,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/80,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/90,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-100,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-100\/60,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-100\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-100\/80,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-200,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-200\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-slate-200\/80 {
     background-color: var(--ats-surface-subtle) !important;
 }
 
-.dark .ats-shell thead tr {
+.dark :is(.ats-shell, [role='dialog']) .hover\:bg-slate-50:hover,
+.dark :is(.ats-shell, [role='dialog']) .hover\:bg-slate-50\/70:hover,
+.dark :is(.ats-shell, [role='dialog']) .hover\:bg-slate-100:hover,
+.dark :is(.ats-shell, [role='dialog']) .hover\:bg-slate-100\/80:hover,
+.dark :is(.ats-shell, [role='dialog']) .hover\:bg-white:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.dark :is(.ats-shell, [role='dialog']) thead tr {
     background-color: var(--ats-surface-subtle) !important;
 }
 
-.dark .ats-shell tbody tr:hover {
-    background-color: color-mix(in srgb, var(--ats-accent) 10%, var(--ats-surface)) !important;
+.dark :is(.ats-shell, [role='dialog']) tbody tr:hover {
+    background-color: color-mix(in srgb,
+            var(--ats-accent) 10%,
+            var(--ats-surface)) !important;
 }
 
-.dark .ats-shell input,
-.dark .ats-shell select,
-.dark .ats-shell textarea {
+.dark :is(.ats-shell, [role='dialog']) input:not([data-glass-host] input):not([type='checkbox']):not([type='radio']),
+.dark :is(.ats-shell, [role='dialog']) select,
+.dark :is(.ats-shell, [role='dialog']) textarea {
     background-color: var(--ats-surface-subtle) !important;
     border-color: var(--ats-border) !important;
     color: #f8fafc !important;
 }
 
-.dark .ats-shell .bg-blue-50,
-.dark .ats-shell .bg-blue-50\/80,
-.dark .ats-shell .bg-sky-50,
-.dark .ats-shell .bg-sky-50\/70,
-.dark .ats-shell .bg-sky-50\/60 {
-    background-color: color-mix(in srgb, var(--ats-accent) 18%, transparent) !important;
+.dark :is(.ats-shell, [role='dialog']) .bg-blue-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-blue-50\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-blue-50\/80,
+.dark :is(.ats-shell, [role='dialog']) .bg-blue-100,
+.dark :is(.ats-shell, [role='dialog']) .bg-sky-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-sky-50\/50,
+.dark :is(.ats-shell, [role='dialog']) .bg-sky-50\/60,
+.dark :is(.ats-shell, [role='dialog']) .bg-sky-50\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-sky-100,
+.dark :is(.ats-shell, [role='dialog']) .bg-cyan-50 {
+    background-color: color-mix(in srgb,
+            var(--ats-accent) 18%,
+            transparent) !important;
     color: #bae6fd !important;
 }
 
-.dark .ats-shell .bg-emerald-50,
-.dark .ats-shell .bg-emerald-50\/70,
-.dark .ats-shell .bg-emerald-100,
-.dark .ats-shell .bg-teal-50,
-.dark .ats-shell .bg-teal-50\/70 {
+.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50\/40,
+.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50\/60,
+.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50\/80,
+.dark :is(.ats-shell, [role='dialog']) .bg-emerald-100,
+.dark :is(.ats-shell, [role='dialog']) .bg-green-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-teal-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-teal-50\/70 {
     background-color: rgba(16, 185, 129, 0.16) !important;
     color: #6ee7b7 !important;
 }
 
-.dark .ats-shell .bg-amber-50,
-.dark .ats-shell .bg-amber-50\/70,
-.dark .ats-shell .bg-amber-100,
-.dark .ats-shell .bg-orange-50 {
+.dark :is(.ats-shell, [role='dialog']) .bg-amber-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-amber-50\/60,
+.dark :is(.ats-shell, [role='dialog']) .bg-amber-50\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-amber-50\/80,
+.dark :is(.ats-shell, [role='dialog']) .bg-amber-100,
+.dark :is(.ats-shell, [role='dialog']) .bg-yellow-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-orange-50 {
     background-color: rgba(245, 158, 11, 0.16) !important;
     color: #fcd34d !important;
 }
 
-.dark .ats-shell .bg-indigo-50,
-.dark .ats-shell .bg-indigo-100 {
+.dark :is(.ats-shell, [role='dialog']) .bg-indigo-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-indigo-50\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-indigo-50\/80,
+.dark :is(.ats-shell, [role='dialog']) .bg-indigo-100,
+.dark :is(.ats-shell, [role='dialog']) .bg-violet-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-purple-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-purple-100 {
     background-color: rgba(99, 102, 241, 0.18) !important;
     color: #c7d2fe !important;
 }
 
-.dark .ats-shell .bg-rose-50 {
+.dark :is(.ats-shell, [role='dialog']) .bg-rose-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-rose-50\/60,
+.dark :is(.ats-shell, [role='dialog']) .bg-rose-50\/70,
+.dark :is(.ats-shell, [role='dialog']) .bg-rose-100,
+.dark :is(.ats-shell, [role='dialog']) .bg-red-50,
+.dark :is(.ats-shell, [role='dialog']) .bg-red-100 {
     background-color: rgba(244, 63, 94, 0.16) !important;
     color: #fda4af !important;
 }
 
-.dark .ats-shell .border-slate-100,
-.dark .ats-shell .border-slate-200,
-.dark .ats-shell .border-slate-200\/80,
-.dark .ats-shell .border-blue-100,
-.dark .ats-shell .border-sky-100,
-.dark .ats-shell .border-emerald-100,
-.dark .ats-shell .border-amber-100,
-.dark .ats-shell .border-teal-200,
-.dark .ats-shell .ring-slate-200,
-.dark .ats-shell .ring-slate-200\/70,
-.dark .ats-shell .ring-blue-100,
-.dark .ats-shell .ring-sky-100,
-.dark .ats-shell .ring-emerald-100,
-.dark .ats-shell .ring-amber-100 {
+.dark :is(.ats-shell, [role='dialog']) .border-slate-100,
+.dark :is(.ats-shell, [role='dialog']) .border-slate-200,
+.dark :is(.ats-shell, [role='dialog']) .border-slate-200\/60,
+.dark :is(.ats-shell, [role='dialog']) .border-slate-200\/70,
+.dark :is(.ats-shell, [role='dialog']) .border-slate-200\/80,
+.dark :is(.ats-shell, [role='dialog']) .border-slate-300,
+.dark :is(.ats-shell, [role='dialog']) .border-blue-100,
+.dark :is(.ats-shell, [role='dialog']) .border-blue-200,
+.dark :is(.ats-shell, [role='dialog']) .border-sky-100,
+.dark :is(.ats-shell, [role='dialog']) .border-sky-200,
+.dark :is(.ats-shell, [role='dialog']) .border-cyan-200,
+.dark :is(.ats-shell, [role='dialog']) .border-emerald-100,
+.dark :is(.ats-shell, [role='dialog']) .border-emerald-200,
+.dark :is(.ats-shell, [role='dialog']) .border-amber-100,
+.dark :is(.ats-shell, [role='dialog']) .border-amber-200,
+.dark :is(.ats-shell, [role='dialog']) .border-indigo-200,
+.dark :is(.ats-shell, [role='dialog']) .border-violet-200,
+.dark :is(.ats-shell, [role='dialog']) .border-purple-200,
+.dark :is(.ats-shell, [role='dialog']) .border-rose-200,
+.dark :is(.ats-shell, [role='dialog']) .border-teal-200,
+.dark :is(.ats-shell, [role='dialog']) .ring-slate-200,
+.dark :is(.ats-shell, [role='dialog']) .ring-slate-200\/70,
+.dark :is(.ats-shell, [role='dialog']) .ring-blue-100,
+.dark :is(.ats-shell, [role='dialog']) .ring-sky-100,
+.dark :is(.ats-shell, [role='dialog']) .ring-emerald-100,
+.dark :is(.ats-shell, [role='dialog']) .ring-amber-100 {
     border-color: var(--ats-border) !important;
     --tw-ring-color: var(--ats-border) !important;
 }
 
-.dark .ats-shell .divide-slate-100 > :not(:last-child) {
+.dark :is(.ats-shell, [role='dialog']) .divide-slate-100 > :not(:last-child),
+.dark :is(.ats-shell, [role='dialog']) .divide-slate-200 > :not(:last-child) {
     border-color: var(--ats-border) !important;
 }
 
-.dark .ats-shell .text-slate-900,
-.dark .ats-shell .text-\[\#081726\],
-.dark .ats-shell .text-\[\#0B1F33\] {
+.dark :is(.ats-shell, [role='dialog']) .text-slate-900,
+.dark :is(.ats-shell, [role='dialog']) .text-\[\#081726\],
+.dark :is(.ats-shell, [role='dialog']) .text-\[\#0B1F33\] {
     color: #f8fafc !important;
 }
 
-.dark .ats-shell .text-slate-800,
-.dark .ats-shell .text-slate-700 {
+.dark :is(.ats-shell, [role='dialog']) .text-slate-800,
+.dark :is(.ats-shell, [role='dialog']) .text-slate-700 {
     color: #e2e8f0 !important;
 }
 
-.dark .ats-shell .text-slate-600,
-.dark .ats-shell .text-slate-500 {
+.dark :is(.ats-shell, [role='dialog']) .text-slate-600,
+.dark :is(.ats-shell, [role='dialog']) .text-slate-500 {
+    color: #cbd5e1 !important;
+}
+
+.dark :is(.ats-shell, [role='dialog']) .text-slate-400 {
     color: #94a3b8 !important;
 }
 
-/* Subtle accent-tinted ambient glow at the top of Dark / AMOLED canvas */
+.dark :is(.ats-shell, [role='dialog']) .text-emerald-800,
+.dark :is(.ats-shell, [role='dialog']) .text-emerald-700 {
+    color: #6ee7b7 !important;
+}
+
+.dark :is(.ats-shell, [role='dialog']) .text-amber-800,
+.dark :is(.ats-shell, [role='dialog']) .text-amber-700 {
+    color: #fcd34d !important;
+}
+
+.dark :is(.ats-shell, [role='dialog']) .text-blue-800,
+.dark :is(.ats-shell, [role='dialog']) .text-blue-700,
+.dark :is(.ats-shell, [role='dialog']) .text-sky-800,
+.dark :is(.ats-shell, [role='dialog']) .text-sky-700 {
+    color: #7dd3fc !important;
+}
+
+.dark :is(.ats-shell, [role='dialog']) .text-indigo-800,
+.dark :is(.ats-shell, [role='dialog']) .text-indigo-700,
+.dark :is(.ats-shell, [role='dialog']) .text-purple-800,
+.dark :is(.ats-shell, [role='dialog']) .text-purple-700,
+.dark :is(.ats-shell, [role='dialog']) .text-violet-700 {
+    color: #c7d2fe !important;
+}
+
+.dark :is(.ats-shell, [role='dialog']) .text-rose-800,
+.dark :is(.ats-shell, [role='dialog']) .text-rose-700 {
+    color: #fda4af !important;
+}
+
+/* Subtle accent-tinted ambient glow on Dark / AMOLED canvas so clear Liquid Glass refracts colour */
 .dark .ats-shell main {
-    background-image: radial-gradient(
-        ellipse 70% 35% at 50% 0%,
-        color-mix(in srgb, var(--ats-accent) 14%, transparent),
-        transparent 70%
-    );
+    background-image:
+        radial-gradient(ellipse 65% 42% at 14% 4%,
+            color-mix(in srgb, var(--ats-accent) 20%, transparent),
+            transparent 65%),
+        radial-gradient(ellipse 55% 38% at 86% 10%,
+            color-mix(in srgb, var(--ats-accent-pill) 15%, transparent),
+            transparent 62%);
 }
 
 .ats-surface-interactive {
@@ -503,124 +726,57 @@
     }
 }
 
-/* ============================================================================
-   High-Contrast Sonner Toaster Styles (Light, Dark & AMOLED Themes)
-   ============================================================================ */
-[data-sonner-toaster] [data-sonner-toast] {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    border: 1px solid #cbd5e1 !important;
-    border-radius: 0.875rem !important;
-    box-shadow:
-        0 10px 30px -6px rgba(15, 23, 42, 0.16),
-        0 4px 10px -2px rgba(15, 23, 42, 0.08) !important;
+
+/* ==========================================================================
+   Regular UI Mode (Liquid Glass Disabled: html[data-glass-mode="off"])
+   Restores exact original main-branch tokens and flat surfaces across
+   Light, Dark, and AMOLED modes.
+   ========================================================================== */
+
+html[data-glass-mode='off'] {
+    --ats-canvas: #f3f6fa;
+    --ats-surface: #ffffff;
+    --ats-surface-subtle: #f8fafc;
+    --ats-border: #e2e8f0;
+    --ats-header-bg: rgba(255, 255, 255, 0.92);
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-title] {
-    color: #0f172a !important;
-    font-weight: 700 !important;
-    font-size: 0.8125rem !important;
+html.dark[data-glass-mode='off'] {
+    --ats-canvas: #0b1120;
+    --ats-surface: #111827;
+    --ats-surface-subtle: #1e293b;
+    --ats-border: #1e293b;
+    --ats-header-bg: rgba(17, 24, 39, 0.92);
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-description] {
-    color: #475569 !important;
-    font-size: 0.75rem !important;
+html.dark.amoled[data-glass-mode='off'] {
+    --ats-canvas: #000000;
+    --ats-surface: #080a0f;
+    --ats-surface-subtle: #111318;
+    --ats-border: #1c1f26;
+    --ats-header-bg: rgba(0, 0, 0, 0.95);
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
-    background: #f8fafc !important;
-    color: #475569 !important;
-    border-color: #cbd5e1 !important;
+html[data-glass-mode='off'] .ats-shell main {
+    background-image: none !important;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type='success'] {
-    border-left: 4px solid #10b981 !important;
+html[data-glass-mode='off'] .ats-header {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
-    color: #059669 !important;
+html[data-glass-mode='off'] .ats-surface {
+    border-radius: 1rem;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type='error'] {
-    border-left: 4px solid #ef4444 !important;
+html.dark[data-glass-mode='off'] .ats-surface {
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
-    color: #dc2626 !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='warning'] {
-    border-left: 4px solid #f59e0b !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='warning'] [data-icon] {
-    color: #d97706 !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='info'] {
-    border-left: 4px solid var(--ats-accent, #2563eb) !important;
-}
-
-[data-sonner-toaster] [data-sonner-toast][data-type='info'] [data-icon] {
-    color: var(--ats-accent, #2563eb) !important;
-}
-
-/* Dark Mode Toasts */
-.dark [data-sonner-toaster] [data-sonner-toast] {
-    background: #111827 !important;
-    color: #f8fafc !important;
-    border: 1px solid #334155 !important;
-    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.55) !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast] [data-title] {
-    color: #f8fafc !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast] [data-description] {
-    color: #cbd5e1 !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast] [data-close-button] {
-    background: #1e293b !important;
-    color: #e2e8f0 !important;
-    border-color: #334155 !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast][data-type='success'] [data-icon] {
-    color: #34d399 !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] {
-    color: #f87171 !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast][data-type='warning'] [data-icon] {
-    color: #fbbf24 !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast][data-type='info'] [data-icon] {
-    color: var(--ats-accent-pill, #38bdf8) !important;
-}
-
-/* AMOLED Pure Black Mode Toasts */
-.dark.amoled [data-sonner-toaster] [data-sonner-toast] {
-    background: #0b0e14 !important;
-    color: #ffffff !important;
-    border: 1px solid #272c38 !important;
-    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.85) !important;
-}
-
-.dark.amoled [data-sonner-toaster] [data-sonner-toast] [data-title] {
-    color: #ffffff !important;
-}
-
-.dark.amoled [data-sonner-toaster] [data-sonner-toast] [data-description] {
-    color: #cbd5e1 !important;
-}
-
-.dark.amoled [data-sonner-toaster] [data-sonner-toast] [data-close-button] {
-    background: #161b26 !important;
-    color: #f8fafc !important;
-    border-color: #272c38 !important;
+html.dark.amoled[data-glass-mode='off'] .ats-surface {
+    box-shadow: none;
 }

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStage;
 use App\Enums\ApplicationStatus;
+use App\Mail\AssessmentInviteMail;
 use App\Models\Application;
+use App\Models\AppSetting;
 use App\Models\AssessmentQuestion;
 use App\Models\AssessmentSetting;
 use App\Models\AuditLog;
@@ -13,8 +15,11 @@ use App\Services\Assessments\DocxQuestionParser;
 use App\Services\Cache\AtsCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class AssessmentAdminController extends Controller
 {
@@ -72,6 +77,28 @@ class AssessmentAdminController extends Controller
         $validated['department'] = trim((string) ($validated['department'] ?? '')) ?: 'General';
 
         AssessmentQuestion::query()->create($validated);
+
+        return back();
+    }
+
+    public function updateQuestion(Request $request, AssessmentQuestion $question): RedirectResponse
+    {
+        $validated = $request->validate([
+            'department' => ['nullable', 'string', 'max:120'],
+            'category' => ['required', 'string', 'max:100'],
+            'difficulty' => ['required', 'in:easy,medium,hard'],
+            'question_text' => ['required', 'string', 'max:2000'],
+            'option_a' => ['required', 'string', 'max:255'],
+            'option_b' => ['required', 'string', 'max:255'],
+            'option_c' => ['required', 'string', 'max:255'],
+            'option_d' => ['required', 'string', 'max:255'],
+            'correct_option' => ['required', 'in:A,B,C,D'],
+            'marks' => ['required', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $validated['department'] = trim((string) ($validated['department'] ?? '')) ?: 'General';
+
+        $question->update($validated);
 
         return back();
     }
@@ -246,15 +273,52 @@ class AssessmentAdminController extends Controller
      */
     public function approveAndInvite(Request $request, Application $application): RedirectResponse
     {
+        if ($application->assessmentAttempts()->where('passed', true)->exists()) {
+            return back()->withErrors([
+                'assessment' => 'This candidate has already passed the assessment. The invite link is disabled.',
+            ]);
+        }
+
         $token = Str::random(64);
+        $expiresAt = now()->addDays(7);
+
+        $application->loadMissing('candidate');
 
         $application->update([
             'stage' => ApplicationStage::Assessment,
             'status' => ApplicationStatus::InProgress,
             'portal_invite_token' => $token,
-            'portal_invite_expires_at' => now()->addDays(7),
+            'portal_invite_expires_at' => $expiresAt,
             'next_action' => 'Complete Skills Assessment',
         ]);
+
+        $inviteUrl = route('portal.setup-password', ['token' => $token]);
+        $candidateEmail = trim((string) ($application->candidate->email ?? ''));
+        $emailStatus = 'missing';
+        $emailError = null;
+
+        if (! AppSetting::emailNotificationsEnabled()) {
+            $emailStatus = 'disabled';
+        } elseif ($candidateEmail !== '') {
+            try {
+                Mail::to($candidateEmail)->send(new AssessmentInviteMail(
+                    candidateName: $application->candidate !== null ? $application->candidate->fullName() : 'Candidate',
+                    positionTitle: (string) $application->position_applied_for,
+                    companyName: (string) ($application->company_name ?: config('ats.company_name', config('app.name'))),
+                    inviteUrl: $inviteUrl,
+                    expiresAtFormatted: $expiresAt->format('F j, Y \a\t g:i A'),
+                ));
+                $emailStatus = 'sent';
+            } catch (Throwable $e) {
+                $emailStatus = 'failed';
+                $emailError = $e->getMessage();
+                Log::error('Failed to send assessment invite email.', [
+                    'application_id' => $application->id,
+                    'email' => $candidateEmail,
+                    'error' => $emailError,
+                ]);
+            }
+        }
 
         AuditLog::query()->create([
             'user_id' => $request->user()?->id,
@@ -263,6 +327,10 @@ class AssessmentAdminController extends Controller
             'auditable_id' => $application->id,
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
+            'metadata' => [
+                'email' => $candidateEmail ?: null,
+                'email_status' => $emailStatus,
+            ],
         ]);
 
         $this->cacheService->invalidateApplicationMetrics($application->property_id);
@@ -273,8 +341,12 @@ class AssessmentAdminController extends Controller
             "HR approved your application for {$application->position_applied_for}. Open Assessment to complete your timed test.",
             'success',
             '/portal',
+            sendEmail: false,
         );
 
-        return back()->with('invite_link', route('portal.setup-password', ['token' => $token]));
+        return back()
+            ->with('invite_link', $inviteUrl)
+            ->with('invite_email_status', $emailStatus)
+            ->with('invite_email_error', $emailError);
     }
 }

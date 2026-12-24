@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Enums\ApplicationStage;
 use App\Enums\ApplicationStatus;
+use App\Services\Formatting\CurrencyFormatter;
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -87,6 +89,7 @@ use Illuminate\Support\Str;
     'california_waive_public_records',
     'acknowledgment_accepted',
     'applicant_signature',
+    'applicant_signature_data',
     'signed_at',
     'offer_approved_by_candidate_at',
     'offer_signature',
@@ -96,7 +99,7 @@ use Illuminate\Support\Str;
     'acknowledgment_hash',
     'raw_portal_metadata',
 ])]
-#[Hidden(['drivers_license_number', 'signature_ip', 'signature_user_agent'])]
+#[Hidden(['drivers_license_number', 'signature_ip', 'signature_user_agent', 'applicant_signature_data'])]
 class Application extends Model
 {
     public const DEFAULT_ONBOARDING_DOCUMENTS = [
@@ -155,6 +158,19 @@ class Application extends Model
             'required_documents' => 'array',
             'raw_portal_metadata' => 'array',
         ];
+    }
+
+    /**
+     * Always present the expected pay with a dollar sign.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function salaryExpectations(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): ?string => CurrencyFormatter::withDollarSign($value),
+            set: fn (?string $value): ?string => CurrencyFormatter::withDollarSign($value),
+        );
     }
 
     /**

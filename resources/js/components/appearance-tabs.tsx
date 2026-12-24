@@ -1,50 +1,46 @@
-import type { LucideIcon } from 'lucide-react';
-import { Circle, Monitor, Moon, Sun } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
+import { useRef } from 'react';
+import { GlassTabs } from '@/components/liquid-glass';
 import type { AtsThemeMode } from '@/hooks/use-ats-theme';
 import { useAtsTheme } from '@/hooks/use-ats-theme';
+import { sweepThemeChange } from '@/lib/liquid-glass-theme';
 import { cn } from '@/lib/utils';
+import RegularAppearanceToggleTab from '@/regular/components/appearance-tabs';
 
 export default function AppearanceToggleTab({
     className = '',
     ...props
 }: HTMLAttributes<HTMLDivElement>) {
-    const { mode, setMode } = useAtsTheme();
+    const { mode, setMode, glassMode } = useAtsTheme();
+    const containerRef = useRef<HTMLDivElement>(null);
 
-    const tabs: { value: AtsThemeMode; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'Light' },
-        { value: 'dark', icon: Moon, label: 'Dark' },
-        { value: 'amoled', icon: Circle, label: 'AMOLED' },
-        { value: 'system', icon: Monitor, label: 'System' },
-    ];
+    if (!glassMode) {
+        return (
+            <RegularAppearanceToggleTab className={className} {...props} />
+        );
+    }
 
     return (
         <div
-            className={cn(
-                'inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1',
-                className,
-            )}
-            role="group"
-            aria-label="Display mode"
+            ref={containerRef}
+            className={cn('inline-flex', className)}
             {...props}
         >
-            {tabs.map(({ value, icon: Icon, label }) => (
-                <button
-                    key={value}
-                    type="button"
-                    aria-pressed={mode === value}
-                    onClick={() => setMode(value)}
-                    className={cn(
-                        'flex min-h-10 items-center rounded-lg px-3.5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                        mode === value
-                            ? 'bg-background text-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground',
-                    )}
-                >
-                    <Icon className="-ml-1 size-4" aria-hidden="true" />
-                    <span className="ml-1.5 text-sm">{label}</span>
-                </button>
-            ))}
+            <GlassTabs
+                aria-label="Display mode"
+                value={mode}
+                onValueChange={(value) =>
+                    sweepThemeChange(() => setMode(value as AtsThemeMode), {
+                        control: containerRef.current,
+                    })
+                }
+                options={[
+                    { value: 'light', label: 'Light' },
+                    { value: 'dark', label: 'Dark' },
+                    { value: 'amoled', label: 'AMOLED' },
+                    { value: 'system', label: 'System' },
+                ]}
+            />
         </div>
     );
 }

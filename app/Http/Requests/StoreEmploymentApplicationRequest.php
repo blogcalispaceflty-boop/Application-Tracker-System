@@ -74,7 +74,7 @@ class StoreEmploymentApplicationRequest extends FormRequest
             'skill_tags' => ['nullable', 'array'],
             'skill_tags.*' => ['string', 'max:64'],
             'educations' => ['nullable', 'array', 'max:10'],
-            'educations.*.level' => ['required_with:educations.*.institution_name_location', 'string', 'max:64'],
+            'educations.*.level' => ['nullable', 'required_with:educations.*.institution_name_location', 'string', 'max:64'],
             'educations.*.institution_name_location' => ['nullable', 'string', 'max:255'],
             'educations.*.graduated' => ['nullable', 'boolean'],
             'educations.*.credits_earned' => ['nullable', 'string', 'max:64'],
@@ -121,6 +121,18 @@ class StoreEmploymentApplicationRequest extends FormRequest
             'california_waive_public_records' => ['boolean'],
             'acknowledgment_accepted' => ['accepted'],
             'applicant_signature' => ['required', 'string', 'min:2', 'max:150'],
+            'applicant_signature_data' => ['required', 'string', 'starts_with:data:image/png;base64,', 'max:500000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'applicant_signature_data.required' => 'Please draw your signature in the signature box.',
+            'applicant_signature_data.starts_with' => 'Please draw your signature in the signature box.',
         ];
     }
 }

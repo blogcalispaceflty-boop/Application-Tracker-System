@@ -5,6 +5,7 @@ use App\Http\Controllers\AtsDashboardController;
 use App\Http\Controllers\CandidatePortalController;
 use App\Http\Controllers\EmployeeManagementController;
 use App\Http\Controllers\EmploymentApplicationController;
+use App\Http\Controllers\UserManagementController;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,10 +28,12 @@ Route::get('/', function (Request $request): InertiaResponse|RedirectResponse {
     ]);
 })->name('home');
 
-Route::get('apply', [EmploymentApplicationController::class, 'create'])
+Route::redirect('apply', '/screening-form');
+
+Route::get('screening-form', [EmploymentApplicationController::class, 'create'])
     ->name('apply.create');
 
-Route::post('apply', [EmploymentApplicationController::class, 'store'])
+Route::post('screening-form', [EmploymentApplicationController::class, 'store'])
     ->middleware('throttle:public-application')
     ->name('apply.store');
 
@@ -47,6 +50,7 @@ Route::middleware(['auth'])->prefix('portal')->name('portal.')->group(function (
     Route::get('avatar/{user}', [CandidatePortalController::class, 'showAvatar'])->name('avatar.show');
     Route::get('notifications/live', [CandidatePortalController::class, 'liveNotifications'])->name('notifications.live');
     Route::post('notifications/read', [CandidatePortalController::class, 'markNotificationsRead'])->name('notifications.read');
+    Route::post('notifications/clear', [CandidatePortalController::class, 'clearNotifications'])->name('notifications.clear');
     Route::post('assessment/start', [CandidatePortalController::class, 'startAssessment'])->name('assessment.start');
     Route::get('assessment/{attempt:ulid}', [CandidatePortalController::class, 'showAssessment'])->name('assessment.show');
     Route::post('assessment/{attempt:ulid}/save', [CandidatePortalController::class, 'saveAnswers'])->name('assessment.save');
@@ -67,6 +71,9 @@ Route::middleware(['auth', 'verified', 'can:access-ats'])->group(function () {
     Route::post('notifications/read', [AtsDashboardController::class, 'markNotificationsRead'])->name('ats.notifications.read');
     Route::get('workforce-planning', [AtsDashboardController::class, 'workforcePlanning'])->name('ats.workforce-planning');
     Route::post('properties', [AtsDashboardController::class, 'storeProperty'])->name('ats.properties.store');
+    Route::patch('properties/{property}', [AtsDashboardController::class, 'updateProperty'])->name('ats.properties.update');
+    Route::patch('properties/{property}/toggle', [AtsDashboardController::class, 'togglePropertyStatus'])->name('ats.properties.toggle');
+    Route::delete('properties/{property}', [AtsDashboardController::class, 'destroyProperty'])->name('ats.properties.destroy');
     Route::get('properties/{property}/image', [AtsDashboardController::class, 'showPropertyImage'])->name('ats.properties.image');
     Route::get('job-openings', [AtsDashboardController::class, 'jobOpenings'])->name('ats.job-openings');
     Route::post('job-openings', [AtsDashboardController::class, 'storeJobOpening'])->name('ats.job-openings.store');
@@ -78,12 +85,14 @@ Route::middleware(['auth', 'verified', 'can:access-ats'])->group(function () {
     Route::get('assessments', [AtsDashboardController::class, 'assessments'])->name('ats.assessments');
     Route::post('assessments/settings', [AssessmentAdminController::class, 'updateSettings'])->name('ats.assessments.settings');
     Route::post('assessments/questions', [AssessmentAdminController::class, 'storeQuestion'])->name('ats.assessments.questions.store');
+    Route::patch('assessments/questions/{question}', [AssessmentAdminController::class, 'updateQuestion'])->name('ats.assessments.questions.update');
     Route::delete('assessments/questions/{question}', [AssessmentAdminController::class, 'destroyQuestion'])->name('ats.assessments.questions.destroy');
     Route::post('assessments/questions/import', [AssessmentAdminController::class, 'importCsv'])->name('ats.assessments.questions.import');
     Route::get('assessments/questions/export', [AssessmentAdminController::class, 'exportCsv'])->name('ats.assessments.questions.export');
     Route::post('applications/{application:ulid}/approve-invite', [AssessmentAdminController::class, 'approveAndInvite'])->name('ats.applications.approve-invite');
 
     Route::patch('applications/{application:ulid}/stage', [AtsDashboardController::class, 'updateStage'])->name('ats.applications.stage');
+    Route::get('applications/{application:ulid}/pdf', [AtsDashboardController::class, 'viewApplicationPdf'])->name('ats.applications.pdf');
     Route::get('applications/{application:ulid}/resume', [AtsDashboardController::class, 'downloadResume'])->name('ats.applications.resume');
     Route::delete('applications/{application:ulid}', [AtsDashboardController::class, 'destroyApplication'])->name('ats.applications.destroy');
     Route::post('applications/{application:ulid}/interviews', [AtsDashboardController::class, 'scheduleInterview'])->name('ats.interviews.schedule');
@@ -117,8 +126,16 @@ Route::middleware(['auth', 'verified', 'can:access-ats'])->group(function () {
 
     Route::get('hr-operations', [AtsDashboardController::class, 'hrOperations'])->name('ats.hr-operations');
     Route::get('offboarding', [AtsDashboardController::class, 'offboarding'])->name('ats.offboarding');
+    Route::get('users', [UserManagementController::class, 'index'])->name('ats.users');
+    Route::post('users', [UserManagementController::class, 'store'])->name('ats.users.store');
+    Route::patch('users/{user}', [UserManagementController::class, 'update'])->name('ats.users.update');
+    Route::patch('users/{user}/password', [UserManagementController::class, 'updatePassword'])->name('ats.users.password');
+    Route::delete('users/{user}', [UserManagementController::class, 'destroy'])->name('ats.users.destroy');
     Route::get('permissions', [AtsDashboardController::class, 'settingsPermissions'])->name('ats.permissions');
+    Route::patch('permissions/email-notifications', [AtsDashboardController::class, 'updateEmailNotificationSettings'])->name('ats.permissions.email-notifications');
+    Route::patch('permissions/indeed', [AtsDashboardController::class, 'updateIndeedIntegration'])->name('ats.permissions.indeed.update');
     Route::post('portal-integrations', [AtsDashboardController::class, 'storePortalIntegration'])->name('ats.portals.store');
+    Route::patch('portal-integrations/{portal}/toggle', [AtsDashboardController::class, 'togglePortalIntegration'])->name('ats.portals.toggle');
 });
 
 require __DIR__.'/settings.php';

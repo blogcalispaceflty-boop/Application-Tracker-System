@@ -19,6 +19,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -555,28 +558,68 @@ class EmployeeManagementController extends Controller
 
         /** @var UploadedFile $file */
         $file = $request->file('document');
+        $documentType = trim((string) $validated['document_type']);
         $storedPath = $file->store("candidate-documents/{$application->ulid}", 'local');
 
-        CandidateDocument::query()->create([
-            'application_id' => $application->id,
-            'user_id' => $request->user()?->id,
-            'document_type' => (string) $validated['document_type'],
-            'original_name' => $file->getClientOriginalName(),
-            'disk' => 'local',
-            'path' => $storedPath,
-            'size_bytes' => $file->getSize() ?: 0,
-            'status' => 'verified',
-        ]);
+        if ($storedPath === false) {
+            throw ValidationException::withMessages(['document' => 'The document could not be stored. Try uploading it again.']);
+        }
 
-        AuditLog::query()->create([
-            'user_id' => $request->user()?->id,
-            'action' => 'employee.document_uploaded',
-            'auditable_type' => Application::class,
-            'auditable_id' => $application->id,
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-            'metadata' => ['document_type' => $validated['document_type']],
-        ]);
+        /** @var list<array{disk: string, path: string}> $oldFiles */
+        $oldFiles = [];
+
+        try {
+            DB::transaction(function () use ($request, $application, $documentType, $file, $storedPath, &$oldFiles): void {
+                $existingDocs = CandidateDocument::query()
+                    ->where('application_id', $application->id)
+                    ->where('document_type', $documentType)
+                    ->get(['id', 'disk', 'path']);
+
+                foreach ($existingDocs as $existingDoc) {
+                    if ($existingDoc->path !== '') {
+                        $oldFiles[] = [
+                            'disk' => $existingDoc->disk !== '' ? $existingDoc->disk : 'local',
+                            'path' => $existingDoc->path,
+                        ];
+                    }
+                }
+
+                if ($existingDocs->isNotEmpty()) {
+                    CandidateDocument::query()
+                        ->whereIn('id', $existingDocs->pluck('id'))
+                        ->delete();
+                }
+
+                CandidateDocument::query()->create([
+                    'application_id' => $application->id,
+                    'user_id' => $request->user()?->id,
+                    'document_type' => $documentType,
+                    'original_name' => $file->getClientOriginalName(),
+                    'disk' => 'local',
+                    'path' => $storedPath,
+                    'size_bytes' => $file->getSize() ?: 0,
+                    'status' => 'verified',
+                ]);
+
+                AuditLog::query()->create([
+                    'user_id' => $request->user()?->id,
+                    'action' => 'employee.document_uploaded',
+                    'auditable_type' => Application::class,
+                    'auditable_id' => $application->id,
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'metadata' => ['document_type' => $documentType],
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($storedPath);
+
+            throw $exception;
+        }
+
+        foreach ($oldFiles as $oldFile) {
+            Storage::disk($oldFile['disk'])->delete($oldFile['path']);
+        }
 
         return back();
     }

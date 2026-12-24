@@ -13,9 +13,15 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { GlassFilterDropdown } from '@/components/glass-filter-dropdown';
+import { GlassButton } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
+import {
+    GLASS_BTN_PRIMARY,
+    GLASS_BTN_SUBTLE,
+    GLASS_INPUT_OPTICS,
+} from '@/lib/liquid-glass-theme';
 import { checklist } from '@/routes/ats/onboarding';
 
 interface OnboardingRow {
@@ -270,65 +276,85 @@ export default function Onboarding({ lifecycle, rows }: Props) {
                                     documents or activate cleared hires.
                                 </p>
                             </div>
-                            <Button
+                            <GlassButton
                                 asChild
                                 size="sm"
-                                variant="outline"
-                                className="rounded-xl text-xs"
+                                material="tinted"
+                                className={GLASS_BTN_SUBTLE}
                             >
                                 <Link href="/employees">
                                     View Active Employees →
                                 </Link>
-                            </Button>
+                            </GlassButton>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/50 px-5 py-3">
-                            <div className="relative min-w-[200px] flex-1">
-                                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                <Input
+                        <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-100 bg-slate-50/50 px-5 py-3.5">
+                            <div className="min-w-[220px] flex-1">
+                                <GlassInput
                                     type="search"
+                                    size="md"
+                                    clearable={false}
+                                    optics={GLASS_INPUT_OPTICS}
                                     value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
+                                    onValueChange={setSearch}
+                                    start={<Search />}
                                     placeholder="Search by candidate, email, role, or property..."
-                                    className="h-9 rounded-xl pl-9 text-xs"
+                                    className="w-full"
+                                    aria-label="Search onboarding candidates"
                                 />
                             </div>
                             {uniqueProperties.length > 0 && (
-                                <select
-                                    value={propertyFilter}
-                                    onChange={(e) =>
-                                        setPropertyFilter(e.target.value)
+                                <GlassFilterDropdown
+                                    ariaLabel="Filter by location"
+                                    placeholder="All Locations"
+                                    value={propertyFilter || '__all__'}
+                                    onValueChange={(v) =>
+                                        setPropertyFilter(
+                                            v === '__all__' ? '' : v,
+                                        )
                                     }
-                                    className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs"
-                                >
-                                    <option value="">All Locations</option>
-                                    {uniqueProperties.map((p) => (
-                                        <option key={p} value={p}>
-                                            {p}
-                                        </option>
-                                    ))}
-                                </select>
+                                    className="w-44"
+                                    options={[
+                                        {
+                                            value: '__all__',
+                                            label: 'All Locations',
+                                        },
+                                        ...uniqueProperties.map((p) => ({
+                                            value: p,
+                                            label: p,
+                                        })),
+                                    ]}
+                                />
                             )}
-                            <select
-                                value={statusFilter}
-                                onChange={(e) =>
-                                    setStatusFilter(e.target.value)
+                            <GlassFilterDropdown
+                                ariaLabel="Filter by review status"
+                                placeholder="All Review Statuses"
+                                value={statusFilter || '__all__'}
+                                onValueChange={(v) =>
+                                    setStatusFilter(v === '__all__' ? '' : v)
                                 }
-                                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs"
-                            >
-                                <option value="">All Review Statuses</option>
-                                <option value="Awaiting Signature">
-                                    Awaiting Signature
-                                </option>
-                                <option value="Pending Docs">
-                                    Pending Docs
-                                </option>
-                                <option value="In Review">In Review</option>
-                                <option value="Re-Upload Requested">
-                                    Re-Upload Requested
-                                </option>
-                                <option value="Approved">Approved</option>
-                            </select>
+                                className="w-48"
+                                options={[
+                                    {
+                                        value: '__all__',
+                                        label: 'All Review Statuses',
+                                    },
+                                    {
+                                        value: 'Awaiting Signature',
+                                        label: 'Awaiting Signature',
+                                    },
+                                    {
+                                        value: 'Pending Docs',
+                                        label: 'Pending Docs',
+                                    },
+                                    { value: 'In Review', label: 'In Review' },
+                                    {
+                                        value: 'Re-Upload Requested',
+                                        label: 'Re-Upload Requested',
+                                    },
+                                    { value: 'Approved', label: 'Approved' },
+                                ]}
+                            />
                         </div>
 
                         {filteredRows.length === 0 ? (
@@ -343,15 +369,16 @@ export default function Onboarding({ lifecycle, rows }: Props) {
                                     into Onboarding here automatically.
                                 </p>
                                 <div className="mt-4 flex justify-center gap-2">
-                                    <Button
+                                    <GlassButton
                                         asChild
                                         size="sm"
-                                        className="rounded-xl bg-[#0B3B49] text-white"
+                                        material="tinted"
+                                        className={GLASS_BTN_PRIMARY}
                                     >
                                         <Link href="/interviews">
                                             Open Candidate Pipeline
                                         </Link>
-                                    </Button>
+                                    </GlassButton>
                                 </div>
                             </div>
                         ) : (

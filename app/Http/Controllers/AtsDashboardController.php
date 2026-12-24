@@ -5,17 +5,20 @@ namespace App\Http\Controllers;
 use App\Enums\ApplicationStage;
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
+use App\Models\AppSetting;
 use App\Models\AssessmentQuestion;
 use App\Models\AssessmentSetting;
 use App\Models\AuditLog;
 use App\Models\CandidateDocument;
 use App\Models\Interview;
+use App\Models\InterviewEvaluation;
 use App\Models\JobRequisition;
 use App\Models\OfferLetter;
 use App\Models\PortalIntegration;
 use App\Models\PortalNotification;
 use App\Models\Property;
 use App\Services\Cache\AtsCacheService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -246,15 +249,43 @@ class AtsDashboardController extends Controller
             default => "Your application stage was updated to {$newStage->label()}.",
         };
 
+        $targetStep = match ($newStage) {
+            ApplicationStage::Assessment => 2,
+            ApplicationStage::Interview => 3,
+            ApplicationStage::Onboarding => 5,
+            ApplicationStage::ActiveEmployee => 6,
+            default => 1,
+        };
+
+        $actionLabel = match ($newStage) {
+            ApplicationStage::Assessment => 'Open Skills Assessment',
+            ApplicationStage::Interview => 'View Interview Details',
+            ApplicationStage::Onboarding => 'Open Onboarding Checklist',
+            ApplicationStage::ActiveEmployee => 'Open Employee Portal',
+            default => 'Open Candidate Portal',
+        };
+
         PortalNotification::notifyCandidate(
             $application,
-            "Stage Updated: {$newStage->label()}",
+            $newStage === ApplicationStage::ActiveEmployee
+                ? 'Welcome Aboard — Active Employee Status Activated'
+                : "Stage Updated: {$newStage->label()}",
             $candidateMsg,
             $newStage === ApplicationStage::Offer || $newStage === ApplicationStage::ActiveEmployee ? 'success' : 'info',
-            '/portal',
+            route('portal.dashboard', ['step' => $targetStep]),
+            actionLabel: $actionLabel,
         );
 
         return back();
+    }
+
+    public function viewApplicationPdf(Application $application): View
+    {
+        $application->loadMissing(['candidate', 'property', 'jobRequisition', 'educations', 'employments', 'references']);
+
+        return view('employment-application-pdf', [
+            'application' => $application,
+        ]);
     }
 
     public function downloadResume(Application $application): StreamedResponse
@@ -413,9 +444,32 @@ class AtsDashboardController extends Controller
             ->all();
 
         $properties = Property::query()
-            ->where('is_active', true)
+            ->withCount([
+                'requisitions',
+                'requisitions as open_requisitions_count' => fn ($query) => $query->where('status', 'open'),
+                'applications',
+            ])
+            ->orderByDesc('is_active')
             ->orderBy('name')
-            ->get(['id', 'name', 'city', 'state'])
+            ->get()
+            ->map(fn (Property $property): array => [
+                'id' => $property->id,
+                'ulid' => $property->ulid,
+                'code' => $property->code,
+                'name' => $property->name,
+                'address' => $property->address ?? '',
+                'city' => $property->city,
+                'state' => $property->state,
+                'zip_code' => $property->zip_code ?? '',
+                'is_active' => (bool) $property->is_active,
+                'image_url' => $property->image_path !== null
+                    ? route('ats.properties.image', ['property' => $property->id])
+                    : null,
+                'requisitions_count' => (int) $property->requisitions_count,
+                'open_requisitions_count' => (int) $property->open_requisitions_count,
+                'applications_count' => (int) $property->applications_count,
+            ])
+            ->values()
             ->all();
 
         return Inertia::render('ats/job-openings', [
@@ -478,6 +532,8 @@ class AtsDashboardController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $previousPropertyId = $requisition->property_id;
+
         $requisition->update([
             'property_id' => (int) $validated['property_id'],
             'title' => (string) $validated['title'],
@@ -491,6 +547,9 @@ class AtsDashboardController extends Controller
 
         $this->cacheService->invalidateRequisitionLookups();
         $this->cacheService->invalidateApplicationMetrics((int) $validated['property_id']);
+        if ($previousPropertyId !== (int) $validated['property_id']) {
+            $this->cacheService->invalidateApplicationMetrics($previousPropertyId);
+        }
 
         return back();
     }
@@ -525,7 +584,7 @@ class AtsDashboardController extends Controller
             ->get();
 
         $selected = $application;
-        $selected?->loadMissing(['candidate', 'property', 'jobRequisition', 'assessmentAttempts', 'candidateDocuments', 'interviews', 'offerLetter', 'user', 'educations', 'employments', 'references']);
+        $selected?->loadMissing(['candidate', 'property', 'jobRequisition', 'assessmentAttempts', 'candidateDocuments', 'interviews.evaluations.user', 'offerLetter', 'user', 'educations', 'employments', 'references']);
 
         $formatAttempt = static function (Application $app): ?array {
             $latest = $app->assessmentAttempts->first();
@@ -612,9 +671,17 @@ class AtsDashboardController extends Controller
                 ->all();
         }
 
+        $indeedEnabled = PortalIntegration::query()
+            ->where(function ($query): void {
+                $query->where('driver', 'indeed')->orWhere('slug', 'indeed');
+            })
+            ->where('is_active', true)
+            ->exists();
+
         return Inertia::render('ats/interviews', [
             'lifecycle' => $this->cacheService->getLifecycleCounts(),
             'flashInviteLink' => $request->session()->get('invite_link'),
+            'indeedEnabled' => $indeedEnabled,
             'selected' => $selected !== null ? [
                 'ulid' => $selected->ulid,
                 'candidate_name' => $selected->candidate !== null ? $selected->candidate->fullName() : 'Candidate',
@@ -632,6 +699,7 @@ class AtsDashboardController extends Controller
                     : '',
                 'stage' => $selected->stage->value,
                 'stage_label' => $selected->stage->label(),
+                'status' => $selected->status->value,
                 'status_label' => $selected->status->label(),
                 'source_portal' => $selected->source_portal,
                 'salary' => $selected->salary_expectations ?? ($selected->jobRequisition->compensation_range ?? 'Not specified'),
@@ -641,6 +709,9 @@ class AtsDashboardController extends Controller
                 'offer_approved' => $selected->offer_approved_by_candidate_at !== null,
                 'offer_approved_at' => $selected->offer_approved_by_candidate_at?->format('M j, Y g:i A'),
                 'offer_signature' => $selected->offer_signature,
+                'applicant_signature' => $selected->applicant_signature,
+                'applicant_signature_data' => $selected->applicant_signature_data,
+                'application_signed_at' => $selected->signed_at?->format('M j, Y g:i A'),
                 'offer_letter' => $selected->offerLetter !== null ? [
                     'ulid' => $selected->offerLetter->ulid,
                     'company_name' => $selected->offerLetter->company_name,
@@ -662,6 +733,7 @@ class AtsDashboardController extends Controller
                     'letter_body' => $selected->offerLetter->letter_body,
                     'hr_signer_name' => $selected->offerLetter->hr_signer_name ?? '',
                     'hr_signer_title' => $selected->offerLetter->hr_signer_title ?? '',
+                    'hr_signature_data' => $selected->offerLetter->hr_signature_data,
                     'attachment_name' => $selected->offerLetter->attachment_original_name,
                     'attachment_url' => $selected->offerLetter->attachment_path !== null
                         ? route('portal.offers.attachment', ['offer' => $selected->offerLetter->ulid])
@@ -679,7 +751,7 @@ class AtsDashboardController extends Controller
                 'legally_authorized_us' => (bool) $selected->legally_authorized_us,
                 'has_valid_drivers_license' => (bool) $selected->has_valid_drivers_license,
                 'employment_type' => $selected->jobRequisition->employment_type ?? 'Full-time',
-                'invite_url' => $selected->portal_invite_token !== null
+                'invite_url' => $selected->portal_invite_token !== null && ! $selected->assessmentAttempts->contains('passed', true)
                     ? route('portal.setup-password', ['token' => $selected->portal_invite_token])
                     : null,
                 'has_portal_account' => $selected->user_id !== null,
@@ -714,20 +786,58 @@ class AtsDashboardController extends Controller
                     'view_url' => route('portal.documents.view', ['document' => $doc->ulid]),
                     'download_url' => route('portal.documents.download', ['document' => $doc->ulid]),
                 ])->values()->all(),
-                'interviews' => $selected->interviews->map(fn (Interview $iv): array => [
-                    'ulid' => $iv->ulid,
-                    'interview_type' => $iv->interview_type,
-                    'scheduled_at' => $iv->scheduled_at->format('M j, Y g:i A'),
-                    'scheduled_at_iso' => $iv->scheduled_at->format('Y-m-d\TH:i'),
-                    'location_or_link' => $iv->location_or_link,
-                    'interviewer_name' => $iv->interviewer_name,
-                    'instructions' => $iv->instructions,
-                    'status' => $iv->status,
-                    'rating' => $iv->rating,
-                    'recommendation' => $iv->recommendation,
-                    'hr_notes' => $iv->hr_notes,
-                    'evaluated_at' => $iv->evaluated_at?->format('M j, Y g:i A'),
-                ])->values()->all(),
+                'interviews' => $selected->interviews->map(function (Interview $iv) use ($request): array {
+                    $currentUserId = $request->user()?->id;
+                    $evaluations = $iv->evaluations->map(fn (InterviewEvaluation $ev): array => [
+                        'id' => $ev->id,
+                        'user_id' => $ev->user_id,
+                        'evaluator_name' => $ev->user?->name ?? 'HR Reviewer',
+                        'evaluator_role' => ucwords(str_replace('_', ' ', (string) ($ev->user?->role ?? 'HR'))),
+                        'rating' => $ev->rating,
+                        'recommendation' => $ev->recommendation,
+                        'hr_notes' => $ev->hr_notes,
+                        'evaluated_at' => $ev->evaluated_at?->format('M j, Y g:i A'),
+                        'is_current_user' => $currentUserId !== null && $ev->user_id === $currentUserId,
+                    ])->values()->all();
+
+                    if ($evaluations === [] && $iv->evaluated_at !== null && $iv->rating !== null) {
+                        $evaluations[] = [
+                            'id' => 0,
+                            'user_id' => $iv->scheduled_by_user_id ?? 0,
+                            'evaluator_name' => $iv->interviewer_name ?: 'HR Reviewer',
+                            'evaluator_role' => 'HR',
+                            'rating' => $iv->rating,
+                            'recommendation' => $iv->recommendation,
+                            'hr_notes' => $iv->hr_notes,
+                            'evaluated_at' => $iv->evaluated_at->format('M j, Y g:i A'),
+                            'is_current_user' => false,
+                        ];
+                    }
+
+                    $currentUserEval = collect($evaluations)->firstWhere('is_current_user', true);
+                    $averageRating = $iv->evaluations->isNotEmpty()
+                        ? round((float) $iv->evaluations->avg('rating'), 1)
+                        : ($iv->rating !== null ? (float) $iv->rating : null);
+
+                    return [
+                        'ulid' => $iv->ulid,
+                        'interview_type' => $iv->interview_type,
+                        'scheduled_at' => $iv->scheduled_at->format('M j, Y g:i A'),
+                        'scheduled_at_iso' => $iv->scheduled_at->format('Y-m-d\TH:i'),
+                        'location_or_link' => $iv->location_or_link,
+                        'interviewer_name' => $iv->interviewer_name,
+                        'instructions' => $iv->instructions,
+                        'status' => $iv->status,
+                        'rating' => $iv->rating,
+                        'average_rating' => $averageRating,
+                        'evaluations_count' => count($evaluations),
+                        'recommendation' => $iv->recommendation,
+                        'hr_notes' => $iv->hr_notes,
+                        'evaluated_at' => $iv->evaluated_at?->format('M j, Y g:i A'),
+                        'evaluations' => $evaluations,
+                        'current_user_evaluation' => $currentUserEval,
+                    ];
+                })->values()->all(),
             ] : null,
             'candidateList' => $allApplications->map(function (Application $app) use ($formatAttempt, $resolveAvatarUrl): array {
                 $latestIv = $app->interviews->first();
@@ -743,6 +853,7 @@ class AtsDashboardController extends Controller
                     'property_name' => $app->property->name ?? 'Corporate',
                     'stage' => $app->stage->value,
                     'stage_label' => $app->stage->label(),
+                    'status' => $app->status->value,
                     'status_label' => $app->status->label(),
                     'source_portal' => $app->source_portal,
                     'applied_at' => $app->created_at?->format('M j, Y') ?? '',
@@ -823,20 +934,25 @@ class AtsDashboardController extends Controller
                 ? 'In-Person Office Visit'
                 : 'Online Video Interview';
 
-            if ($application->user_id !== null) {
-                $when = $interview->scheduled_at->format('M j, Y \a\t g:i A');
-                $details = $interview->interview_type === 'in_person'
-                    ? "Location: {$interview->location_or_link}"
-                    : 'Open your Candidate Portal to join the video interview link.';
+            $when = $interview->scheduled_at->format('M j, Y \a\t g:i A');
+            $details = $interview->interview_type === 'in_person'
+                ? "Location: {$interview->location_or_link}"
+                : 'Open your Candidate Portal to join the video interview link.';
 
-                PortalNotification::notifyCandidate(
-                    $application,
-                    $rescheduled ? "{$modeLabel} Rescheduled" : "{$modeLabel} Scheduled",
-                    "Your {$modeLabel} for {$application->position_applied_for} with {$interview->interviewer_name} is set for {$when}. {$details}",
-                    'interview',
-                    route('portal.dashboard'),
-                );
-            }
+            PortalNotification::notifyCandidate(
+                $application,
+                $rescheduled ? "{$modeLabel} Rescheduled" : "{$modeLabel} Scheduled",
+                "Your {$modeLabel} for {$application->position_applied_for} with {$interview->interviewer_name} is set for {$when}. {$details}",
+                'interview',
+                route('portal.dashboard', ['step' => 3]),
+                actionLabel: 'View Interview Details',
+                emailDetails: [
+                    'Interview Format' => $modeLabel,
+                    'Date & Time' => $when,
+                    'Interviewer' => (string) $interview->interviewer_name,
+                    $interview->interview_type === 'in_person' ? 'Location' : 'Meeting Link' => (string) $interview->location_or_link,
+                ],
+            );
         });
 
         $this->cacheService->invalidateApplicationMetrics($application->property_id);
@@ -853,14 +969,35 @@ class AtsDashboardController extends Controller
             'decision' => ['nullable', 'string', Rule::in(['save_only', 'offer', 'reject'])],
         ]);
 
+        $cleanNotes = isset($validated['hr_notes']) && trim((string) $validated['hr_notes']) !== ''
+            ? trim((string) $validated['hr_notes'])
+            : null;
+        $evaluatedAt = now();
+        $evaluatorId = $request->user()?->id;
+
+        if ($evaluatorId !== null) {
+            InterviewEvaluation::query()->updateOrCreate(
+                [
+                    'interview_id' => $interview->id,
+                    'user_id' => $evaluatorId,
+                ],
+                [
+                    'rating' => (int) $validated['rating'],
+                    'recommendation' => (string) $validated['recommendation'],
+                    'hr_notes' => $cleanNotes,
+                    'evaluated_at' => $evaluatedAt,
+                ],
+            );
+        }
+
+        $avgRating = $interview->evaluations()->avg('rating');
+
         $interview->update([
-            'rating' => (int) $validated['rating'],
+            'rating' => $avgRating !== null ? (int) round((float) $avgRating) : (int) $validated['rating'],
             'recommendation' => (string) $validated['recommendation'],
-            'hr_notes' => isset($validated['hr_notes']) && trim((string) $validated['hr_notes']) !== ''
-                ? trim((string) $validated['hr_notes'])
-                : null,
+            'hr_notes' => $cleanNotes,
             'status' => 'completed',
-            'evaluated_at' => now(),
+            'evaluated_at' => $evaluatedAt,
         ]);
 
         $application = $interview->application;
@@ -882,27 +1019,59 @@ class AtsDashboardController extends Controller
                 'user_agent' => $request->userAgent(),
             ]);
 
-            if ($decision === 'offer' && $application->stage === ApplicationStage::Interview && ! $application->isClosed()) {
+            $wasRejected = $application->status === ApplicationStatus::Rejected;
+            $isWithdrawn = $application->status === ApplicationStatus::Withdrawn;
+            $shouldReject = $decision === 'reject'
+                || ($decision === 'save_only' && $interview->recommendation === 'reject');
+
+            if ($shouldReject && ! $application->isClosed()) {
                 $application->update([
-                    'stage' => ApplicationStage::Offer,
+                    'status' => ApplicationStatus::Rejected,
+                    'next_action' => 'Rejected at interview',
+                    'next_action_date' => null,
+                ]);
+
+                PortalNotification::notifyCandidate(
+                    $application,
+                    'Application Status Updated',
+                    "Thank you for interviewing for {$application->position_applied_for}. Your application status has been updated by HR.",
+                    'stage',
+                    route('portal.dashboard', ['step' => 3]),
+                );
+            } elseif (! $shouldReject && $decision === 'offer' && ! $isWithdrawn) {
+                $application->update([
+                    'stage' => $application->stage === ApplicationStage::Interview ? ApplicationStage::Offer : $application->stage,
                     'status' => ApplicationStatus::InProgress,
                     'next_action' => 'Prepare offer letter',
                     'next_action_date' => null,
                 ]);
-            } elseif ($decision === 'reject' && $application->stage === ApplicationStage::Interview && ! $application->isClosed()) {
-                $application->update([
-                    'status' => ApplicationStatus::Rejected,
-                ]);
 
-                if ($application->user_id !== null) {
+                if ($wasRejected) {
                     PortalNotification::notifyCandidate(
                         $application,
-                        'Application Status Updated',
-                        "Thank you for interviewing for {$application->position_applied_for}. Your application status has been updated by HR.",
+                        'Application Status Reopened',
+                        "Great news! Your application for {$application->position_applied_for} has been reconsidered and is moving forward to the offer stage.",
                         'stage',
-                        route('portal.dashboard'),
+                        route('portal.dashboard', ['step' => 4]),
                     );
                 }
+            } elseif (! $shouldReject && $wasRejected && ! $isWithdrawn) {
+                $isHold = $interview->recommendation === 'hold';
+                $application->update([
+                    'status' => ApplicationStatus::InProgress,
+                    'next_action' => $isHold ? 'Application on hold for review' : 'Review interview & prepare offer',
+                    'next_action_date' => null,
+                ]);
+
+                PortalNotification::notifyCandidate(
+                    $application,
+                    'Application Status Updated',
+                    $isHold
+                        ? "Your application for {$application->position_applied_for} has been updated and is currently under further review by HR."
+                        : "Great news! Your application for {$application->position_applied_for} has been reconsidered by HR and is active again.",
+                    'stage',
+                    route('portal.dashboard', ['step' => 3]),
+                );
             }
 
             $this->cacheService->invalidateApplicationMetrics($application->property_id);
@@ -913,6 +1082,8 @@ class AtsDashboardController extends Controller
 
     public function storeOfferLetter(Request $request, Application $application): RedirectResponse
     {
+        $hasExistingLogo = $application->offerLetter?->company_logo_path !== null;
+
         $validated = $request->validate([
             'company_name' => ['required', 'string', 'max:150'],
             'company_address' => ['nullable', 'string', 'max:255'],
@@ -928,8 +1099,13 @@ class AtsDashboardController extends Controller
             'letter_body' => ['required', 'string', 'max:12000'],
             'hr_signer_name' => ['nullable', 'string', 'max:150'],
             'hr_signer_title' => ['nullable', 'string', 'max:150'],
-            'company_logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096'],
+            'hr_signature_data' => ['nullable', 'string', 'starts_with:data:image/png;base64,', 'max:500000'],
+            'company_logo' => [$hasExistingLogo ? 'nullable' : 'required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096'],
             'attachment_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+        ], [
+            'company_logo.required' => 'Please select a company logo before sending the offer letter.',
+            'pay_frequency.required' => 'Please select a pay frequency.',
+            'employment_type.required' => 'Please select an employment type.',
         ]);
 
         DB::transaction(function () use ($request, $application, $validated): void {
@@ -937,6 +1113,14 @@ class AtsDashboardController extends Controller
 
             $disk = (string) config('ats.documents.disk', 'local');
             $existing = $application->offerLetter;
+
+            if (in_array($application->stage, [
+                ApplicationStage::Application,
+                ApplicationStage::Screening,
+                ApplicationStage::Assessment,
+            ], true)) {
+                throw ValidationException::withMessages(['offer' => 'Complete the assessment and interview steps before sending an offer letter.']);
+            }
 
             if ($application->isClosed() || $application->offer_approved_by_candidate_at !== null
                 || $existing?->status === 'signed' || $application->stage === ApplicationStage::ActiveEmployee) {
@@ -951,6 +1135,10 @@ class AtsDashboardController extends Controller
                 if ($storedLogo !== false) {
                     $logoPath = $storedLogo;
                 }
+            }
+
+            if ($logoPath === null) {
+                throw ValidationException::withMessages(['company_logo' => 'Please select a company logo before sending the offer letter.']);
             }
 
             $attachmentDisk = $existing?->attachment_disk;
@@ -992,6 +1180,7 @@ class AtsDashboardController extends Controller
                     'letter_body' => (string) $validated['letter_body'],
                     'hr_signer_name' => isset($validated['hr_signer_name']) ? trim((string) $validated['hr_signer_name']) : null,
                     'hr_signer_title' => isset($validated['hr_signer_title']) ? trim((string) $validated['hr_signer_title']) : null,
+                    'hr_signature_data' => $validated['hr_signature_data'] ?? $existing?->hr_signature_data,
                     'attachment_disk' => $attachmentDisk,
                     'attachment_path' => $attachmentPath,
                     'attachment_original_name' => $attachmentOriginal,
@@ -1026,15 +1215,25 @@ class AtsDashboardController extends Controller
                 'user_agent' => $request->userAgent(),
             ]);
 
-            if ($application->user_id !== null) {
-                PortalNotification::notifyCandidate(
-                    $application,
-                    'Official Offer Letter Ready to Sign',
-                    "Your official Employment Offer Letter for {$offer->position_title} ({$offer->compensation}) is ready in your Candidate Portal. Review and digitally sign it to unlock onboarding.",
-                    'offer',
-                    route('portal.dashboard'),
-                );
-            }
+            $offerActionUrl = $application->user_id === null && $application->portal_invite_token !== null
+                ? route('portal.setup-password', ['token' => $application->portal_invite_token])
+                : route('portal.dashboard', ['step' => 4]);
+
+            PortalNotification::notifyCandidate(
+                $application,
+                'Official Offer Letter Ready to Sign',
+                "Your official Employment Offer Letter for {$offer->position_title} ({$offer->compensation}) is ready in your Candidate Portal. Review and digitally sign it to unlock onboarding.",
+                'offer',
+                $offerActionUrl,
+                actionLabel: 'Review & Sign Offer Letter',
+                emailDetails: array_filter([
+                    'Compensation' => (string) $offer->compensation,
+                    'Pay Frequency' => (string) $offer->pay_frequency,
+                    'Employment Type' => (string) $offer->employment_type,
+                    'Start Date' => $offer->start_date?->format('F j, Y') ?? '',
+                    'Offer Expires' => $offer->expiration_date?->format('F j, Y') ?? '',
+                ]),
+            );
         });
 
         $this->cacheService->invalidateApplicationMetrics($application->property_id);
@@ -1107,6 +1306,7 @@ class AtsDashboardController extends Controller
             'city' => ['required', 'string', 'max:100'],
             'state' => ['required', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:255'],
+            'zip_code' => ['nullable', 'string', 'max:20'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
@@ -1131,11 +1331,97 @@ class AtsDashboardController extends Controller
             'address' => $validated['address'] ?? null,
             'city' => (string) $validated['city'],
             'state' => strtoupper((string) $validated['state']),
+            'zip_code' => $validated['zip_code'] ?? null,
             'image_path' => $imagePath,
             'is_active' => true,
         ]);
 
         $this->cacheService->invalidateRequisitionLookups();
+
+        return back();
+    }
+
+    public function updateProperty(Request $request, Property $property): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'city' => ['required', 'string', 'max:100'],
+            'state' => ['required', 'string', 'max:32'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'zip_code' => ['nullable', 'string', 'max:20'],
+            'is_active' => ['nullable', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $imagePath = $property->image_path;
+        if ($request->hasFile('image')) {
+            /** @var UploadedFile $imageFile */
+            $imageFile = $request->file('image');
+            $stored = $imageFile->store('properties', 'local');
+            if ($stored !== false) {
+                if ($imagePath !== null && Storage::disk('local')->exists($imagePath)) {
+                    Storage::disk('local')->delete($imagePath);
+                }
+                $imagePath = $stored;
+            }
+        }
+
+        $property->update([
+            'name' => trim((string) $validated['name']),
+            'address' => isset($validated['address']) && trim((string) $validated['address']) !== ''
+                ? trim((string) $validated['address'])
+                : null,
+            'city' => trim((string) $validated['city']),
+            'state' => strtoupper(trim((string) $validated['state'])),
+            'zip_code' => isset($validated['zip_code']) && trim((string) $validated['zip_code']) !== ''
+                ? trim((string) $validated['zip_code'])
+                : null,
+            'image_path' => $imagePath,
+            'is_active' => array_key_exists('is_active', $validated) && $validated['is_active'] !== null
+                ? (bool) $validated['is_active']
+                : $property->is_active,
+        ]);
+
+        $this->cacheService->invalidateRequisitionLookups();
+        $this->cacheService->invalidateApplicationMetrics($property->id);
+
+        return back();
+    }
+
+    public function togglePropertyStatus(Property $property): RedirectResponse
+    {
+        $property->update(['is_active' => ! $property->is_active]);
+
+        $this->cacheService->invalidateRequisitionLookups();
+        $this->cacheService->invalidateApplicationMetrics($property->id);
+
+        return back();
+    }
+
+    public function destroyProperty(Property $property): RedirectResponse
+    {
+        if ($property->requisitions()->exists()) {
+            throw ValidationException::withMessages([
+                'property' => 'Cannot delete a property that still has job openings. Delete or reassign its openings first, or disable the property instead.',
+            ]);
+        }
+
+        if ($property->applications()->exists()) {
+            throw ValidationException::withMessages([
+                'property' => 'Cannot delete a property that has submitted applications. Disable the property instead to keep historical records.',
+            ]);
+        }
+
+        $propertyId = $property->id;
+        $imagePath = $property->image_path;
+        $property->delete();
+
+        if ($imagePath !== null && Storage::disk('local')->exists($imagePath)) {
+            Storage::disk('local')->delete($imagePath);
+        }
+
+        $this->cacheService->invalidateRequisitionLookups();
+        $this->cacheService->invalidateApplicationMetrics($propertyId);
 
         return back();
     }
@@ -1248,34 +1534,49 @@ class AtsDashboardController extends Controller
             $validated['required_documents'],
         )));
 
-        DB::transaction(function () use ($application, $docs): void {
+        /** @var list<string> $previousDocs */
+        $previousDocs = [];
+
+        DB::transaction(function () use ($application, $docs, &$previousDocs): void {
             $application = Application::query()->lockForUpdate()->findOrFail($application->id);
-            if ($application->stage === ApplicationStage::ActiveEmployee || $application->isClosed()) {
+            if ($application->isClosed()) {
                 throw ValidationException::withMessages(['required_documents' => 'This checklist is closed.']);
             }
 
+            $previousDocs = $application->onboardingDocumentTypes();
             $application->update(['required_documents' => $docs]);
         });
+
+        $addedDocs = array_values(array_diff($docs, $previousDocs));
 
         AuditLog::query()->create([
             'actor_user_id' => $request->user()?->id,
             'action' => 'onboarding.required_documents_updated',
             'auditable_type' => Application::class,
             'auditable_id' => $application->id,
-            'metadata' => ['required_documents' => $docs],
+            'metadata' => [
+                'required_documents' => $docs,
+                'added_documents' => $addedDocs,
+            ],
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
 
-        if ($application->user_id !== null) {
-            PortalNotification::notifyCandidate(
-                $application,
-                'Required Onboarding Documents Updated',
-                'HR updated your required onboarding document checklist ('.count($docs).' documents). Open Step 5 in your Candidate Portal to upload them.',
-                'document',
-                route('portal.dashboard'),
-            );
-        }
+        $message = $addedDocs !== []
+            ? 'HR added new required onboarding document(s): '.implode(', ', $addedDocs).'. Open Step 5 in your Candidate Portal to upload them.'
+            : 'HR updated your required onboarding document checklist ('.count($docs).' documents). Open Step 5 in your Candidate Portal to upload them.';
+
+        PortalNotification::notifyCandidate(
+            $application,
+            $addedDocs !== [] ? 'New Required Document Added' : 'Required Onboarding Documents Updated',
+            $message,
+            'document',
+            route('portal.dashboard', ['step' => 5]),
+            actionLabel: 'Upload Onboarding Documents',
+            emailDetails: [
+                'Required Documents' => implode(', ', $docs),
+            ],
+        );
 
         return back();
     }
@@ -1285,7 +1586,19 @@ class AtsDashboardController extends Controller
         $application->loadMissing(['candidateDocuments', 'candidate']);
 
         $requiredDocs = $application->onboardingDocumentTypes();
-        $uploadedTypes = $application->latestRequiredDocuments()
+        $latestRequired = $application->latestRequiredDocuments();
+        $verifiedTypes = $latestRequired
+            ->where('status', 'verified')
+            ->pluck('document_type')
+            ->all();
+
+        if ($requiredDocs !== [] && array_diff($requiredDocs, $verifiedTypes) === []) {
+            return back()->withErrors([
+                'reminder' => 'All required onboarding documents have already been uploaded and approved.',
+            ]);
+        }
+
+        $uploadedTypes = $latestRequired
             ->whereIn('status', ['submitted', 'verified'])
             ->pluck('document_type')
             ->all();
@@ -1299,15 +1612,15 @@ class AtsDashboardController extends Controller
                 ? 'Reminder from HR: Please upload your pending onboarding documents: '.implode(', ', $missing).'.'
                 : 'Reminder from HR: Please check your Candidate Portal to complete any remaining onboarding items.');
 
-        if ($application->user_id !== null) {
-            PortalNotification::notifyCandidate(
-                $application,
-                'HR Onboarding Document Reminder',
-                $body,
-                'document',
-                route('portal.dashboard'),
-            );
-        }
+        PortalNotification::notifyCandidate(
+            $application,
+            'HR Onboarding Document Reminder',
+            $body,
+            'document',
+            route('portal.dashboard', ['step' => 5]),
+            actionLabel: 'Upload Pending Documents',
+            emailDetails: $missing !== [] ? ['Pending Documents' => implode(', ', $missing)] : [],
+        );
 
         AuditLog::query()->create([
             'actor_user_id' => $request->user()?->id,
@@ -1465,7 +1778,7 @@ class AtsDashboardController extends Controller
                     'property_name' => $app->property->name ?? 'Corporate',
                     'source_portal' => $app->source_portal,
                     'stage' => $app->stage->label(),
-                    'invite_url' => $app->portal_invite_token !== null
+                    'invite_url' => $app->portal_invite_token !== null && ! $app->assessmentAttempts->contains('passed', true)
                         ? route('portal.setup-password', ['token' => $app->portal_invite_token])
                         : null,
                     'has_portal_account' => $app->user_id !== null,
@@ -1663,7 +1976,7 @@ class AtsDashboardController extends Controller
         ]);
     }
 
-    public function settingsPermissions(): Response
+    public function settingsPermissions(Request $request): Response
     {
         $portals = PortalIntegration::query()
             ->latest()
@@ -1680,10 +1993,116 @@ class AtsDashboardController extends Controller
             ->values()
             ->all();
 
+        $indeedPortal = PortalIntegration::query()
+            ->where('driver', 'indeed')
+            ->orWhere('slug', 'indeed')
+            ->first();
+
+        $tab = $request->query('tab');
+
         return Inertia::render('ats/settings-permissions', [
             'lifecycle' => $this->cacheService->getLifecycleCounts(),
             'portals' => $portals,
+            'emailNotificationsEnabled' => AppSetting::emailNotificationsEnabled(),
+            'initialTab' => is_string($tab) ? $tab : null,
+            'indeed' => [
+                'enabled' => (bool) ($indeedPortal?->is_active ?? false),
+                'configured' => $indeedPortal !== null,
+                'webhook_url' => url('/api/v1/portals/'.($indeedPortal?->slug ?: 'indeed').'/applications'),
+                'requisitions_feed_url' => url('/api/v1/portals/requisitions'),
+                'webhook_secret' => $indeedPortal !== null ? (string) $indeedPortal->webhook_secret : null,
+                'last_received_at' => $indeedPortal?->last_received_at?->diffForHumans() ?? 'Never',
+                'received_count' => Application::query()->where('source_portal', 'indeed')->count(),
+            ],
         ]);
+    }
+
+    public function updateIndeedIntegration(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+            'regenerate_secret' => ['sometimes', 'boolean'],
+        ]);
+
+        $isActive = (bool) $validated['is_active'];
+        $regenerateSecret = (bool) ($validated['regenerate_secret'] ?? false);
+
+        $portal = PortalIntegration::query()
+            ->where('driver', 'indeed')
+            ->orWhere('slug', 'indeed')
+            ->first();
+
+        if ($portal === null) {
+            $portal = PortalIntegration::query()->create([
+                'name' => 'Indeed Apply',
+                'slug' => 'indeed',
+                'driver' => 'indeed',
+                'webhook_secret' => Str::random(40),
+                'is_active' => $isActive,
+            ]);
+        } else {
+            $updates = ['is_active' => $isActive];
+            if ($regenerateSecret || empty($portal->webhook_secret)) {
+                $updates['webhook_secret'] = Str::random(40);
+            }
+            $portal->update($updates);
+        }
+
+        AuditLog::query()->create([
+            'user_id' => $request->user()?->id,
+            'action' => 'settings.indeed_integration_updated',
+            'metadata' => [
+                'is_active' => $isActive,
+                'regenerated_secret' => $regenerateSecret,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return back();
+    }
+
+    public function togglePortalIntegration(Request $request, PortalIntegration $portal): RedirectResponse
+    {
+        $portal->update([
+            'is_active' => ! $portal->is_active,
+        ]);
+
+        AuditLog::query()->create([
+            'user_id' => $request->user()?->id,
+            'action' => 'settings.portal_integration_toggled',
+            'metadata' => [
+                'portal_id' => $portal->id,
+                'slug' => $portal->slug,
+                'is_active' => $portal->is_active,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return back();
+    }
+
+    public function updateEmailNotificationSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email_notifications_enabled' => ['required', 'boolean'],
+        ]);
+
+        $enabled = (bool) $validated['email_notifications_enabled'];
+        AppSetting::setEmailNotificationsEnabled($enabled);
+
+        AuditLog::query()->create([
+            'user_id' => $request->user()?->id,
+            'action' => 'settings.email_notifications_updated',
+            'metadata' => [
+                'email_notifications_enabled' => $enabled,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return back();
     }
 
     public function storePortalIntegration(Request $request): RedirectResponse
@@ -1725,7 +2144,7 @@ class AtsDashboardController extends Controller
             'subtitle' => $n->message,
             'type' => $n->type,
             'stage' => ucfirst($n->type),
-            'source' => 'LIVE',
+            'source' => ucfirst(str_replace('_', ' ', (string) $n->type)),
             'unread' => $n->read_at === null,
             'time' => $n->created_at?->diffForHumans() ?? 'Just now',
             'href' => $n->action_url ?? '/dashboard',

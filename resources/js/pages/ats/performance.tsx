@@ -1,16 +1,18 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Award, Plus, Star, Users } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { GlassButton } from '@/components/liquid-glass';
+import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+    GlassDialog,
+    GlassDialogClose,
+    GlassDialogContent,
+    GlassDialogDescription,
+    GlassDialogFooter,
+    GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { Label } from '@/components/ui/label';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
 
@@ -47,7 +49,11 @@ interface Props {
     };
 }
 
-export default function PerformanceManagement({ employees, reviews, stats }: Props) {
+export default function PerformanceManagement({
+    employees,
+    reviews,
+    stats,
+}: Props) {
     const [open, setOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [form, setForm] = useState({
@@ -89,27 +95,44 @@ export default function PerformanceManagement({ employees, reviews, stats }: Pro
                 title="Performance Management"
                 subtitle="Conduct quarterly and annual employee evaluations, track 5-star ratings, and align development goals."
                 actions={
-                    <Button
+                    <GlassButton
                         type="button"
                         size="sm"
+                        tint={0.3}
+                        icon={<Plus />}
+                        iconPosition="start"
                         onClick={() => setOpen(true)}
                         disabled={employees.length === 0}
-                        style={{ backgroundColor: 'var(--ats-accent, #0F766E)' }}
-                        className="h-9 rounded-xl text-xs font-bold text-white"
+                        className="text-white"
                     >
-                        <Plus className="mr-1.5 h-3.5 w-3.5" />
                         New Review
-                    </Button>
+                    </GlassButton>
                 }
             />
 
             <div className="ats-enter mx-auto w-full max-w-[1560px] space-y-5 px-5 py-5 sm:px-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                        { label: 'Total Reviews', value: stats.total, icon: Award },
-                        { label: 'Average Rating', value: `${stats.avg_rating} / 5`, icon: Star },
-                        { label: 'High Performers (4–5★)', value: stats.high_performers, icon: Award },
-                        { label: 'Active Workforce', value: stats.active_employees, icon: Users },
+                        {
+                            label: 'Total Reviews',
+                            value: stats.total,
+                            icon: Award,
+                        },
+                        {
+                            label: 'Average Rating',
+                            value: `${stats.avg_rating} / 5`,
+                            icon: Star,
+                        },
+                        {
+                            label: 'High Performers (4–5★)',
+                            value: stats.high_performers,
+                            icon: Award,
+                        },
+                        {
+                            label: 'Active Workforce',
+                            value: stats.active_employees,
+                            icon: Users,
+                        },
                     ].map((kpi) => {
                         const Icon = kpi.icon;
                         return (
@@ -139,7 +162,8 @@ export default function PerformanceManagement({ employees, reviews, stats }: Pro
                     </h2>
                     {reviews.length === 0 ? (
                         <p className="py-12 text-center text-xs text-slate-400">
-                            No performance reviews recorded yet. Click &ldquo;New Review&rdquo; to evaluate an employee.
+                            No performance reviews recorded yet. Click
+                            &ldquo;New Review&rdquo; to evaluate an employee.
                         </p>
                     ) : (
                         <div className="grid gap-4 md:grid-cols-2">
@@ -157,17 +181,20 @@ export default function PerformanceManagement({ employees, reviews, stats }: Pro
                                                 {rev.employee_name}
                                             </Link>
                                             <p className="text-[11px] text-slate-500">
-                                                {rev.position} · {rev.property_name} ·{' '}
+                                                {rev.position} ·{' '}
+                                                {rev.property_name} ·{' '}
                                                 {rev.review_period}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-0.5">
-                                            {Array.from({ length: 5 }).map((_, i) => (
-                                                <Star
-                                                    key={i}
-                                                    className={`h-3.5 w-3.5 ${i < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200'}`}
-                                                />
-                                            ))}
+                                            {Array.from({ length: 5 }).map(
+                                                (_, i) => (
+                                                    <Star
+                                                        key={i}
+                                                        className={`h-3.5 w-3.5 ${i < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200'}`}
+                                                    />
+                                                ),
+                                            )}
                                         </div>
                                     </div>
                                     <p className="mt-3 leading-relaxed text-slate-700">
@@ -175,11 +202,13 @@ export default function PerformanceManagement({ employees, reviews, stats }: Pro
                                     </p>
                                     {rev.goals && (
                                         <p className="mt-2 rounded-lg bg-slate-50 p-2 text-[11px] text-slate-600">
-                                            <strong>Next-Period Goals:</strong> {rev.goals}
+                                            <strong>Next-Period Goals:</strong>{' '}
+                                            {rev.goals}
                                         </p>
                                     )}
                                     <p className="mt-2.5 text-[10px] text-slate-400">
-                                        Reviewed by {rev.reviewer} · {rev.reviewed_at}
+                                        Reviewed by {rev.reviewer} ·{' '}
+                                        {rev.reviewed_at}
                                     </p>
                                 </div>
                             ))}
@@ -188,24 +217,31 @@ export default function PerformanceManagement({ employees, reviews, stats }: Pro
                 </section>
             </div>
 
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-md rounded-2xl">
-                    <DialogHeader>
-                        <DialogTitle>Create Performance Review</DialogTitle>
-                        <DialogDescription className="text-xs">
-                            Record a rating, feedback summary, and next-period goals.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+            <GlassDialog open={open} onOpenChange={setOpen}>
+                <GlassDialogContent className="w-[min(30rem,calc(100vw-2rem))]">
+                    <GlassDialogTitle>
+                        Create Performance Review
+                    </GlassDialogTitle>
+                    <GlassDialogDescription>
+                        Record a rating, feedback summary, and next-period
+                        goals.
+                    </GlassDialogDescription>
+                    <form
+                        onSubmit={handleSubmit}
+                        className="mt-4 min-h-0 space-y-3.5 overflow-y-auto text-xs"
+                    >
                         <div className="space-y-1">
                             <Label>Employee</Label>
                             <select
                                 value={form.application_ulid}
                                 onChange={(e) =>
-                                    setForm({ ...form, application_ulid: e.target.value })
+                                    setForm({
+                                        ...form,
+                                        application_ulid: e.target.value,
+                                    })
                                 }
                                 required
-                                className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-xs"
+                                className="flex h-10 w-full rounded-xl border border-black/10 bg-white/80 px-3 text-xs dark:border-white/15 dark:bg-white/10"
                             >
                                 {employees.map((e) => (
                                     <option key={e.ulid} value={e.ulid}>
@@ -214,66 +250,82 @@ export default function PerformanceManagement({ employees, reviews, stats }: Pro
                                 ))}
                             </select>
                         </div>
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1">
-                                <Label>Review Period</Label>
-                                <Input
-                                    value={form.review_period}
-                                    onChange={(e) =>
-                                        setForm({ ...form, review_period: e.target.value })
-                                    }
-                                    required
-                                />
-                            </div>
-                            <div className="space-y-1">
-                                <Label>Rating (1–5)</Label>
-                                <div className="flex h-9 items-center gap-1">
+                        <div className="space-y-1">
+                            <Label>Review Period</Label>
+                            <GlassInput
+                                size="sm"
+                                value={form.review_period}
+                                onValueChange={(v) =>
+                                    setForm({ ...form, review_period: v })
+                                }
+                                className="w-full"
+                                required
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Label>Rating ({form.rating} / 5)</Label>
+                                <div className="flex items-center gap-0.5">
                                     {[1, 2, 3, 4, 5].map((star) => (
-                                        <button
+                                        <Star
                                             key={star}
-                                            type="button"
-                                            onClick={() => setForm({ ...form, rating: star })}
-                                            className="p-0.5"
-                                        >
-                                            <Star
-                                                className={`h-5 w-5 ${star <= form.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
-                                            />
-                                        </button>
+                                            className={`h-4 w-4 ${star <= form.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+                                        />
                                     ))}
                                 </div>
                             </div>
+                            <RangeSlider
+                                label="Performance rating"
+                                min={1}
+                                max={5}
+                                step={1}
+                                value={form.rating}
+                                onChange={(val) =>
+                                    setForm({ ...form, rating: val })
+                                }
+                            />
                         </div>
                         <div className="space-y-1">
                             <Label>Review Summary</Label>
                             <textarea
                                 value={form.summary}
-                                onChange={(e) => setForm({ ...form, summary: e.target.value })}
+                                onChange={(e) =>
+                                    setForm({
+                                        ...form,
+                                        summary: e.target.value,
+                                    })
+                                }
                                 rows={3}
                                 required
-                                className="w-full rounded-lg border border-slate-200 p-2 text-xs"
+                                className="w-full rounded-2xl border border-black/10 bg-white/80 p-3 text-xs dark:border-white/15 dark:bg-white/10"
                                 placeholder="Key achievements, strengths, and areas for growth..."
                             />
                         </div>
                         <div className="space-y-1">
                             <Label>Goals (Optional)</Label>
-                            <Input
+                            <GlassInput
+                                size="sm"
                                 value={form.goals}
-                                onChange={(e) => setForm({ ...form, goals: e.target.value })}
+                                onValueChange={(v) =>
+                                    setForm({ ...form, goals: v })
+                                }
+                                className="w-full"
                                 placeholder="Targets for the next review cycle..."
                             />
                         </div>
-                        <div className="flex justify-end gap-2 pt-2">
-                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" disabled={submitting}>
+                        <GlassDialogFooter>
+                            <GlassDialogClose>Cancel</GlassDialogClose>
+                            <GlassDialogClose
+                                type="submit"
+                                variant="solid"
+                                disabled={submitting}
+                            >
                                 Save Review
-                            </Button>
-                        </div>
+                            </GlassDialogClose>
+                        </GlassDialogFooter>
                     </form>
-                </DialogContent>
-            </Dialog>
+                </GlassDialogContent>
+            </GlassDialog>
         </div>
     );
 }
-

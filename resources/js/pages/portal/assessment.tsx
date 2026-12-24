@@ -16,14 +16,19 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AtsBrandLogo } from '@/components/ats-logo';
-import { Button } from '@/components/ui/button';
+import { GlassButton, GlassSlideToConfirm } from '@/components/liquid-glass';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    GlassDialog,
+    GlassDialogClose,
+    GlassDialogContent,
+    GlassDialogDescription,
+    GlassDialogFooter,
+    GlassDialogIcon,
+    GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import { Button } from '@/components/ui/button';
+import { getCsrfHeaders } from '@/lib/csrf';
+import { GLASS_BTN_SUCCESS } from '@/lib/liquid-glass-theme';
 
 interface OptionItem {
     key: string;
@@ -62,26 +67,26 @@ interface Props {
     questions: QuestionItem[];
 }
 
-function getCsrfToken(): string {
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
-    if (meta?.content) {
-        return meta.content;
-    }
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
-}
-
-export default function PortalAssessment({ attempt, proctoring, questions }: Props) {
+export default function PortalAssessment({
+    attempt,
+    proctoring,
+    questions,
+}: Props) {
     const draftKey = `ats_exam_draft_${attempt.ulid}`;
 
     // Merge server-saved answers with any offline local draft
     const [answers, setAnswers] = useState<Record<string, string>>(() => {
-        const base: Record<string, string> = { ...(attempt.saved_answers ?? {}) };
+        const base: Record<string, string> = {
+            ...attempt.saved_answers,
+        };
         if (typeof window !== 'undefined') {
             try {
                 const raw = window.localStorage.getItem(draftKey);
                 if (raw) {
-                    const localDraft = JSON.parse(raw) as Record<string, string>;
+                    const localDraft = JSON.parse(raw) as Record<
+                        string,
+                        string
+                    >;
                     return { ...base, ...localDraft };
                 }
             } catch {
@@ -96,7 +101,9 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
     const [examStarted, setExamStarted] = useState(false);
     const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [syncState, setSyncState] = useState<'saved' | 'saving' | 'offline'>('saved');
+    const [syncState, setSyncState] = useState<'saved' | 'saving' | 'offline'>(
+        'saved',
+    );
 
     // Server-authoritative clock offset (cannot be paused by tab sleep, refresh, or local clock tampering)
     const serverOffsetMsRef = useRef<number>(
@@ -109,14 +116,19 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
 
     const computeRemainingSeconds = useCallback((): number => {
         const estimatedServerNow = Date.now() + serverOffsetMsRef.current;
-        return Math.max(0, Math.floor((expiresAtMs - estimatedServerNow) / 1000));
+        return Math.max(
+            0,
+            Math.floor((expiresAtMs - estimatedServerNow) / 1000),
+        );
     }, [expiresAtMs]);
 
     const [secondsLeft, setSecondsLeft] = useState<number>(() =>
         Math.min(attempt.remaining_seconds, computeRemainingSeconds()),
     );
 
-    const [violationsCount, setViolationsCount] = useState(attempt.violations_count);
+    const [violationsCount, setViolationsCount] = useState(
+        attempt.violations_count,
+    );
     const [warningMessage, setWarningMessage] = useState<string | null>(null);
     const [privacyShieldActive, setPrivacyShieldActive] = useState(false);
 
@@ -146,7 +158,7 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
             // Ignore
         }
         if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => { });
+            document.exitFullscreen().catch(() => {});
         }
         router.post(`/portal/assessment/${attempt.ulid}/submit`, {
             answers: answersRef.current,
@@ -165,25 +177,30 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
             }
             setSyncState('saving');
             try {
-                const res = await fetch(`/portal/assessment/${attempt.ulid}/save`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-CSRF-TOKEN': getCsrfToken(),
-                        'X-XSRF-TOKEN': getCsrfToken(),
+                const res = await fetch(
+                    `/portal/assessment/${attempt.ulid}/save`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Accept: 'application/json',
+                            ...getCsrfHeaders(),
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ answers: nextAnswers }),
                     },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({ answers: nextAnswers }),
-                });
+                );
                 if (!res.ok) {
                     setSyncState('offline');
                     return;
                 }
-                const data = (await res.json()) as { submitted?: boolean; expired?: boolean };
+                const data = (await res.json()) as {
+                    submitted?: boolean;
+                    expired?: boolean;
+                };
                 if (data.submitted || data.expired) {
                     submittedRef.current = true;
-                    router.visit('/portal');
+                    router.visit('/portal?step=2');
                     return;
                 }
                 setSyncState('saved');
@@ -240,7 +257,11 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
 
     const triggerViolation = useCallback(
         (type: string, message: string, obscureScreen = false) => {
-            if (!proctoring.strict_proctoring || submittedRef.current || !examStarted) {
+            if (
+                !proctoring.strict_proctoring ||
+                submittedRef.current ||
+                !examStarted
+            ) {
                 return;
             }
 
@@ -261,8 +282,7 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                    'X-XSRF-TOKEN': getCsrfToken(),
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify({
                     type,
@@ -278,10 +298,10 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                     setViolationsCount(data.violations_count ?? 0);
                     if (data.auto_submitted) {
                         submittedRef.current = true;
-                        router.visit('/portal');
+                        router.visit('/portal?step=2');
                     }
                 })
-                .catch(() => { });
+                .catch(() => {});
         },
         [attempt.ulid, examStarted, proctoring.strict_proctoring],
     );
@@ -312,12 +332,14 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
             const key = e.key.toLowerCase();
             const isScreenshotShortcut =
                 e.key === 'PrintScreen' ||
-                (e.metaKey && e.shiftKey && ['s', '3', '4', '5'].includes(key)) ||
+                (e.metaKey &&
+                    e.shiftKey &&
+                    ['s', '3', '4', '5'].includes(key)) ||
                 (e.ctrlKey && e.shiftKey && key === 's');
 
             if (isScreenshotShortcut) {
                 e.preventDefault();
-                navigator.clipboard?.writeText('').catch(() => { });
+                navigator.clipboard?.writeText('').catch(() => {});
                 triggerViolation(
                     'screenshot_attempt',
                     'Screenshot attempt detected and blocked. Screen obscured & logged for HR review.',
@@ -330,8 +352,10 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                 e.key === 'F12' ||
                 (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
                 (e.metaKey && e.altKey && ['i', 'j', 'c'].includes(key)) ||
-                (e.ctrlKey && ['u', 'p', 's', 'c', 'v', 'x', 'a'].includes(key)) ||
-                (e.metaKey && ['u', 'p', 's', 'c', 'v', 'x', 'a'].includes(key));
+                (e.ctrlKey &&
+                    ['u', 'p', 's', 'c', 'v', 'x', 'a'].includes(key)) ||
+                (e.metaKey &&
+                    ['u', 'p', 's', 'c', 'v', 'x', 'a'].includes(key));
 
             if (isDevToolsShortcut) {
                 e.preventDefault();
@@ -347,7 +371,7 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
 
         const handleKeyUp = (e: KeyboardEvent) => {
             if (e.key === 'PrintScreen') {
-                navigator.clipboard?.writeText('').catch(() => { });
+                navigator.clipboard?.writeText('').catch(() => {});
                 triggerViolation(
                     'screenshot_attempt',
                     'PrintScreen screenshot attempt detected and logged.',
@@ -400,9 +424,15 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
             document.removeEventListener('contextmenu', handleContextMenu);
             window.removeEventListener('keydown', handleKeyDown, true);
             window.removeEventListener('keyup', handleKeyUp, true);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityChange,
+            );
             window.removeEventListener('blur', handleWindowBlur);
-            document.removeEventListener('fullscreenchange', handleFullscreenChange);
+            document.removeEventListener(
+                'fullscreenchange',
+                handleFullscreenChange,
+            );
         };
     }, [examStarted, proctoring.strict_proctoring, triggerViolation]);
 
@@ -439,12 +469,14 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
     const answeredCount = Object.keys(answers).length;
     const unansweredCount = Math.max(0, questions.length - answeredCount);
     const progressPercent =
-        questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
+        questions.length > 0
+            ? Math.round((answeredCount / questions.length) * 100)
+            : 0;
     const activeQuestion = questions[currentIndex] ?? questions[0];
 
     return (
         <div
-            className="relative min-h-screen select-none bg-[#F4F7FB] text-slate-900 pb-16"
+            className="relative min-h-screen bg-[#F4F7FB] pb-16 text-slate-900 select-none"
             style={{
                 backgroundImage:
                     'radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--ats-accent, #2563EB) 10%, transparent) 0%, transparent 45%), radial-gradient(circle at 88% 10%, rgba(15, 23, 42, 0.05) 0%, transparent 40%)',
@@ -465,7 +497,8 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                 key={i}
                                 className="flex items-center justify-center font-mono text-xs font-bold tracking-wider text-slate-900"
                             >
-                                {proctoring.candidate_email} · {attempt.ulid.slice(-8)}
+                                {proctoring.candidate_email} ·{' '}
+                                {attempt.ulid.slice(-8)}
                             </div>
                         ))}
                     </div>
@@ -477,13 +510,16 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-6 text-center text-white backdrop-blur-xl">
                     <div className="max-w-md space-y-3 rounded-2xl border border-rose-500/40 bg-rose-950/60 p-6">
                         <ShieldAlert className="mx-auto h-10 w-10 text-rose-400" />
-                        <h2 className="text-lg font-bold">Security Violation Detected</h2>
+                        <h2 className="text-lg font-bold">
+                            Security Violation Detected
+                        </h2>
                         <p className="text-xs text-rose-100">
                             {warningMessage ??
                                 'Screenshots, copying, and switching tabs are strictly prohibited. This incident has been logged.'}
                         </p>
                         <p className="font-mono text-xs font-bold text-rose-300">
-                            Violations: {violationsCount} / {proctoring.max_violations}
+                            Violations: {violationsCount} /{' '}
+                            {proctoring.max_violations}
                         </p>
                     </div>
                 </div>
@@ -499,19 +535,23 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                         </span>
                         {examStarted && (
                             <span
-                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${syncState === 'offline'
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                    syncState === 'offline'
                                         ? 'bg-amber-50 text-amber-700'
                                         : 'bg-emerald-50 text-emerald-700'
-                                    }`}
+                                }`}
                             >
                                 {syncState === 'offline' ? (
                                     <>
-                                        <CloudOff className="h-3 w-3" /> Offline (Cached)
+                                        <CloudOff className="h-3 w-3" /> Offline
+                                        (Cached)
                                     </>
                                 ) : (
                                     <>
                                         <Cloud className="h-3 w-3" />{' '}
-                                        {syncState === 'saving' ? 'Saving...' : 'Auto-Saved'}
+                                        {syncState === 'saving'
+                                            ? 'Saving...'
+                                            : 'Auto-Saved'}
                                     </>
                                 )}
                             </span>
@@ -521,27 +561,30 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                     <div className="flex items-center gap-2.5">
                         {proctoring.strict_proctoring && examStarted && (
                             <span
-                                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono text-[11px] font-bold ${violationsCount > 0
+                                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono text-[11px] font-bold ${
+                                    violationsCount > 0
                                         ? 'border-rose-200 bg-rose-50 text-rose-700'
                                         : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                    }`}
+                                }`}
                             >
                                 {violationsCount > 0 ? (
                                     <ShieldAlert className="h-3.5 w-3.5" />
                                 ) : (
                                     <ShieldCheck className="h-3.5 w-3.5" />
                                 )}
-                                Strikes: {violationsCount}/{proctoring.max_violations}
+                                Strikes: {violationsCount}/
+                                {proctoring.max_violations}
                             </span>
                         )}
 
                         <div
-                            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-mono text-sm font-extrabold shadow-xs ${secondsLeft < 120
+                            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-mono text-sm font-extrabold shadow-xs ${
+                                secondsLeft < 120
                                     ? 'animate-pulse bg-rose-600 text-white'
                                     : secondsLeft < 300
-                                        ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
-                                        : 'bg-[#0B1220] text-white'
-                                }`}
+                                      ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
+                                      : 'bg-[#0B1220] text-white'
+                            }`}
                         >
                             <Clock className="h-4 w-4" />
                             {formattedClock}
@@ -556,7 +599,9 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                 <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1220] via-[#101E35] to-[#132A4A] px-6 py-7 text-white shadow-xl shadow-slate-900/15 sm:px-9 sm:py-8">
                     <div
                         className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
-                        style={{ backgroundColor: 'var(--ats-accent, #2563EB)' }}
+                        style={{
+                            backgroundColor: 'var(--ats-accent, #2563EB)',
+                        }}
                     />
                     <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                         <div>
@@ -578,7 +623,7 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
 
                         <div className="flex flex-wrap items-center gap-3">
                             <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center backdrop-blur-xs">
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                                <p className="text-[10px] font-semibold tracking-wider text-slate-300 uppercase">
                                     Time Left
                                 </p>
                                 <p className="mt-0.5 font-mono text-xl font-extrabold text-amber-300">
@@ -586,7 +631,7 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                 </p>
                             </div>
                             <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center backdrop-blur-xs">
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                                <p className="text-[10px] font-semibold tracking-wider text-slate-300 uppercase">
                                     Progress
                                 </p>
                                 <p className="mt-0.5 font-mono text-xl font-extrabold text-white">
@@ -594,7 +639,7 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                 </p>
                             </div>
                             <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center backdrop-blur-xs">
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                                <p className="text-[10px] font-semibold tracking-wider text-slate-300 uppercase">
                                     Pass Mark
                                 </p>
                                 <p className="mt-0.5 font-mono text-xl font-extrabold text-emerald-300">
@@ -611,7 +656,8 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                 className="h-full rounded-full transition-all duration-300"
                                 style={{
                                     width: `${progressPercent}%`,
-                                    backgroundColor: 'var(--ats-accent, #38BDF8)',
+                                    backgroundColor:
+                                        'var(--ats-accent, #38BDF8)',
                                 }}
                             />
                         </div>
@@ -659,39 +705,52 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                         </div>
 
                         <div className="mt-6 space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-6 text-xs text-slate-700 sm:text-sm">
-                            <p className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                            <p className="text-xs font-bold tracking-wider text-slate-900 uppercase">
                                 Assessment Instructions &amp; Exam Rules
                             </p>
                             <ul className="space-y-3">
                                 <li className="flex items-start gap-3">
                                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                                     <span>
-                                        <strong>Free Question Navigation:</strong> Jump to any
-                                        question at any time using the Question Navigator panel,
-                                        revise answers, or flag questions to revisit before
-                                        submitting.
+                                        <strong>
+                                            Free Question Navigation:
+                                        </strong>{' '}
+                                        Jump to any question at any time using
+                                        the Question Navigator panel, revise
+                                        answers, or flag questions to revisit
+                                        before submitting.
                                     </span>
                                 </li>
                                 <li className="flex items-start gap-3">
                                     <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                                     <span>
-                                        <strong>Unpausable Server Timer &amp; Auto-Submit:</strong>{' '}
-                                        The countdown runs directly from our server and never
-                                        pauses. Every answer auto-saves immediately—when time hits
-                                        00:00 or if your connection drops, your saved answers are
-                                        graded automatically with no confirmation needed.
+                                        <strong>
+                                            Unpausable Server Timer &amp;
+                                            Auto-Submit:
+                                        </strong>{' '}
+                                        The countdown runs directly from our
+                                        server and never pauses. Every answer
+                                        auto-saves immediately—when time hits
+                                        00:00 or if your connection drops, your
+                                        saved answers are graded automatically
+                                        with no confirmation needed.
                                     </span>
                                 </li>
                                 {proctoring.strict_proctoring && (
                                     <li className="flex items-start gap-3">
                                         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                                         <span>
-                                            <strong>Strict Anti-Cheat Lock:</strong> Fullscreen mode
-                                            is required. Screenshots, copying, right-clicking,
-                                            DevTools, and switching tabs are blocked and logged.
-                                            Reaching{' '}
                                             <strong>
-                                                {proctoring.max_violations} violation(s)
+                                                Strict Anti-Cheat Lock:
+                                            </strong>{' '}
+                                            Fullscreen mode is required.
+                                            Screenshots, copying,
+                                            right-clicking, DevTools, and
+                                            switching tabs are blocked and
+                                            logged. Reaching{' '}
+                                            <strong>
+                                                {proctoring.max_violations}{' '}
+                                                violation(s)
                                             </strong>{' '}
                                             {proctoring.auto_submit_on_cheat
                                                 ? 'automatically locks & submits your exam.'
@@ -712,7 +771,10 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                             <button
                                 type="button"
                                 onClick={enterProctoredExam}
-                                style={{ backgroundColor: 'var(--ats-accent, #2563EB)' }}
+                                style={{
+                                    backgroundColor:
+                                        'var(--ats-accent, #2563EB)',
+                                }}
                                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl px-8 text-sm font-bold text-white shadow-lg shadow-slate-900/15 transition hover:-translate-y-0.5 hover:brightness-110"
                             >
                                 <Maximize2 className="h-4 w-4" />
@@ -756,27 +818,36 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                         <span
                                             className="rounded-lg px-3 py-1 font-mono text-xs font-bold text-white"
                                             style={{
-                                                backgroundColor: 'var(--ats-accent, #2563EB)',
+                                                backgroundColor:
+                                                    'var(--ats-accent, #2563EB)',
                                             }}
                                         >
-                                            Question {currentIndex + 1} / {questions.length}
+                                            Question {currentIndex + 1} /{' '}
+                                            {questions.length}
                                         </span>
                                         <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
                                             {activeQuestion.category}
                                         </span>
                                         <span className="font-mono text-[11px] font-semibold text-slate-400">
                                             {activeQuestion.marks}{' '}
-                                            {activeQuestion.marks === 1 ? 'mark' : 'marks'}
+                                            {activeQuestion.marks === 1
+                                                ? 'mark'
+                                                : 'marks'}
                                         </span>
                                     </div>
 
                                     <button
                                         type="button"
-                                        onClick={() => toggleFlag(activeQuestion.id)}
-                                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${flaggedIds.includes(activeQuestion.id)
+                                        onClick={() =>
+                                            toggleFlag(activeQuestion.id)
+                                        }
+                                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                                            flaggedIds.includes(
+                                                activeQuestion.id,
+                                            )
                                                 ? 'border-amber-300 bg-amber-50 text-amber-800'
                                                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                                            }`}
+                                        }`}
                                     >
                                         <Flag className="h-3.5 w-3.5" />
                                         {flaggedIds.includes(activeQuestion.id)
@@ -785,39 +856,46 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                     </button>
                                 </div>
 
-                                <h2 className="mt-6 text-base font-bold leading-relaxed text-slate-900 sm:text-lg">
+                                <h2 className="mt-6 text-base leading-relaxed font-bold text-slate-900 sm:text-lg">
                                     {activeQuestion.question_text}
                                 </h2>
 
                                 <div className="mt-6 space-y-3">
                                     {activeQuestion.options.map((opt) => {
                                         const selected =
-                                            answers[String(activeQuestion.id)] === opt.key;
+                                            answers[
+                                                String(activeQuestion.id)
+                                            ] === opt.key;
                                         return (
                                             <button
                                                 key={opt.key}
                                                 type="button"
                                                 onClick={() =>
-                                                    selectAnswer(activeQuestion.id, opt.key)
+                                                    selectAnswer(
+                                                        activeQuestion.id,
+                                                        opt.key,
+                                                    )
                                                 }
-                                                className={`flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left text-sm transition-all ${selected
+                                                className={`flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left text-sm transition-all ${
+                                                    selected
                                                         ? 'border-[var(--ats-accent,#2563EB)] bg-sky-50/70 font-semibold text-slate-900 ring-2 ring-[var(--ats-accent,#2563EB)]/20'
                                                         : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/80'
-                                                    }`}
+                                                }`}
                                             >
                                                 <span
                                                     style={
                                                         selected
                                                             ? {
-                                                                backgroundColor:
-                                                                    'var(--ats-accent, #2563EB)',
-                                                            }
+                                                                  backgroundColor:
+                                                                      'var(--ats-accent, #2563EB)',
+                                                              }
                                                             : undefined
                                                     }
-                                                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ${selected
+                                                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ${
+                                                        selected
                                                             ? 'text-white'
                                                             : 'bg-slate-100 text-slate-600'
-                                                        }`}
+                                                    }`}
                                                 >
                                                     {opt.key}
                                                 </span>
@@ -838,7 +916,11 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                         type="button"
                                         variant="outline"
                                         disabled={currentIndex === 0}
-                                        onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                                        onClick={() =>
+                                            setCurrentIndex((i) =>
+                                                Math.max(0, i - 1),
+                                            )
+                                        }
                                         className="h-10 rounded-xl px-4 text-xs font-semibold"
                                     >
                                         <ChevronLeft className="mr-1 h-4 w-4" />
@@ -849,11 +931,15 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                         <button
                                             type="button"
                                             style={{
-                                                backgroundColor: 'var(--ats-accent, #2563EB)',
+                                                backgroundColor:
+                                                    'var(--ats-accent, #2563EB)',
                                             }}
                                             onClick={() =>
                                                 setCurrentIndex((i) =>
-                                                    Math.min(questions.length - 1, i + 1),
+                                                    Math.min(
+                                                        questions.length - 1,
+                                                        i + 1,
+                                                    ),
                                                 )
                                             }
                                             className="inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold text-white shadow-xs transition hover:brightness-110"
@@ -864,7 +950,9 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                     ) : (
                                         <Button
                                             type="button"
-                                            onClick={() => setConfirmSubmitOpen(true)}
+                                            onClick={() =>
+                                                setConfirmSubmitOpen(true)
+                                            }
                                             className="h-10 rounded-xl bg-emerald-600 px-5 text-xs font-bold text-white hover:bg-emerald-700"
                                         >
                                             <CheckCircle2 className="mr-1.5 h-4 w-4" />
@@ -877,7 +965,7 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                             {/* Right Rail: Interactive Jump-to-Any-Question Navigator */}
                             <aside className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm lg:sticky lg:top-20">
                                 <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-                                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                    <h3 className="text-xs font-bold tracking-wider text-slate-600 uppercase">
                                         Question Navigator
                                     </h3>
                                     <span className="font-mono text-xs font-bold text-slate-900">
@@ -891,13 +979,17 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                         <p className="font-mono text-sm font-bold text-emerald-700">
                                             {answeredCount}
                                         </p>
-                                        <p className="text-emerald-700/80">Answered</p>
+                                        <p className="text-emerald-700/80">
+                                            Answered
+                                        </p>
                                     </div>
                                     <div className="rounded-xl bg-amber-50 py-2">
                                         <p className="font-mono text-sm font-bold text-amber-700">
                                             {flaggedIds.length}
                                         </p>
-                                        <p className="text-amber-700/80">Flagged</p>
+                                        <p className="text-amber-700/80">
+                                            Flagged
+                                        </p>
                                     </div>
                                     <div className="rounded-xl bg-slate-100 py-2">
                                         <p className="font-mono text-sm font-bold text-slate-700">
@@ -911,8 +1003,12 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                 <div className="mt-4 grid grid-cols-5 gap-2">
                                     {questions.map((q, idx) => {
                                         const isCurrent = idx === currentIndex;
-                                        const isAnswered = Boolean(answers[String(q.id)]);
-                                        const isFlagged = flaggedIds.includes(q.id);
+                                        const isAnswered = Boolean(
+                                            answers[String(q.id)],
+                                        );
+                                        const isFlagged = flaggedIds.includes(
+                                            q.id,
+                                        );
 
                                         let tileClass =
                                             'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100';
@@ -928,11 +1024,14 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                             <button
                                                 key={q.id}
                                                 type="button"
-                                                onClick={() => setCurrentIndex(idx)}
-                                                className={`flex h-9 items-center justify-center rounded-xl border font-mono text-xs transition ${tileClass} ${isCurrent
+                                                onClick={() =>
+                                                    setCurrentIndex(idx)
+                                                }
+                                                className={`flex h-9 items-center justify-center rounded-xl border font-mono text-xs transition ${tileClass} ${
+                                                    isCurrent
                                                         ? 'ring-2 ring-[var(--ats-accent,#2563EB)] ring-offset-2'
                                                         : ''
-                                                    }`}
+                                                }`}
                                             >
                                                 {idx + 1}
                                             </button>
@@ -940,18 +1039,26 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                                     })}
                                 </div>
 
-                                <div className="mt-5 border-t border-slate-100 pt-4">
-                                    <Button
+                                <div className="mt-5 border-t border-slate-100 pt-4 dark:border-white/10">
+                                    <GlassButton
                                         type="button"
-                                        onClick={() => setConfirmSubmitOpen(true)}
+                                        size="md"
+                                        material="tinted"
+                                        onClick={() =>
+                                            setConfirmSubmitOpen(true)
+                                        }
                                         disabled={submitting}
-                                        className="h-10 w-full rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
+                                        icon={<CheckCircle2 />}
+                                        iconPosition="start"
+                                        className={`w-full ${GLASS_BTN_SUCCESS}`}
                                     >
-                                        <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                                        {submitting ? 'Submitting...' : 'Submit Final Exam'}
-                                    </Button>
+                                        {submitting
+                                            ? 'Submitting…'
+                                            : 'Submit Final Exam'}
+                                    </GlassButton>
                                     <p className="mt-2 text-center text-[10px] text-slate-400">
-                                        Auto-submits automatically at 00:00 with no confirmation.
+                                        Auto-submits automatically at 00:00 with
+                                        no confirmation.
                                     </p>
                                 </div>
                             </aside>
@@ -960,43 +1067,54 @@ export default function PortalAssessment({ attempt, proctoring, questions }: Pro
                 )}
             </main>
 
-            {/* Manual Early Submit Confirmation Modal (Timeout auto-submit bypasses this completely) */}
-            <Dialog open={confirmSubmitOpen} onOpenChange={setConfirmSubmitOpen}>
-                <DialogContent className="max-w-md rounded-2xl">
-                    <DialogHeader>
-                        <DialogTitle>Submit Final Assessment?</DialogTitle>
-                        <DialogDescription className="text-xs leading-relaxed">
-                            You have answered{' '}
-                            <strong className="text-slate-900">
-                                {answeredCount} of {questions.length}
-                            </strong>{' '}
-                            questions
-                            {unansweredCount > 0
-                                ? ` (${unansweredCount} unanswered).`
-                                : '. All questions are answered!'}
-                            {' '}Once submitted, your score will be graded immediately.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="mt-2 flex justify-end gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setConfirmSubmitOpen(false)}
-                            className="rounded-xl text-xs"
+            {/* Manual Early Submit Confirmation Liquid Glass Alert Dialog */}
+            <GlassDialog
+                alert
+                open={confirmSubmitOpen}
+                onOpenChange={setConfirmSubmitOpen}
+            >
+                <GlassDialogContent>
+                    <GlassDialogIcon>
+                        <CheckCircle2 className="size-6 text-emerald-500" />
+                    </GlassDialogIcon>
+                    <GlassDialogTitle>
+                        Submit Final Assessment?
+                    </GlassDialogTitle>
+                    <GlassDialogDescription>
+                        You have answered {answeredCount} of {questions.length}{' '}
+                        questions
+                        {unansweredCount > 0
+                            ? ` (${unansweredCount} unanswered).`
+                            : '.'}{' '}
+                        Once submitted, your score will be graded immediately.
+                    </GlassDialogDescription>
+
+                    <div className="mt-4">
+                        <GlassSlideToConfirm
+                            size="sm"
+                            pendingLabel="Grading"
+                            successLabel="Submitted"
+                            fillClassName="bg-emerald-500/20"
+                            onConfirm={async () => {
+                                submitNow();
+                            }}
                         >
-                            Continue Reviewing
-                        </Button>
-                        <Button
-                            type="button"
+                            Slide to submit final exam
+                        </GlassSlideToConfirm>
+                    </div>
+
+                    <GlassDialogFooter>
+                        <GlassDialogClose>Continue Reviewing</GlassDialogClose>
+                        <GlassDialogClose
+                            variant="solid"
                             disabled={submitting}
                             onClick={submitNow}
-                            className="rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
                         >
-                            {submitting ? 'Grading...' : 'Confirm & Submit'}
-                        </Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
+                            {submitting ? 'Grading…' : 'Submit Now'}
+                        </GlassDialogClose>
+                    </GlassDialogFooter>
+                </GlassDialogContent>
+            </GlassDialog>
         </div>
     );
 }

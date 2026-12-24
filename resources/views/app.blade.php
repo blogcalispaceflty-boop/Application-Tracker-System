@@ -4,13 +4,38 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        {{-- Inline script to restore saved ATS theme (mode, palette, custom colors) before first paint --}}
+        {{-- Inline script to restore saved ATS theme (per-user DB prefs when signed in, Regular UI by default) before first paint --}}
         <script>
             (function() {
                 try {
                     const root = document.documentElement;
-                    const mode = window.localStorage.getItem('ats_theme_mode') || '{{ $appearance ?? "light" }}';
-                    const accent = window.localStorage.getItem('ats_theme_accent') || 'sapphire';
+                    const authUserId = @json(auth()->id());
+                    const userPrefs = @json(auth()->user()?->ui_preferences);
+
+                    let mode = 'light';
+                    let accent = 'sapphire';
+                    let glassMode = 'off';
+                    let custom = null;
+
+                    if (authUserId !== null) {
+                        mode = (userPrefs && userPrefs.mode) || 'light';
+                        accent = (userPrefs && userPrefs.accent) || 'sapphire';
+                        glassMode = userPrefs && userPrefs.glass_mode === true ? 'on' : 'off';
+                        custom = (userPrefs && userPrefs.custom_colors) || null;
+
+                        window.localStorage.setItem('ats_theme_user_id', String(authUserId));
+                        window.localStorage.setItem('ats_theme_mode', mode);
+                        window.localStorage.setItem('ats_theme_accent', accent);
+                        window.localStorage.setItem('ats_glass_mode', glassMode);
+                        if (custom) {
+                            window.localStorage.setItem('ats_theme_custom', JSON.stringify(custom));
+                        }
+                    } else {
+                        mode = window.localStorage.getItem('ats_theme_mode') || '{{ $appearance ?? "light" }}';
+                        accent = window.localStorage.getItem('ats_theme_accent') || 'sapphire';
+                        glassMode = window.localStorage.getItem('ats_glass_mode') === 'on' ? 'on' : 'off';
+                    }
+
                     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
                     root.classList.remove('dark', 'amoled');
@@ -31,9 +56,11 @@
 
                     let palette = presets[accent] || presets.sapphire;
                     if (accent === 'custom') {
-                        const raw = window.localStorage.getItem('ats_theme_custom');
-                        if (raw) {
-                            const parsed = JSON.parse(raw);
+                        const parsed = custom || (function () {
+                            const raw = window.localStorage.getItem('ats_theme_custom');
+                            return raw ? JSON.parse(raw) : null;
+                        })();
+                        if (parsed) {
                             palette = {
                                 accent: parsed.accent || presets.sapphire.accent,
                                 sidebar: parsed.sidebar || presets.sapphire.sidebar,
@@ -43,6 +70,7 @@
                     }
 
                     root.dataset.atsAccent = accent;
+                    root.dataset.glassMode = glassMode;
                     root.style.setProperty('--ats-accent', palette.accent);
                     root.style.setProperty('--ats-accent-pill', palette.pill);
                     root.style.setProperty('--ats-sidebar-bg', mode === 'amoled' ? '#000000' : palette.sidebar);
@@ -69,14 +97,8 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-
-        @fonts
-
         @viteReactRefresh
-        @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @vite(['resources/css/app.css', 'resources/js/app.tsx'])
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>

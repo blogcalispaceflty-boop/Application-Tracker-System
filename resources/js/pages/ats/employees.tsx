@@ -19,9 +19,11 @@ import {
     Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AtsHeroBanner } from '@/layouts/ats-layout';
+import { GLASS_BTN_PRIMARY, GLASS_BTN_SUBTLE } from '@/lib/liquid-glass-theme';
 
 interface EmployeeRecord {
     ulid: string;
@@ -71,7 +73,8 @@ function EmployeeAvatar({
         .slice(0, 2)
         .toUpperCase();
     const toneIndex =
-        name.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % AVATAR_TONES.length;
+        name.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) %
+        AVATAR_TONES.length;
     const sizeCls =
         size === 'lg'
             ? 'h-16 w-16 text-lg'
@@ -103,7 +106,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
     const [departmentFilter, setDepartmentFilter] = useState('All');
     const [typeFilter, setTypeFilter] = useState('All');
     const [viewMode, setViewMode] = useState<'split' | 'grid'>('split');
-    const [selectedUlid, setSelectedUlid] = useState<string>(employees[0]?.ulid ?? '');
+    const [selectedUlid, setSelectedUlid] = useState<string>(
+        employees[0]?.ulid ?? '',
+    );
 
     const departments = useMemo(
         () => Array.from(new Set(employees.map((e) => e.department))).sort(),
@@ -114,14 +119,18 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
         [employees],
     );
     const employmentTypes = useMemo(
-        () => Array.from(new Set(employees.map((e) => e.employment_type))).sort(),
+        () =>
+            Array.from(new Set(employees.map((e) => e.employment_type))).sort(),
         [employees],
     );
 
     const filteredEmployees = useMemo(() => {
         const term = searchQuery.trim().toLowerCase();
         return employees.filter((emp) => {
-            if (departmentFilter !== 'All' && emp.department !== departmentFilter) {
+            if (
+                departmentFilter !== 'All' &&
+                emp.department !== departmentFilter
+            ) {
                 return false;
             }
             if (typeFilter !== 'All' && emp.employment_type !== typeFilter) {
@@ -142,7 +151,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
     }, [departmentFilter, employees, searchQuery, typeFilter]);
 
     const selected =
-        filteredEmployees.find((e) => e.ulid === selectedUlid) ?? filteredEmployees[0] ?? null;
+        filteredEmployees.find((e) => e.ulid === selectedUlid) ??
+        filteredEmployees[0] ??
+        null;
 
     return (
         <div>
@@ -159,7 +170,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="ats-surface flex items-center justify-between p-5">
                         <div>
-                            <p className="text-xs font-semibold text-slate-500">Active Employees</p>
+                            <p className="text-xs font-semibold text-slate-500">
+                                Active Employees
+                            </p>
                             <p className="mt-1.5 font-mono text-2xl font-extrabold text-emerald-600">
                                 {employees.length}
                             </p>
@@ -191,7 +204,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
 
                     <div className="ats-surface flex items-center justify-between p-5">
                         <div>
-                            <p className="text-xs font-semibold text-slate-500">Departments</p>
+                            <p className="text-xs font-semibold text-slate-500">
+                                Departments
+                            </p>
                             <p className="mt-1.5 font-mono text-2xl font-extrabold text-slate-900">
                                 {departments.length}
                             </p>
@@ -215,7 +230,7 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                             <p className="mt-1.5 font-mono text-2xl font-extrabold text-amber-600">
                                 {onboardingCount}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-sky-700 font-semibold">
+                            <p className="mt-0.5 text-[11px] font-semibold text-sky-700">
                                 View onboarding →
                             </p>
                         </div>
@@ -227,22 +242,35 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
 
                 {employees.length === 0 ? (
                     <div className="ats-surface px-6 py-16 text-center">
-                        <Users className="mx-auto h-10 w-10 text-slate-300" aria-hidden="true" />
+                        <Users
+                            className="mx-auto h-10 w-10 text-slate-300"
+                            aria-hidden="true"
+                        />
                         <h2 className="mt-3 text-base font-bold text-slate-900">
                             No active employees yet
                         </h2>
                         <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
                             Once a candidate completes onboarding and HR clicks{' '}
-                            <strong>Activate Employee</strong>, their permanent employee profile
-                            appears here automatically.
+                            <strong>Activate Employee</strong>, their permanent
+                            employee profile appears here automatically.
                         </p>
                         <div className="mt-5 flex justify-center gap-2">
-                            <Button asChild size="sm" className="rounded-xl bg-[#081726] text-white">
+                            <GlassButton
+                                asChild
+                                size="md"
+                                material="tinted"
+                                className={GLASS_BTN_PRIMARY}
+                            >
                                 <Link href="/interviews">Open Candidates</Link>
-                            </Button>
-                            <Button asChild size="sm" variant="outline" className="rounded-xl">
+                            </GlassButton>
+                            <GlassButton
+                                asChild
+                                size="md"
+                                material="tinted"
+                                className={GLASS_BTN_SUBTLE}
+                            >
                                 <Link href="/onboarding">View Onboarding</Link>
-                            </Button>
+                            </GlassButton>
                         </div>
                     </div>
                 ) : (
@@ -265,7 +293,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                     <button
                                         key={dept}
                                         type="button"
-                                        onClick={() => setDepartmentFilter(dept)}
+                                        onClick={() =>
+                                            setDepartmentFilter(dept)
+                                        }
                                         className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                                             departmentFilter === dept
                                                 ? 'bg-[#0B3B49] text-white'
@@ -283,7 +313,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                     <Input
                                         type="text"
                                         value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        onChange={(e) =>
+                                            setSearchQuery(e.target.value)
+                                        }
                                         placeholder="Search name, EMP ID, role, property..."
                                         className="h-9 rounded-xl pl-9 text-xs"
                                     />
@@ -292,7 +324,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                 {employmentTypes.length > 1 && (
                                     <select
                                         value={typeFilter}
-                                        onChange={(e) => setTypeFilter(e.target.value)}
+                                        onChange={(e) =>
+                                            setTypeFilter(e.target.value)
+                                        }
                                         className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700"
                                     >
                                         <option value="All">All Types</option>
@@ -337,8 +371,8 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
 
                         {filteredEmployees.length === 0 ? (
                             <div className="ats-surface px-6 py-12 text-center text-xs text-slate-500">
-                                No employees match &ldquo;{searchQuery}&rdquo;. Try clearing your
-                                search or department filter.
+                                No employees match &ldquo;{searchQuery}&rdquo;.
+                                Try clearing your search or department filter.
                             </div>
                         ) : viewMode === 'grid' ? (
                             /* Grid Cards View */
@@ -353,7 +387,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                                 <div className="flex items-center gap-3">
                                                     <EmployeeAvatar
                                                         name={emp.name}
-                                                        avatarUrl={emp.avatar_url}
+                                                        avatarUrl={
+                                                            emp.avatar_url
+                                                        }
                                                         size="md"
                                                     />
                                                     <div className="min-w-0">
@@ -373,15 +409,18 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                             <div className="mt-4 space-y-1.5 text-xs text-slate-600">
                                                 <p className="flex items-center gap-1.5 font-semibold text-slate-800">
                                                     <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                                                    {emp.position} · {emp.department}
+                                                    {emp.position} ·{' '}
+                                                    {emp.department}
                                                 </p>
                                                 <p className="flex items-center gap-1.5">
                                                     <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                                                    {emp.property_name} ({emp.property_location})
+                                                    {emp.property_name} (
+                                                    {emp.property_location})
                                                 </p>
                                                 <p className="flex items-center gap-1.5">
                                                     <DollarSign className="h-3.5 w-3.5 text-slate-400" />
-                                                    {emp.compensation} · {emp.employment_type}
+                                                    {emp.compensation} ·{' '}
+                                                    {emp.employment_type}
                                                 </p>
                                             </div>
                                         </div>
@@ -393,7 +432,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                             <div className="flex items-center gap-1.5">
                                                 {emp.offer_document_url && (
                                                     <a
-                                                        href={emp.offer_document_url}
+                                                        href={
+                                                            emp.offer_document_url
+                                                        }
                                                         target="_blank"
                                                         rel="noreferrer"
                                                         className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
@@ -418,8 +459,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                             <div className="grid gap-5 lg:grid-cols-12">
                                 <aside className="ats-surface p-4 lg:col-span-4">
                                     <div className="mb-3 flex items-center justify-between px-1">
-                                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                            Employee Directory ({filteredEmployees.length})
+                                        <h2 className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                                            Employee Directory (
+                                            {filteredEmployees.length})
                                         </h2>
                                     </div>
                                     <div className="max-h-[580px] space-y-2 overflow-y-auto pr-1">
@@ -427,7 +469,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                             <button
                                                 key={emp.ulid}
                                                 type="button"
-                                                onClick={() => setSelectedUlid(emp.ulid)}
+                                                onClick={() =>
+                                                    setSelectedUlid(emp.ulid)
+                                                }
                                                 className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
                                                     selected?.ulid === emp.ulid
                                                         ? 'border-sky-500 bg-sky-50/70 ring-1 ring-sky-500/20'
@@ -449,7 +493,8 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                                         </span>
                                                     </div>
                                                     <p className="truncate text-[11px] text-slate-500">
-                                                        {emp.position} · {emp.property_name}
+                                                        {emp.position} ·{' '}
+                                                        {emp.property_name}
                                                     </p>
                                                 </div>
                                             </button>
@@ -463,7 +508,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                             <div className="flex items-center gap-4">
                                                 <EmployeeAvatar
                                                     name={selected.name}
-                                                    avatarUrl={selected.avatar_url}
+                                                    avatarUrl={
+                                                        selected.avatar_url
+                                                    }
                                                     size="lg"
                                                 />
                                                 <div>
@@ -477,7 +524,8 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                                         </span>
                                                     </div>
                                                     <p className="mt-0.5 font-mono text-xs text-slate-400">
-                                                        {selected.employee_code} · Hired{' '}
+                                                        {selected.employee_code}{' '}
+                                                        · Hired{' '}
                                                         {selected.hire_date}
                                                     </p>
                                                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
@@ -487,11 +535,15 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                                         </span>
                                                         <span className="flex items-center gap-1">
                                                             <Building2 className="h-3.5 w-3.5 text-slate-400" />
-                                                            {selected.department}
+                                                            {
+                                                                selected.department
+                                                            }
                                                         </span>
                                                         <span className="flex items-center gap-1">
                                                             <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                                                            {selected.property_name}
+                                                            {
+                                                                selected.property_name
+                                                            }
                                                         </span>
                                                     </div>
                                                 </div>
@@ -506,7 +558,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                                         className="h-9 rounded-xl text-xs font-semibold"
                                                     >
                                                         <a
-                                                            href={selected.offer_document_url}
+                                                            href={
+                                                                selected.offer_document_url
+                                                            }
                                                             target="_blank"
                                                             rel="noreferrer"
                                                         >
@@ -520,7 +574,9 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                                     size="sm"
                                                     className="h-9 rounded-xl bg-[#0B3B49] text-xs font-semibold text-white hover:bg-[#082c36]"
                                                 >
-                                                    <Link href={`/employees/profiles/${selected.ulid}`}>
+                                                    <Link
+                                                        href={`/employees/profiles/${selected.ulid}`}
+                                                    >
                                                         Open Employee Profile
                                                         <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
                                                     </Link>
@@ -531,7 +587,8 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                         <dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
                                             <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                                                 <dt className="flex items-center gap-1 text-slate-500">
-                                                    <Mail className="h-3.5 w-3.5" /> Email Address
+                                                    <Mail className="h-3.5 w-3.5" />{' '}
+                                                    Email Address
                                                 </dt>
                                                 <dd className="mt-1 truncate font-bold text-slate-900">
                                                     <a
@@ -544,10 +601,12 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                             </div>
                                             <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                                                 <dt className="flex items-center gap-1 text-slate-500">
-                                                    <Phone className="h-3.5 w-3.5" /> Phone Number
+                                                    <Phone className="h-3.5 w-3.5" />{' '}
+                                                    Phone Number
                                                 </dt>
                                                 <dd className="mt-1 font-bold text-slate-900">
-                                                    {selected.phone || 'Not provided'}
+                                                    {selected.phone ||
+                                                        'Not provided'}
                                                 </dd>
                                             </div>
                                             <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
@@ -561,8 +620,8 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                             </div>
                                             <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                                                 <dt className="flex items-center gap-1 text-slate-500">
-                                                    <Briefcase className="h-3.5 w-3.5" /> Employment
-                                                    Type
+                                                    <Briefcase className="h-3.5 w-3.5" />{' '}
+                                                    Employment Type
                                                 </dt>
                                                 <dd className="mt-1 font-bold text-slate-900">
                                                     {selected.employment_type}
@@ -570,21 +629,23 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                                             </div>
                                             <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                                                 <dt className="flex items-center gap-1 text-slate-500">
-                                                    <MapPin className="h-3.5 w-3.5" /> Assigned
-                                                    Location
+                                                    <MapPin className="h-3.5 w-3.5" />{' '}
+                                                    Assigned Location
                                                 </dt>
                                                 <dd className="mt-1 font-bold text-slate-900">
                                                     {selected.property_name} (
-                                                    {selected.property_location})
+                                                    {selected.property_location}
+                                                    )
                                                 </dd>
                                             </div>
                                             <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                                                 <dt className="flex items-center gap-1 text-slate-500">
-                                                    <Calendar className="h-3.5 w-3.5" /> Compliance
-                                                    Docs
+                                                    <Calendar className="h-3.5 w-3.5" />{' '}
+                                                    Compliance Docs
                                                 </dt>
                                                 <dd className="mt-1 font-mono font-bold text-slate-900">
-                                                    {selected.verified_docs} / {selected.total_docs}{' '}
+                                                    {selected.verified_docs} /{' '}
+                                                    {selected.total_docs}{' '}
                                                     Verified
                                                 </dd>
                                             </div>
@@ -597,11 +658,15 @@ export default function Employees({ employees, onboardingCount = 0 }: Props) {
                 )}
 
                 <div className="flex items-center gap-3 rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-xs text-slate-800">
-                    <Lock className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+                    <Lock
+                        className="h-4 w-4 shrink-0 text-teal-700"
+                        aria-hidden="true"
+                    />
                     <p>
-                        <strong>HR Compliance Notice:</strong> Employee records contain confidential
-                        PII (I-9, payroll, tax forms, signed offers) encrypted at rest and
-                        restricted to authorized HR users.
+                        <strong>HR Compliance Notice:</strong> Employee records
+                        contain confidential PII (I-9, payroll, tax forms,
+                        signed offers) encrypted at rest and restricted to
+                        authorized HR users.
                     </p>
                 </div>
             </div>

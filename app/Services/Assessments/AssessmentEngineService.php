@@ -257,11 +257,14 @@ class AssessmentEngineService
                 'stage' => ApplicationStage::Interview,
                 'status' => ApplicationStatus::Completed,
                 'next_action' => 'Schedule Interview',
+                'portal_invite_token' => null,
+                'portal_invite_expires_at' => null,
             ]);
-            $this->cacheService->invalidateApplicationMetrics($application->property_id);
         }
 
         if ($application !== null) {
+            $this->cacheService->invalidateApplicationMetrics($application->property_id);
+
             $candidateName = $application->candidate !== null ? $application->candidate->fullName() : 'Candidate';
             $statusWord = $disqualifiedForCheating
                 ? 'Auto-Locked (Cheating)'
@@ -273,6 +276,26 @@ class AssessmentEngineService
                 $disqualifiedForCheating ? 'warning' : ($passed ? 'success' : 'info'),
                 "/interviews/{$application->ulid}",
                 $application->id,
+            );
+
+            $candidateHeadline = $passed
+                ? 'Assessment Passed — Interview Stage Unlocked'
+                : 'Assessment Completed — Results Ready';
+            $candidateMessage = $passed
+                ? "Congratulations! You passed the skills assessment for {$application->position_applied_for} with a score of {$scoredMarks}/{$totalMarks} ({$percentage}%). HR will schedule your interview next."
+                : "You completed the skills assessment for {$application->position_applied_for} with a score of {$scoredMarks}/{$totalMarks} ({$percentage}%). Open your Candidate Portal to review your results and next steps.";
+
+            PortalNotification::notifyCandidate(
+                $application,
+                $candidateHeadline,
+                $candidateMessage,
+                $passed ? 'success' : 'info',
+                route('portal.dashboard', ['step' => $passed ? 3 : 2]),
+                actionLabel: $passed ? 'View Interview Stage' : 'View Assessment Results',
+                emailDetails: [
+                    'Score' => "{$scoredMarks} / {$totalMarks} ({$percentage}%)",
+                    'Result' => $passed ? 'Passed' : 'Did Not Pass',
+                ],
             );
         }
 

@@ -1,11 +1,18 @@
-import { Form, Head } from '@inertiajs/react';
-import { ArrowRight, Lock, Mail } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { CheckCircle2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import InputError from '@/components/input-error';
+import { GlassActionButton } from '@/components/liquid-glass';
+import { Checkbox } from '@/components/liquid-glass/controls/Checkbox';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import { useAtsTheme } from '@/hooks/use-ats-theme';
+import {
+    GLASS_BTN_PRIMARY,
+    GLASS_INPUT_OPTICS,
+    getActiveSweepColors,
+} from '@/lib/liquid-glass-theme';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -15,127 +22,161 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
+    const { glassMode } = useAtsTheme();
+    const { data, setData, post, errors, reset } = useForm({
+        email: '',
+        password: '',
+        remember: false,
+    });
+
+    const submitLogin = () =>
+        new Promise<void>((resolve, reject) => {
+            post(store.url(), {
+                onSuccess: () => {
+                    reset('password');
+                    toast.success('Welcome back to ApplicantTrack ATS.');
+                    resolve();
+                },
+                onError: () => {
+                    reset('password');
+                    toast.error('Please check your email and password.');
+                    reject(new Error('Authentication failed'));
+                },
+            });
+        });
+
+    const handleFormSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        void submitLogin().catch(() => {});
+    };
+
     return (
         <>
             <Head title="Sign In — ApplicantTrack ATS" />
 
             {status && (
-                <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
-                    {status}
+                <div className="mb-5 flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-950/35 dark:text-emerald-200">
+                    <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                    <span>{status}</span>
                 </div>
             )}
 
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password']}
+            <form
+                onSubmit={handleFormSubmit}
                 className="flex flex-col gap-5"
+                noValidate
             >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="space-y-4">
-                            {/* Email Input */}
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="email"
-                                    className="text-xs font-semibold text-slate-700 dark:text-slate-300"
-                                >
-                                    Email Address
-                                </Label>
-                                <div className="relative">
-                                    <Mail
-                                        className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
-                                        aria-hidden="true"
-                                    />
-                                    <input
-                                        id="email"
-                                        type="email"
-                                        name="email"
-                                        required
-                                        autoFocus
-                                        tabIndex={1}
-                                        autoComplete="email"
-                                        placeholder="you@company.com"
-                                        className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-4 pl-10 text-sm text-slate-900 shadow-2xs transition placeholder:text-slate-400 focus:border-[var(--ats-accent,#2563EB)] focus:bg-white focus:ring-4 focus:ring-[var(--ats-accent,#2563EB)]/15 focus:outline-none dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-white dark:focus:bg-slate-900"
-                                    />
-                                </div>
-                                <InputError message={errors.email} />
-                            </div>
+                <div className="space-y-4">
+                    {/* Email Input — 48px pill matching PasswordInput */}
+                    <div className="space-y-2">
+                        <Label
+                            htmlFor="email"
+                            className="text-xs font-semibold tracking-wide text-slate-700 dark:text-slate-200"
+                        >
+                            Email Address
+                        </Label>
+                        <GlassInput
+                            id="email"
+                            type="email"
+                            name="email"
+                            required
+                            autoFocus
+                            clearable={false}
+                            optics={GLASS_INPUT_OPTICS}
+                            tabIndex={1}
+                            autoComplete="email"
+                            placeholder="you@company.com"
+                            size="lg"
+                            start={<Mail />}
+                            value={data.email}
+                            onValueChange={(value) => setData('email', value)}
+                            className="w-full"
+                        />
+                        <InputError message={errors.email} />
+                    </div>
 
-                            {/* Password Input */}
-                            <div className="space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                    <Label
-                                        htmlFor="password"
-                                        className="text-xs font-semibold text-slate-700 dark:text-slate-300"
-                                    >
-                                        Password
-                                    </Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="text-xs font-semibold no-underline hover:underline"
-                                            tabIndex={5}
-                                        >
-                                            Forgot password?
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <div className="relative">
-                                    <Lock
-                                        className="pointer-events-none absolute top-1/2 left-3.5 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
-                                        aria-hidden="true"
-                                    />
-                                    <PasswordInput
-                                        id="password"
-                                        name="password"
-                                        required
-                                        tabIndex={2}
-                                        autoComplete="current-password"
-                                        placeholder="Enter your password"
-                                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-sm shadow-2xs transition focus-visible:border-[var(--ats-accent,#2563EB)] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[var(--ats-accent,#2563EB)]/15 dark:border-slate-700/80 dark:bg-slate-900/70"
-                                    />
-                                </div>
-                                <InputError message={errors.password} />
-                            </div>
-
-                            {/* Remember Me */}
-                            <div className="flex items-center space-x-2.5 pt-0.5">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                    className="rounded-md"
-                                />
-                                <Label
-                                    htmlFor="remember"
-                                    className="cursor-pointer text-xs font-medium text-slate-600 dark:text-slate-400"
-                                >
-                                    Keep me signed in
-                                </Label>
-                            </div>
-
-                            {/* Modern Elevated Primary Button */}
-                            <button
-                                type="submit"
-                                tabIndex={4}
-                                disabled={processing}
-                                data-test="login-button"
-                                style={{ backgroundColor: 'var(--ats-accent, #2563EB)' }}
-                                className="group mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white shadow-lg shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:opacity-95 active:translate-y-0 disabled:pointer-events-none disabled:opacity-60"
+                    {/* Password Input — 48px pill matching Email */}
+                    <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                            <Label
+                                htmlFor="password"
+                                className="text-xs font-semibold tracking-wide text-slate-700 dark:text-slate-200"
                             >
-                                {processing ? (
-                                    <Spinner />
-                                ) : (
-                                    <>
-                                        <span>Sign in to Workspace</span>
-                                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                                    </>
-                                )}
-                            </button>
+                                Password
+                            </Label>
+                            {canResetPassword && (
+                                <Link
+                                    href={request()}
+                                    className="text-xs font-semibold text-[var(--ats-accent,#2563EB)] transition hover:opacity-80 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ats-accent,#2563EB)]"
+                                    tabIndex={5}
+                                >
+                                    Forgot password?
+                                </Link>
+                            )}
                         </div>
-                    </>
-                )}
-            </Form>
+                        <PasswordInput
+                            id="password"
+                            name="password"
+                            required
+                            tabIndex={2}
+                            autoComplete="current-password"
+                            placeholder="Enter your password"
+                            size="lg"
+                            start={<Lock />}
+                            value={data.password}
+                            onValueChange={(value) =>
+                                setData('password', value)
+                            }
+                            className="w-full"
+                        />
+                        <InputError message={errors.password} />
+                    </div>
+
+                    {/* Remember Me — Liquid Glass Checkbox renders its own label */}
+                    <div className="pt-0.5">
+                        <Checkbox
+                            checked={data.remember}
+                            onChange={(checked) => setData('remember', checked)}
+                            label="Keep me signed in"
+                            size="sm"
+                        />
+                    </div>
+
+                    {/* Primary Liquid Glass Action Button with Full-Screen Sweep */}
+                    <div className="space-y-3 pt-1.5">
+                        <GlassActionButton
+                            type="button"
+                            tabIndex={4}
+                            data-test="login-button"
+                            size="lg"
+                            material="tinted"
+                            pendingLabel="Signing in"
+                            successLabel="Welcome"
+                            errorLabel="Try again"
+                            onAction={submitLogin}
+                            sweep={
+                                glassMode
+                                    ? {
+                                          from: 'center',
+                                          colors: getActiveSweepColors(),
+                                      }
+                                    : undefined
+                            }
+                            className={`w-full ${GLASS_BTN_PRIMARY}`}
+                        >
+                            Sign in to Workspace
+                        </GlassActionButton>
+
+                        <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500">
+                            <ShieldCheck className="size-3.5 text-emerald-500" />
+                            <span>
+                                256-bit TLS encrypted · HR Admin &amp; Candidate
+                                Portal
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </form>
         </>
     );
 }

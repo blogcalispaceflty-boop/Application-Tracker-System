@@ -15,6 +15,7 @@ use App\Models\PortalNotification;
 use App\Models\User;
 use App\Services\Assessments\AssessmentEngineService;
 use App\Services\Cache\AtsCacheService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -132,6 +133,7 @@ class CandidatePortalController extends Controller
         $offerApproved = $application?->offer_approved_by_candidate_at !== null;
 
         return Inertia::render('portal/dashboard', [
+            'initialStep' => $request->session()->get('portal_step') ?? ($request->integer('step') ?: null),
             'userName' => $user->name,
             'userEmail' => $user->email,
             'profile' => [
@@ -153,6 +155,7 @@ class CandidatePortalController extends Controller
                 'property_name' => $application->property->name ?? 'Assigned Location',
                 'stage' => $application->stage->value,
                 'stage_label' => $application->stage->label(),
+                'status' => $application->status->value,
                 'status_label' => $application->status->label(),
                 'compensation' => $application->salary_expectations ?? ($application->jobRequisition->compensation_range ?? 'Per Offer Letter'),
                 'start_date' => $application->available_start_date?->format('F j, Y') ?? 'TBD',
@@ -203,6 +206,14 @@ class CandidatePortalController extends Controller
                 'interviewer_name' => $latestInterview->interviewer_name,
                 'instructions' => $latestInterview->instructions,
                 'status' => $latestInterview->status,
+                'outcome' => match (true) {
+                    $application?->status === ApplicationStatus::Rejected
+                        || ($latestInterview->status === 'completed' && $latestInterview->recommendation === 'reject') => 'rejected',
+                    $latestInterview->status === 'completed' && $latestInterview->recommendation === 'hold' => 'hold',
+                    $currentStageRank >= 4 => 'cleared',
+                    $latestInterview->status === 'completed' => 'under_review',
+                    default => 'scheduled',
+                },
                 'evaluated_at' => $latestInterview->evaluated_at?->format('M j, Y g:i A'),
             ] : null,
             'offerLetter' => $offerLetter !== null ? [
@@ -225,6 +236,7 @@ class CandidatePortalController extends Controller
                 'letter_body' => $offerLetter->letter_body,
                 'hr_signer_name' => $offerLetter->hr_signer_name,
                 'hr_signer_title' => $offerLetter->hr_signer_title,
+                'hr_signature_data' => $offerLetter->hr_signature_data,
                 'attachment_name' => $offerLetter->attachment_original_name,
                 'attachment_url' => $offerLetter->attachment_path !== null
                     ? route('portal.offers.attachment', ['offer' => $offerLetter->ulid])
@@ -370,23 +382,59 @@ class CandidatePortalController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        $validated = $request->validate([
+            'id' => ['nullable', 'integer'],
+        ]);
+
+        $query = $this->candidateNotificationsQuery($user)->whereNull('read_at');
+
+        if (isset($validated['id'])) {
+            $query->whereKey((int) $validated['id']);
+        }
+
+        $query->update(['read_at' => now()]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function clearNotifications(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'id' => ['nullable', 'integer'],
+        ]);
+
+        $query = $this->candidateNotificationsQuery($user);
+
+        if (isset($validated['id'])) {
+            $query->whereKey((int) $validated['id']);
+        }
+
+        $query->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * @return Builder<PortalNotification>
+     */
+    private function candidateNotificationsQuery(User $user): Builder
+    {
         $applicationIds = Application::query()
             ->where('user_id', $user->id)
             ->pluck('id')
             ->all();
 
-        PortalNotification::query()
+        return PortalNotification::query()
             ->where('audience', 'candidate')
-            ->whereNull('read_at')
             ->where(function ($q) use ($user, $applicationIds): void {
                 $q->where('user_id', $user->id);
                 if ($applicationIds !== []) {
                     $q->orWhereIn('application_id', $applicationIds);
                 }
-            })
-            ->update(['read_at' => now()]);
-
-        return response()->json(['ok' => true]);
+            });
     }
 
     public function viewDocument(Request $request, CandidateDocument $document): StreamedResponse
@@ -478,6 +526,12 @@ class CandidatePortalController extends Controller
             ->latest()
             ->firstOrFail();
 
+        if ($application->assessmentAttempts()->where('passed', true)->exists()) {
+            return to_route('portal.dashboard')
+                ->with('portal_step', 2)
+                ->withErrors(['assessment' => 'You have already passed this assessment.']);
+        }
+
         if (AssessmentQuestion::query()->where('is_active', true)->count() === 0) {
             return back()->withErrors(['assessment' => 'Assessment questions are being prepared by HR. Please try again shortly.']);
         }
@@ -494,7 +548,7 @@ class CandidatePortalController extends Controller
         abort_unless($attempt->user_id === $user->id, 403);
 
         if ($attempt->submitted_at !== null) {
-            return to_route('portal.dashboard');
+            return to_route('portal.dashboard')->with('portal_step', 2);
         }
 
         if ($attempt->expires_at->isPast()) {
@@ -643,7 +697,7 @@ class CandidatePortalController extends Controller
         $answers = (array) $request->input('answers', []);
         $this->assessmentEngine->submitAttempt($attempt, $answers);
 
-        return to_route('portal.dashboard');
+        return to_route('portal.dashboard')->with('portal_step', 2);
     }
 
     public function approveOffer(Request $request): RedirectResponse
@@ -658,8 +712,10 @@ class CandidatePortalController extends Controller
 
         $validated = $request->validate([
             'offer_signature' => ['required', 'string', 'min:2', 'max:150'],
-            'signature_type' => ['nullable', 'string', 'in:drawn,typed'],
-            'signature_data' => ['nullable', 'string', 'max:500000'],
+            'signature_data' => ['required', 'string', 'starts_with:data:image/png;base64,', 'max:500000'],
+        ], [
+            'signature_data.required' => 'Please draw your signature in the signature box.',
+            'signature_data.starts_with' => 'Please draw your signature in the signature box.',
         ]);
 
         $signed = DB::transaction(function () use ($request, $user, $application, $validated): bool {
@@ -680,10 +736,7 @@ class CandidatePortalController extends Controller
 
             $signedAt = now();
             $signatureName = trim((string) $validated['offer_signature']);
-            $signatureType = (string) ($validated['signature_type'] ?? 'typed');
-            $signatureData = isset($validated['signature_data']) && str_starts_with((string) $validated['signature_data'], 'data:image/')
-                ? (string) $validated['signature_data']
-                : null;
+            $signatureData = (string) $validated['signature_data'];
 
             $application->update([
                 'offer_approved_by_candidate_at' => $signedAt,
@@ -698,6 +751,7 @@ class CandidatePortalController extends Controller
                 $offerLetter->ulid,
                 $application->ulid,
                 $signatureName,
+                hash('sha256', $signatureData),
                 $signedAt->toIso8601String(),
                 (string) $request->ip(),
             ]);
@@ -705,7 +759,7 @@ class CandidatePortalController extends Controller
             $offerLetter->update([
                 'status' => 'signed',
                 'signed_at' => $signedAt,
-                'signature_type' => $signatureData !== null ? $signatureType : 'typed',
+                'signature_type' => 'drawn',
                 'signature_name' => $signatureName,
                 'signature_data' => $signatureData,
                 'signature_ip' => $request->ip(),
@@ -727,6 +781,20 @@ class CandidatePortalController extends Controller
                 'success',
                 route('ats.onboarding.checklist', $application->ulid),
                 $application->id,
+            );
+
+            PortalNotification::notifyCandidate(
+                $application,
+                'Offer Signed — Onboarding Unlocked',
+                "Thank you for signing your official Employment Offer for {$application->position_applied_for}. Step 5 (Onboarding Documents) is now unlocked in your Candidate Portal.",
+                'success',
+                route('portal.dashboard', ['step' => 5]),
+                actionLabel: 'Upload Onboarding Documents',
+                emailDetails: array_filter([
+                    'Compensation' => (string) $offerLetter->compensation,
+                    'Start Date' => $offerLetter->start_date?->format('F j, Y') ?? '',
+                    'Signed At' => $signedAt->format('M j, Y \a\t g:i A'),
+                ]),
             );
 
             return true;
@@ -776,15 +844,39 @@ class CandidatePortalController extends Controller
             throw ValidationException::withMessages(['document' => 'The document could not be stored. Try uploading it again.']);
         }
 
+        $documentType = trim((string) $validated['document_type']);
+        /** @var list<array{disk: string, path: string}> $oldFiles */
+        $oldFiles = [];
+
         try {
-            DB::transaction(function () use ($application, $user, $validated, $file, $disk, $path): void {
+            DB::transaction(function () use ($application, $user, $documentType, $file, $disk, $path, &$oldFiles): void {
                 $application = Application::query()->lockForUpdate()->findOrFail($application->id);
                 abort_if($application->isClosed() || $application->offer_approved_by_candidate_at === null, 403);
+
+                $existingDocs = CandidateDocument::query()
+                    ->where('application_id', $application->id)
+                    ->where('document_type', $documentType)
+                    ->get(['id', 'disk', 'path']);
+
+                foreach ($existingDocs as $existingDoc) {
+                    if ($existingDoc->path !== '') {
+                        $oldFiles[] = [
+                            'disk' => $existingDoc->disk !== '' ? $existingDoc->disk : $disk,
+                            'path' => $existingDoc->path,
+                        ];
+                    }
+                }
+
+                if ($existingDocs->isNotEmpty()) {
+                    CandidateDocument::query()
+                        ->whereIn('id', $existingDocs->pluck('id'))
+                        ->delete();
+                }
 
                 CandidateDocument::query()->create([
                     'application_id' => $application->id,
                     'user_id' => $user->id,
-                    'document_type' => (string) $validated['document_type'],
+                    'document_type' => $documentType,
                     'original_name' => $file->getClientOriginalName(),
                     'disk' => $disk,
                     'path' => $path,
@@ -793,7 +885,7 @@ class CandidatePortalController extends Controller
 
                 PortalNotification::notifyAdmin(
                     "Document Uploaded: {$user->name}",
-                    "{$user->name} uploaded {$validated['document_type']} ({$file->getClientOriginalName()}).",
+                    "{$user->name} uploaded {$documentType} ({$file->getClientOriginalName()}).",
                     'info',
                     route('ats.onboarding.checklist', $application->ulid),
                     $application->id,
@@ -803,6 +895,10 @@ class CandidatePortalController extends Controller
             Storage::disk($disk)->delete($path);
 
             throw $exception;
+        }
+
+        foreach ($oldFiles as $oldFile) {
+            Storage::disk($oldFile['disk'])->delete($oldFile['path']);
         }
 
         return to_route('portal.dashboard');
