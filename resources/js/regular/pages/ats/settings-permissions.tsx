@@ -1,17 +1,23 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Check,
     Copy,
+    ExternalLink,
+    Eye,
+    EyeOff,
     Globe,
     KeyRound,
     Layers,
+    Loader2,
+    Mail,
     Monitor,
     Moon,
     Palette,
     Plus,
+    RefreshCw,
     Shield,
     ShieldCheck,
-    Sparkles,
+    SlidersHorizontal,
     Sun,
     UserCog,
 } from 'lucide-react';
@@ -39,15 +45,52 @@ interface PortalItem {
     webhook_url: string;
 }
 
+interface IndeedSettings {
+    enabled: boolean;
+    configured: boolean;
+    webhook_url: string;
+    requisitions_feed_url: string;
+    webhook_secret: string | null;
+    last_received_at: string;
+    received_count: number;
+}
+
 interface Props {
     portals: PortalItem[];
+    emailNotificationsEnabled: boolean;
+    initialTab?: string | null;
+    indeed: IndeedSettings;
 }
 
 const SETTINGS_TABS = [
     { id: 'appearance', label: 'Appearance & Theme', icon: Palette },
+    { id: 'notifications', label: 'Email Notifications', icon: Mail },
     { id: 'permissions', label: 'Roles & Permissions', icon: Shield },
     { id: 'portals', label: 'Portal Integrations', icon: Globe },
     { id: 'account', label: 'Account & 2FA', icon: UserCog },
+] as const;
+
+const EMAIL_NOTIFICATION_STEPS = [
+    {
+        step: 'Assessment',
+        detail: 'Assessment invitation link and pass/fail results after submission.',
+    },
+    {
+        step: 'Interview & Selection',
+        detail: 'Interview scheduled/rescheduled details and status updates (reject, hold, reopen).',
+    },
+    {
+        step: 'Offer & E-Signature',
+        detail: 'Official offer letter ready to sign and e-signature confirmation.',
+    },
+    {
+        step: 'Onboarding Documents',
+        detail: 'Required checklist updates, document reminders, and approval/re-upload alerts.',
+    },
+    {
+        step: 'Active Employee',
+        detail: 'Welcome aboard confirmation when onboarding clearance is completed.',
+    },
 ] as const;
 
 const MODE_CARDS: ReadonlyArray<{
@@ -107,8 +150,116 @@ const PERMISSION_MODULES = [
     'Encrypted PII (I-9 / SSN / License)',
 ] as const;
 
-export default function SettingsPermissions({ portals }: Props) {
-    const [activeTab, setActiveTab] = useState<string>('appearance');
+export default function SettingsPermissions({
+    portals,
+    emailNotificationsEnabled,
+    initialTab = null,
+    indeed,
+}: Props) {
+    const validTabIds = SETTINGS_TABS.map((t) => t.id) as readonly string[];
+    const [activeTab, setActiveTab] = useState<string>(() =>
+        initialTab && validTabIds.includes(initialTab)
+            ? initialTab
+            : 'appearance',
+    );
+    const [emailEnabled, setEmailEnabled] = useState<boolean>(
+        emailNotificationsEnabled,
+    );
+    const [savingEmailSetting, setSavingEmailSetting] = useState(false);
+    const [indeedEnabled, setIndeedEnabled] = useState<boolean>(indeed.enabled);
+    const [savingIndeed, setSavingIndeed] = useState(false);
+    const [showIndeedSecret, setShowIndeedSecret] = useState(false);
+
+    const handleUpdateIndeed = (
+        nextActive: boolean,
+        regenerateSecret = false,
+    ) => {
+        if (savingIndeed) {
+            return;
+        }
+        const previous = indeedEnabled;
+        setIndeedEnabled(nextActive);
+        setSavingIndeed(true);
+
+        router.patch(
+            '/permissions/indeed',
+            {
+                is_active: nextActive,
+                regenerate_secret: regenerateSecret,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    toast.success(
+                        regenerateSecret
+                            ? 'Indeed webhook secret regenerated.'
+                            : nextActive
+                              ? 'Indeed direct applications enabled. The Indeed tab is now visible in Applications.'
+                              : 'Indeed direct applications disabled.',
+                    );
+                },
+                onError: () => {
+                    setIndeedEnabled(previous);
+                    toast.error('Could not update Indeed integration.');
+                },
+                onFinish: () => setSavingIndeed(false),
+            },
+        );
+    };
+
+    const handleTogglePortal = (portal: PortalItem) => {
+        router.patch(
+            `/portal-integrations/${portal.id}/toggle`,
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    if (portal.driver === 'indeed' || portal.slug === 'indeed') {
+                        setIndeedEnabled(!portal.is_active);
+                    }
+                    toast.success(
+                        `${portal.name} ${portal.is_active ? 'disabled' : 'enabled'}.`,
+                    );
+                },
+                onError: () =>
+                    toast.error('Could not update portal integration status.'),
+            },
+        );
+    };
+
+    const handleToggleEmailNotifications = (nextValue: boolean) => {
+        if (savingEmailSetting) {
+            return;
+        }
+        const previous = emailEnabled;
+        setEmailEnabled(nextValue);
+        setSavingEmailSetting(true);
+
+        router.patch(
+            '/permissions/email-notifications',
+            { email_notifications_enabled: nextValue },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    toast.success(
+                        nextValue
+                            ? 'Candidate email notifications enabled.'
+                            : 'Candidate email notifications disabled.',
+                    );
+                },
+                onError: () => {
+                    setEmailEnabled(previous);
+                    toast.error(
+                        'Could not update email notification settings.',
+                    );
+                },
+                onFinish: () => setSavingEmailSetting(false),
+            },
+        );
+    };
     const {
         mode,
         accent,
@@ -232,7 +383,7 @@ export default function SettingsPermissions({ portals }: Props) {
                                     }}
                                     className="inline-flex items-center gap-1.5 rounded-xl text-white hover:opacity-95"
                                 >
-                                    <Sparkles className="h-3.5 w-3.5" />
+                                    <SlidersHorizontal className="h-3.5 w-3.5" />
                                     Enable Liquid Glass UI
                                 </Button>
                             </div>
@@ -254,7 +405,7 @@ export default function SettingsPermissions({ portals }: Props) {
                                 >
                                     <div className="flex items-start gap-3">
                                         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                                            <Sparkles className="h-4 w-4" />
+                                            <SlidersHorizontal className="h-4 w-4" />
                                         </span>
                                         <div>
                                             <p className="text-sm font-bold text-slate-900">
@@ -574,6 +725,115 @@ export default function SettingsPermissions({ portals }: Props) {
                 )}
 
                 {/* TAB 2: RBAC ROLES & PERMISSIONS MATRIX */}
+                {activeTab === 'notifications' && (
+                    <div className="space-y-6">
+                        <section className="ats-surface p-6">
+                            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                                <div className="flex items-start gap-3.5">
+                                    <div
+                                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                                            emailEnabled
+                                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                                : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200'
+                                        }`}
+                                    >
+                                        <Mail className="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h2 className="text-base font-bold text-slate-900">
+                                                Candidate Email Notifications
+                                            </h2>
+                                            <span
+                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${
+                                                    emailEnabled
+                                                        ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                                                        : 'bg-slate-100 text-slate-600 ring-slate-200'
+                                                }`}
+                                            >
+                                                {emailEnabled
+                                                    ? 'Enabled'
+                                                    : 'Disabled'}
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 text-xs text-slate-500">
+                                            Automatically send email updates to
+                                            candidates at each hiring milestone.
+                                            In-app Candidate Portal
+                                            notifications always remain active.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-3 self-end sm:self-center">
+                                    {savingEmailSetting && (
+                                        <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+                                    )}
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={emailEnabled}
+                                        aria-label="Enable candidate email notifications"
+                                        disabled={savingEmailSetting}
+                                        onClick={() =>
+                                            handleToggleEmailNotifications(
+                                                !emailEnabled,
+                                            )
+                                        }
+                                        className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
+                                            emailEnabled
+                                                ? 'bg-emerald-600'
+                                                : 'bg-slate-300'
+                                        }`}
+                                    >
+                                        <span
+                                            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                                                emailEnabled
+                                                    ? 'translate-x-6'
+                                                    : 'translate-x-1'
+                                            }`}
+                                        />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="mt-6 border-t border-slate-100 pt-5">
+                                <p className="mb-3 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                                    Automated Steps Controlled by This Setting
+                                </p>
+                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                    {EMAIL_NOTIFICATION_STEPS.map((item) => (
+                                        <div
+                                            key={item.step}
+                                            className={`rounded-xl border p-3.5 transition ${
+                                                emailEnabled
+                                                    ? 'border-slate-200 bg-white'
+                                                    : 'border-slate-200/70 bg-slate-50/70 opacity-70'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="text-xs font-bold text-slate-900">
+                                                    {item.step}
+                                                </p>
+                                                <span
+                                                    className={`h-2 w-2 rounded-full ${
+                                                        emailEnabled
+                                                            ? 'bg-emerald-500'
+                                                            : 'bg-slate-300'
+                                                    }`}
+                                                />
+                                            </div>
+                                            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                                                {item.detail}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                )}
+
                 {activeTab === 'permissions' && (
                     <section className="ats-surface overflow-hidden">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
@@ -642,7 +902,230 @@ export default function SettingsPermissions({ portals }: Props) {
 
                 {/* TAB 3: PORTAL INTEGRATIONS & HMAC WEBHOOKS */}
                 {activeTab === 'portals' && (
-                    <div className="grid gap-5 lg:grid-cols-12">
+                    <div className="space-y-5">
+                        {/* Dedicated Indeed Direct Applications Card */}
+                        <section className="ats-surface p-6">
+                            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                                <div className="flex items-start gap-3.5">
+                                    <div
+                                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                                            indeedEnabled
+                                                ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
+                                                : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200'
+                                        }`}
+                                    >
+                                        <Globe className="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h2 className="text-base font-bold text-slate-900">
+                                                Indeed Direct Applications
+                                            </h2>
+                                            <span
+                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${
+                                                    indeedEnabled
+                                                        ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                                                        : 'bg-slate-100 text-slate-600 ring-slate-200'
+                                                }`}
+                                            >
+                                                {indeedEnabled
+                                                    ? 'Enabled'
+                                                    : 'Disabled'}
+                                            </span>
+                                            <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200">
+                                                {indeed.received_count} received
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 text-xs text-slate-500">
+                                            Receive Indeed Apply applications
+                                            directly into your{' '}
+                                            <strong>Applications</strong>{' '}
+                                            section. When enabled, a dedicated{' '}
+                                            <strong>Indeed</strong> tab appears
+                                            in Applications to view and process
+                                            received Indeed candidates.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-3 self-end sm:self-center">
+                                    {indeedEnabled && (
+                                        <Button
+                                            asChild
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-8 rounded-lg text-xs font-semibold"
+                                        >
+                                            <Link href="/interviews">
+                                                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                                                Open Applications
+                                            </Link>
+                                        </Button>
+                                    )}
+                                    {savingIndeed && (
+                                        <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+                                    )}
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={indeedEnabled}
+                                        aria-label="Enable Indeed direct applications"
+                                        disabled={savingIndeed}
+                                        onClick={() =>
+                                            handleUpdateIndeed(!indeedEnabled)
+                                        }
+                                        className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
+                                            indeedEnabled
+                                                ? 'bg-emerald-600'
+                                                : 'bg-slate-300'
+                                        }`}
+                                    >
+                                        <span
+                                            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                                                indeedEnabled
+                                                    ? 'translate-x-6'
+                                                    : 'translate-x-1'
+                                            }`}
+                                        />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-2">
+                                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                                    <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                                        Indeed Webhook URL (POST)
+                                    </p>
+                                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                                        <code className="truncate font-mono text-xs text-slate-800">
+                                            {indeed.webhook_url}
+                                        </code>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-7 shrink-0 px-2.5 text-[11px]"
+                                            onClick={() => {
+                                                void navigator.clipboard?.writeText(
+                                                    indeed.webhook_url,
+                                                );
+                                                toast.success(
+                                                    'Copied Indeed webhook URL.',
+                                                );
+                                            }}
+                                        >
+                                            <Copy className="mr-1 h-3 w-3" />
+                                            Copy
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                                    <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                                        Open Jobs Feed URL (GET)
+                                    </p>
+                                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                                        <code className="truncate font-mono text-xs text-slate-800">
+                                            {indeed.requisitions_feed_url}
+                                        </code>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-7 shrink-0 px-2.5 text-[11px]"
+                                            onClick={() => {
+                                                void navigator.clipboard?.writeText(
+                                                    indeed.requisitions_feed_url,
+                                                );
+                                                toast.success(
+                                                    'Copied Open Jobs feed URL.',
+                                                );
+                                            }}
+                                        >
+                                            <Copy className="mr-1 h-3 w-3" />
+                                            Copy
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                {indeed.webhook_secret && (
+                                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 md:col-span-2">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                                                HMAC-SHA256 Webhook Secret · Last
+                                                received: {indeed.last_received_at}
+                                            </p>
+                                            <div className="flex items-center gap-1.5">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-7 px-2.5 text-[11px]"
+                                                    onClick={() =>
+                                                        setShowIndeedSecret(
+                                                            (v) => !v,
+                                                        )
+                                                    }
+                                                >
+                                                    {showIndeedSecret ? (
+                                                        <>
+                                                            <EyeOff className="mr-1 h-3 w-3" />
+                                                            Hide
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Eye className="mr-1 h-3 w-3" />
+                                                            Reveal
+                                                        </>
+                                                    )}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-7 px-2.5 text-[11px]"
+                                                    onClick={() => {
+                                                        void navigator.clipboard?.writeText(
+                                                            indeed.webhook_secret ??
+                                                                '',
+                                                        );
+                                                        toast.success(
+                                                            'Copied Indeed webhook secret.',
+                                                        );
+                                                    }}
+                                                >
+                                                    <Copy className="mr-1 h-3 w-3" />
+                                                    Copy
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={savingIndeed}
+                                                    className="h-7 px-2.5 text-[11px]"
+                                                    onClick={() =>
+                                                        handleUpdateIndeed(
+                                                            indeedEnabled,
+                                                            true,
+                                                        )
+                                                    }
+                                                >
+                                                    <RefreshCw className="mr-1 h-3 w-3" />
+                                                    Regenerate
+                                                </Button>
+                                            </div>
+                                        </div>
+                                        <code className="mt-1.5 block truncate font-mono text-xs text-slate-800">
+                                            {showIndeedSecret
+                                                ? indeed.webhook_secret
+                                                : `${'•'.repeat(28)}${indeed.webhook_secret.slice(-6)}`}
+                                        </code>
+                                    </div>
+                                )}
+                            </div>
+                        </section>
+
+                        <div className="grid gap-5 lg:grid-cols-12">
                         <section className="ats-surface p-5 lg:col-span-5">
                             <h2 className="text-base font-bold text-slate-900">
                                 Register External Job Portal
@@ -727,24 +1210,44 @@ export default function SettingsPermissions({ portals }: Props) {
                                                     POST {p.webhook_url}
                                                 </p>
                                             </div>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                className="h-8 text-xs"
-                                                onClick={() => {
-                                                    void navigator.clipboard?.writeText(p.webhook_url);
-                                                    toast.success(`Copied webhook URL for ${p.name}.`);
-                                                }}
-                                            >
-                                                <Copy className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                                Copy URL
-                                            </Button>
+                                            <div className="flex items-center gap-2">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className={`h-8 text-xs ${
+                                                        p.is_active
+                                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                                            : 'text-slate-600'
+                                                    }`}
+                                                    onClick={() =>
+                                                        handleTogglePortal(p)
+                                                    }
+                                                >
+                                                    {p.is_active
+                                                        ? 'Enabled'
+                                                        : 'Disabled'}
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-8 text-xs"
+                                                    onClick={() => {
+                                                        void navigator.clipboard?.writeText(p.webhook_url);
+                                                        toast.success(`Copied webhook URL for ${p.name}.`);
+                                                    }}
+                                                >
+                                                    <Copy className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                                    Copy URL
+                                                </Button>
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
                             )}
                         </section>
+                        </div>
                     </div>
                 )}
 

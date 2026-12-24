@@ -4,7 +4,7 @@ import {
     Contrast,
     Moon,
     ShieldCheck,
-    Sparkles,
+    SlidersHorizontal,
     Sun,
 } from 'lucide-react';
 import { AtsLogoMark } from '@/components/ats-logo';
@@ -55,7 +55,7 @@ export default function AuthSimpleLayout({
                     title="Enable Liquid Glass UI"
                     className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs backdrop-blur transition hover:bg-white dark:border-slate-800 dark:bg-slate-900/85 dark:text-slate-200 dark:hover:bg-slate-900"
                 >
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--ats-accent,#2563EB)]" />
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ats-accent,#2563EB)]" />
                     <span>Liquid Glass</span>
                 </button>
             </div>
@@ -106,7 +106,7 @@ export default function AuthSimpleLayout({
                     <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
                         <span>Looking for an open role?</span>
                         <Link
-                            href="/apply"
+                            href="/screening-form"
                             className="inline-flex items-center gap-1 font-semibold transition hover:opacity-80"
                             style={{ color: 'var(--ats-accent, #2563EB)' }}
                         >
@@ -118,10 +118,9 @@ export default function AuthSimpleLayout({
 
                 {/* Right Column: Full-Bleed Editorial Image Panel */}
                 <div className="relative hidden min-h-[540px] overflow-hidden lg:col-span-6 lg:block">
-                    <img
-                        src="/images/ats/hero-banner.jpg"
-                        alt="ApplicantTrack ATS Workspace"
-                        className="absolute inset-0 h-full w-full object-cover object-center"
+                    <div
+                        aria-hidden="true"
+                        className="ats-auth-hero absolute inset-0 bg-cover bg-center"
                     />
                     <div
                         aria-hidden="true"

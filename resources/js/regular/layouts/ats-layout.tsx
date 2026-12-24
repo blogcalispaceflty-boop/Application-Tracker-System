@@ -9,10 +9,12 @@ import {
     CheckCircle2,
     ChevronDown,
     ClipboardCheck,
+    ExternalLink,
     FileSignature,
     FileSpreadsheet,
     HelpCircle,
     Home,
+    Inbox,
     LogOut,
     Menu,
     Moon,
@@ -21,6 +23,7 @@ import {
     Settings,
     ShieldCheck,
     Sun,
+    UserCog,
     UserPlus,
     Users,
     X,
@@ -29,6 +32,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { toast } from 'sonner';
 import { AtsBrandLogo } from '@/components/ats-logo';
+import { NavBadge, toLifecycleCounts } from '@/components/ats-nav-badge';
+import type { LifecycleCounts } from '@/components/ats-nav-badge';
 import { NotificationPanel } from '@/components/notification-panel';
 import { Button } from '@/components/ui/button';
 import { useAtsTheme } from '@/hooks/use-ats-theme';
@@ -51,18 +56,6 @@ import {
 interface SharedAuthUser {
     name?: string;
     email?: string;
-}
-
-interface LifecycleCounts {
-    open_roles: number;
-    applications: number;
-    screening: number;
-    assessment: number;
-    interview: number;
-    offer: number;
-    onboarding: number;
-    active_employees: number;
-    total_candidates: number;
 }
 
 interface PagePropsWithAuth {
@@ -97,7 +90,11 @@ function getRegularNotificationIcon(item: LiveNotificationItem) {
         return Calendar;
     }
 
-    if (key.includes('assess') || key.includes('exam') || key.includes('test')) {
+    if (
+        key.includes('assess') ||
+        key.includes('exam') ||
+        key.includes('test')
+    ) {
         return ClipboardCheck;
     }
 
@@ -126,7 +123,7 @@ export function AtsHeroBanner({
     return (
         <div className="relative h-28 overflow-hidden bg-[#081726] sm:h-32">
             <img
-                src="/images/ats/hero-banner.jpg"
+                src="/images/ats/hero-banner.webp"
                 alt="Applicant Tracking System"
                 className="absolute inset-0 h-full w-full scale-[1.01] object-cover object-center"
             />
@@ -192,31 +189,13 @@ export default function AtsLayout({ children }: PropsWithChildren) {
         [],
     );
     const [loadingNotifications, setLoadingNotifications] = useState(false);
-    const [liveCounts, setLiveCounts] = useState<LifecycleCounts>({
-        open_roles: lifecycle?.open_roles ?? 0,
-        applications: lifecycle?.applications ?? 0,
-        screening: lifecycle?.screening ?? 0,
-        assessment: lifecycle?.assessment ?? 0,
-        interview: lifecycle?.interview ?? 0,
-        offer: lifecycle?.offer ?? 0,
-        onboarding: lifecycle?.onboarding ?? 0,
-        active_employees: lifecycle?.active_employees ?? 0,
-        total_candidates: lifecycle?.total_candidates ?? 0,
-    });
+    const [liveCounts, setLiveCounts] = useState<LifecycleCounts>(() =>
+        toLifecycleCounts(lifecycle),
+    );
 
     useEffect(() => {
         if (lifecycle) {
-            setLiveCounts({
-                open_roles: lifecycle.open_roles ?? 0,
-                applications: lifecycle.applications ?? 0,
-                screening: lifecycle.screening ?? 0,
-                assessment: lifecycle.assessment ?? 0,
-                interview: lifecycle.interview ?? 0,
-                offer: lifecycle.offer ?? 0,
-                onboarding: lifecycle.onboarding ?? 0,
-                active_employees: lifecycle.active_employees ?? 0,
-                total_candidates: lifecycle.total_candidates ?? 0,
-            });
+            setLiveCounts(toLifecycleCounts(lifecycle));
         }
     }, [lifecycle]);
     const [readIds, setReadIds] = useState<string[]>(() => {
@@ -293,17 +272,7 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                 }
             }
             if (json.lifecycle) {
-                setLiveCounts({
-                    open_roles: json.lifecycle.open_roles ?? 0,
-                    applications: json.lifecycle.applications ?? 0,
-                    screening: json.lifecycle.screening ?? 0,
-                    assessment: json.lifecycle.assessment ?? 0,
-                    interview: json.lifecycle.interview ?? 0,
-                    offer: json.lifecycle.offer ?? 0,
-                    onboarding: json.lifecycle.onboarding ?? 0,
-                    active_employees: json.lifecycle.active_employees ?? 0,
-                    total_candidates: json.lifecycle.total_candidates ?? 0,
-                });
+                setLiveCounts(toLifecycleCounts(json.lifecycle));
             }
         } catch {
             // Silent retry on next poll interval
@@ -402,9 +371,10 @@ export default function AtsLayout({ children }: PropsWithChildren) {
     };
 
     const navItemClass = (active: boolean) =>
-        `group relative flex items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${active
-            ? 'bg-white/14 text-white shadow-xs ring-1 ring-white/15'
-            : 'text-slate-300/90 hover:bg-white/[0.07] hover:text-white'
+        `group relative flex items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+            active
+                ? 'bg-white/14 text-white shadow-xs ring-1 ring-white/15'
+                : 'text-slate-300/90 hover:bg-white/[0.07] hover:text-white'
         }`;
 
     const activeAccentBar = (
@@ -482,9 +452,11 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                             {liveCounts.open_roles}
                         </span>
                     </Link>
-                    <Link
-                        href="/apply"
-                        className={navItemClass(isPrefix('/apply'))}
+                    <a
+                        href="/screening-form"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={navItemClass(isPrefix('/screening-form'))}
                     >
                         <span className="flex items-center gap-2.5">
                             <FileSpreadsheet
@@ -493,7 +465,11 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                             />
                             <span>Screening Forms</span>
                         </span>
-                    </Link>
+                        <ExternalLink
+                            className="h-3.5 w-3.5 text-slate-400/80 group-hover:text-white"
+                            aria-hidden="true"
+                        />
+                    </a>
                     <Link
                         href="/assessments"
                         className={navItemClass(isPrefix('/assessments'))}
@@ -506,6 +482,14 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                             />
                             <span>Assessments</span>
                         </span>
+                        <NavBadge
+                            count={
+                                liveCounts.assessment_pending +
+                                liveCounts.assessment_completed
+                            }
+                            highlight={liveCounts.assessment_completed > 0}
+                            title={`${liveCounts.assessment_pending} awaiting candidate · ${liveCounts.assessment_completed} completed, ready for review`}
+                        />
                     </Link>
                     <Link
                         href="/interviews"
@@ -513,12 +497,17 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                     >
                         {isPrefix('/interviews') && activeAccentBar}
                         <span className="flex items-center gap-2.5">
-                            <Calendar
+                            <Inbox
                                 className="h-4 w-4 text-slate-400 group-hover:text-white"
                                 aria-hidden="true"
                             />
-                            <span>Interviews</span>
+                            <span>Applications</span>
                         </span>
+                        <NavBadge
+                            count={liveCounts.new_applications}
+                            highlight={liveCounts.new_applications > 0}
+                            title={`${liveCounts.new_applications} new application(s) awaiting review · ${liveCounts.interview_pending} interview(s) scheduled`}
+                        />
                     </Link>
                     <Link
                         href="/offers"
@@ -532,6 +521,10 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                             />
                             <span>Offer Management</span>
                         </span>
+                        <NavBadge
+                            count={liveCounts.offer_pending}
+                            title={`${liveCounts.offer_pending} offer(s) awaiting candidate signature`}
+                        />
                     </Link>
                 </div>
 
@@ -716,6 +709,26 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                         </span>
                     </Link>
                 </div> */}
+
+                {/* ADMINISTRATION */}
+                <div className="space-y-1">
+                    <p className="px-3 text-[10px] font-semibold tracking-[0.14em] text-slate-400/80 uppercase">
+                        Administration
+                    </p>
+                    <Link
+                        href="/users"
+                        className={navItemClass(isPrefix('/users'))}
+                    >
+                        {isPrefix('/users') && activeAccentBar}
+                        <span className="flex items-center gap-2.5">
+                            <UserCog
+                                className="h-4 w-4 text-slate-400 group-hover:text-white"
+                                aria-hidden="true"
+                            />
+                            <span>User Management</span>
+                        </span>
+                    </Link>
+                </div>
             </nav>
 
             {/* Executive Sidebar Footer: User Card + Settings & Log Out Pills */}
@@ -744,11 +757,12 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                     <div className="grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2">
                         <Link
                             href="/settings/profile"
-                            className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-semibold transition ${isPrefix('/permissions') ||
-                                    isPrefix('/settings')
+                            className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-semibold transition ${
+                                isPrefix('/permissions') ||
+                                isPrefix('/settings')
                                     ? 'bg-white/15 text-white ring-1 ring-white/20'
                                     : 'bg-white/[0.06] text-slate-200 hover:bg-white/12 hover:text-white'
-                                }`}
+                            }`}
                         >
                             <Settings
                                 className="h-3.5 w-3.5"
@@ -983,7 +997,7 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                                     className="rounded-lg"
                                 >
                                     <Link
-                                        href="/apply"
+                                        href="/screening-form"
                                         className="flex items-center gap-2"
                                     >
                                         <ClipboardCheck
@@ -1036,7 +1050,7 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                                 Public Employment Application Form
                             </p>
                             <p className="mt-0.5 font-mono text-slate-600">
-                                /apply?requisition=REQ-2027-001
+                                /screening-form?requisition=REQ-2027-001
                             </p>
                         </div>
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -1070,7 +1084,7 @@ export default function AtsLayout({ children }: PropsWithChildren) {
                                 className="bg-[#081726] text-white"
                             >
                                 <Link
-                                    href="/apply"
+                                    href="/screening-form"
                                     onClick={() => setHelpOpen(false)}
                                 >
                                     Open Apply Form

@@ -1,7 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
 import { ArrowRight, Lock, Mail } from 'lucide-react';
 import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
+import PasswordInput from '@/regular/components/password-input';
 import TextLink from '@/components/text-link';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';

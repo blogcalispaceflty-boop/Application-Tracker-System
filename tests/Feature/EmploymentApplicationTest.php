@@ -19,7 +19,7 @@ test('public employment application form renders with open requisitions', functi
         'status' => 'open',
     ]);
 
-    $response = $this->get('/apply?requisition=REQ-2027-001&source=indeed');
+    $response = $this->get('/screening-form?requisition=REQ-2027-001&source=indeed');
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
@@ -111,10 +111,11 @@ test('applicant can submit complete digitized employment application with encryp
         'california_waive_public_records' => true,
         'acknowledgment_accepted' => true,
         'applicant_signature' => 'Jordan A Martinez',
+        'applicant_signature_data' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
         'resume' => UploadedFile::fake()->create('jordan-martinez-resume.pdf', 120, 'application/pdf'),
     ];
 
-    $response = $this->post('/apply', $payload);
+    $response = $this->post('/screening-form', $payload);
 
     $response->assertRedirect(route('apply.create'));
     $response->assertSessionHas('submitted_application_ulid');
@@ -141,7 +142,7 @@ test('applicant can submit complete digitized employment application with encryp
 });
 
 test('employment application rejects submission when no open requisition is selected', function (): void {
-    $response = $this->post('/apply', [
+    $response = $this->post('/screening-form', [
         'position_applied_for' => 'Leasing Agent',
         'first_name' => 'Jordan',
         'last_name' => 'Martinez',
@@ -155,6 +156,7 @@ test('employment application rejects submission when no open requisition is sele
         'requires_visa_sponsorship' => false,
         'acknowledgment_accepted' => true,
         'applicant_signature' => 'Jordan Martinez',
+        'applicant_signature_data' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
     ]);
 
     $response->assertSessionHasErrors(['job_requisition_id']);
@@ -164,7 +166,7 @@ test('employment application rejects submission when no open requisition is sele
 test('employment application rejects submission without acknowledgment acceptance', function (): void {
     $requisition = JobRequisition::factory()->create(['status' => 'open']);
 
-    $response = $this->post('/apply', [
+    $response = $this->post('/screening-form', [
         'job_requisition_id' => $requisition->id,
         'position_applied_for' => 'Leasing Agent',
         'first_name' => 'Jordan',
@@ -179,6 +181,7 @@ test('employment application rejects submission without acknowledgment acceptanc
         'requires_visa_sponsorship' => false,
         'acknowledgment_accepted' => false,
         'applicant_signature' => 'Jordan Martinez',
+        'applicant_signature_data' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
     ]);
 
     $response->assertSessionHasErrors(['acknowledgment_accepted']);
@@ -203,6 +206,7 @@ test('applications for non-driving roles discard unused driving details', functi
         'requires_visa_sponsorship' => false,
         'acknowledgment_accepted' => true,
         'applicant_signature' => 'Casey Applicant',
+        'applicant_signature_data' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
         'has_valid_drivers_license' => true,
         'drivers_license_number' => 'TEST-LICENSE',
         'drivers_license_state' => 'CA',

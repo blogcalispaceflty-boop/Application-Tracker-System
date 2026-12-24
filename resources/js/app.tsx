@@ -3,23 +3,32 @@ import {
     router,
     type ResolvedComponent,
 } from '@inertiajs/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
-import { GlassToaster } from '@/components/liquid-glass/glass-toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import {
+    getStoredGlassMode,
     initializeAtsTheme,
     syncUserUiPreferences,
     useAtsTheme,
 } from '@/hooks/use-ats-theme';
-import AppLayout from '@/layouts/app-layout';
-import AtsLayout from '@/layouts/ats-layout';
 import AuthLayout from '@/layouts/auth-layout';
-import SettingsLayout from '@/layouts/settings/layout';
-import { initializeLiquidGlass } from '@/lib/liquid-glass-theme';
 import type { Auth } from '@/types';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+const AppLayout = lazy(() => import('@/layouts/app-layout'));
+const AtsLayout = lazy(() => import('@/layouts/ats-layout'));
+const SettingsLayout = lazy(() => import('@/layouts/settings/layout'));
+const GlassToaster = lazy(async () => {
+    const [toaster, { setGlassTempo }] = await Promise.all([
+        import('@/components/liquid-glass/glass-toast'),
+        import('@/components/liquid-glass/engine'),
+    ]);
+    setGlassTempo('quick');
+
+    return toaster;
+});
 
 type PageModule = {
     default: ResolvedComponent;
@@ -42,13 +51,12 @@ async function resolveDualPage(name: string): Promise<ResolvedComponent> {
         throw new Error(`Page not found: ./pages/${name}.tsx`);
     }
 
-    const [glassMod, regularMod] = await Promise.all([
-        glassLoader(),
-        regularLoader ? regularLoader() : Promise.resolve(null),
-    ]);
-
-    const GlassPage = glassMod.default;
-    const RegularPage = regularMod?.default ?? null;
+    const startInGlass = !regularLoader || getStoredGlassMode();
+    const initialPage = (await (startInGlass ? glassLoader() : regularLoader())).default;
+    const GlassPage = startInGlass ? initialPage : lazy(glassLoader);
+    const RegularPage = regularLoader
+        ? startInGlass ? lazy(regularLoader) : initialPage
+        : null;
 
     const DualPage: ResolvedComponent = function DualPage(
         props: Record<string, unknown>,
@@ -63,13 +71,12 @@ async function resolveDualPage(name: string): Promise<ResolvedComponent> {
             );
         }, [authUser?.id, authUser?.ui_preferences]);
 
-        if (!glassMode && RegularPage) {
-            return <RegularPage {...props} />;
-        }
-        return <GlassPage {...props} />;
+        const Page = !glassMode && RegularPage ? RegularPage : GlassPage;
+
+        return <Page {...props} />;
     };
 
-    DualPage.layout = GlassPage.layout;
+    DualPage.layout = initialPage.layout;
     dualPageCache.set(name, DualPage);
 
     return DualPage;
@@ -92,13 +99,15 @@ function ActiveToaster() {
     }
 
     return (
-        <GlassToaster
-            side="bottom"
-            align="end"
-            maxVisible={3}
-            offset={20}
-            title="Notifications"
-        />
+        <Suspense>
+            <GlassToaster
+                side="bottom"
+                align="end"
+                maxVisible={3}
+                offset={20}
+                title="Notifications"
+            />
+        </Suspense>
     );
 }
 
@@ -135,7 +144,7 @@ if (!globalState.__atsInertiaBooted) {
         withApp(app: ReactNode) {
             return (
                 <TooltipProvider delayDuration={0}>
-                    {app}
+                    <Suspense>{app}</Suspense>
                     <ActiveToaster />
                 </TooltipProvider>
             );
@@ -145,9 +154,8 @@ if (!globalState.__atsInertiaBooted) {
         },
     });
 
-    // Restore saved ATS light / dark / AMOLED mode, accent theme, and Liquid Glass tempo on load
+    // Restore saved ATS light / dark / AMOLED mode and accent theme on load.
     initializeAtsTheme();
-    initializeLiquidGlass();
 
     // Keep per-user UI preferences synced across Inertia login/logout navigations
     router.on('success', (event) => {

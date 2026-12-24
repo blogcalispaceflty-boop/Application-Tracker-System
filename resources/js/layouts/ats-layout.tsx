@@ -4,25 +4,29 @@ import {
     Archive,
     Bell,
     Briefcase,
-    Calendar,
     ChevronDown,
     ClipboardCheck,
+    ExternalLink,
     FileSignature,
     FileSpreadsheet,
     Home,
+    Inbox,
     LogOut,
     Menu,
     Moon,
+    Palette,
     Search,
     Settings,
-    Sparkles,
     Sun,
+    UserCog,
     UserPlus,
     X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { AtsBrandLogo } from '@/components/ats-logo';
+import { NavBadge, toLifecycleCounts } from '@/components/ats-nav-badge';
+import type { LifecycleCounts } from '@/components/ats-nav-badge';
 import { GlassButton } from '@/components/liquid-glass';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import {
@@ -47,18 +51,6 @@ import RegularAtsLayout, {
 interface SharedAuthUser {
     name?: string;
     email?: string;
-}
-
-interface LifecycleCounts {
-    open_roles: number;
-    applications: number;
-    screening: number;
-    assessment: number;
-    interview: number;
-    offer: number;
-    onboarding: number;
-    active_employees: number;
-    total_candidates: number;
 }
 
 interface PagePropsWithAuth {
@@ -126,7 +118,7 @@ export function AtsHeroBanner({
     return (
         <div className="relative h-28 overflow-hidden bg-[#081726] sm:h-32">
             <img
-                src="/images/ats/hero-banner.jpg"
+                src="/images/ats/hero-banner.webp"
                 alt="Applicant Tracking System"
                 className="absolute inset-0 h-full w-full scale-[1.01] object-cover object-center"
             />
@@ -202,31 +194,13 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
         [],
     );
     const [loadingNotifications, setLoadingNotifications] = useState(false);
-    const [liveCounts, setLiveCounts] = useState<LifecycleCounts>({
-        open_roles: lifecycle?.open_roles ?? 0,
-        applications: lifecycle?.applications ?? 0,
-        screening: lifecycle?.screening ?? 0,
-        assessment: lifecycle?.assessment ?? 0,
-        interview: lifecycle?.interview ?? 0,
-        offer: lifecycle?.offer ?? 0,
-        onboarding: lifecycle?.onboarding ?? 0,
-        active_employees: lifecycle?.active_employees ?? 0,
-        total_candidates: lifecycle?.total_candidates ?? 0,
-    });
+    const [liveCounts, setLiveCounts] = useState<LifecycleCounts>(() =>
+        toLifecycleCounts(lifecycle),
+    );
 
     useEffect(() => {
         if (lifecycle) {
-            setLiveCounts({
-                open_roles: lifecycle.open_roles ?? 0,
-                applications: lifecycle.applications ?? 0,
-                screening: lifecycle.screening ?? 0,
-                assessment: lifecycle.assessment ?? 0,
-                interview: lifecycle.interview ?? 0,
-                offer: lifecycle.offer ?? 0,
-                onboarding: lifecycle.onboarding ?? 0,
-                active_employees: lifecycle.active_employees ?? 0,
-                total_candidates: lifecycle.total_candidates ?? 0,
-            });
+            setLiveCounts(toLifecycleCounts(lifecycle));
         }
     }, [lifecycle]);
 
@@ -304,17 +278,7 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                 }
             }
             if (json.lifecycle) {
-                setLiveCounts({
-                    open_roles: json.lifecycle.open_roles ?? 0,
-                    applications: json.lifecycle.applications ?? 0,
-                    screening: json.lifecycle.screening ?? 0,
-                    assessment: json.lifecycle.assessment ?? 0,
-                    interview: json.lifecycle.interview ?? 0,
-                    offer: json.lifecycle.offer ?? 0,
-                    onboarding: json.lifecycle.onboarding ?? 0,
-                    active_employees: json.lifecycle.active_employees ?? 0,
-                    total_candidates: json.lifecycle.total_candidates ?? 0,
-                });
+                setLiveCounts(toLifecycleCounts(json.lifecycle));
             }
         } catch {
             // Silent retry on next poll interval
@@ -485,9 +449,11 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                             {liveCounts.open_roles}
                         </span>
                     </Link>
-                    <Link
-                        href="/apply"
-                        className={navItemClass(isPrefix('/apply'))}
+                    <a
+                        href="/screening-form"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={navItemClass(isPrefix('/screening-form'))}
                     >
                         <span className="flex items-center gap-2.5">
                             <FileSpreadsheet
@@ -496,7 +462,11 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                             />
                             <span>Screening Forms</span>
                         </span>
-                    </Link>
+                        <ExternalLink
+                            className="h-3.5 w-3.5 text-slate-400/80 group-hover:text-white"
+                            aria-hidden="true"
+                        />
+                    </a>
                     <Link
                         href="/assessments"
                         className={navItemClass(isPrefix('/assessments'))}
@@ -509,6 +479,14 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                             />
                             <span>Assessments</span>
                         </span>
+                        <NavBadge
+                            count={
+                                liveCounts.assessment_pending +
+                                liveCounts.assessment_completed
+                            }
+                            highlight={liveCounts.assessment_completed > 0}
+                            title={`${liveCounts.assessment_pending} awaiting candidate · ${liveCounts.assessment_completed} completed, ready for review`}
+                        />
                     </Link>
                     <Link
                         href="/interviews"
@@ -516,12 +494,17 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                     >
                         {isPrefix('/interviews') && activeAccentBar}
                         <span className="flex items-center gap-2.5">
-                            <Calendar
+                            <Inbox
                                 className="h-4 w-4 text-slate-400 group-hover:text-white"
                                 aria-hidden="true"
                             />
-                            <span>Interviews</span>
+                            <span>Applications</span>
                         </span>
+                        <NavBadge
+                            count={liveCounts.new_applications}
+                            highlight={liveCounts.new_applications > 0}
+                            title={`${liveCounts.new_applications} new application(s) awaiting review · ${liveCounts.interview_pending} interview(s) scheduled`}
+                        />
                     </Link>
                     <Link
                         href="/offers"
@@ -535,6 +518,10 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                             />
                             <span>Offer Management</span>
                         </span>
+                        <NavBadge
+                            count={liveCounts.offer_pending}
+                            title={`${liveCounts.offer_pending} offer(s) awaiting candidate signature`}
+                        />
                     </Link>
                 </div>
 
@@ -620,6 +607,19 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                                 aria-hidden="true"
                             />
                             <span>Offboarding</span>
+                        </span>
+                    </Link>
+                    <Link
+                        href="/users"
+                        className={navItemClass(isPrefix('/users'))}
+                    >
+                        {isPrefix('/users') && activeAccentBar}
+                        <span className="flex items-center gap-2.5">
+                            <UserCog
+                                className="h-4 w-4 text-slate-400 group-hover:text-white"
+                                aria-hidden="true"
+                            />
+                            <span>User Management</span>
                         </span>
                     </Link>
                 </div>
@@ -894,14 +894,14 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                                         }}
                                         className="flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-xs font-semibold transition hover:bg-black/[0.06] dark:hover:bg-white/[0.1]"
                                     >
-                                        <Sparkles className="size-4 opacity-75" />
+                                        <Palette className="size-4 opacity-75" aria-hidden="true" />
                                         Appearance &amp; Theme
                                     </button>
                                     <button
                                         type="button"
                                         onClick={(e) => {
                                             setProfileOpen(false);
-                                            sweepVisit('/apply', {
+                                            sweepVisit('/screening-form', {
                                                 control: e.currentTarget,
                                             });
                                         }}

@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { LogOut, MailCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, LogOut, MailCheck } from 'lucide-react';
 import { GlassActionButton, GlassButton } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { useAtsTheme } from '@/hooks/use-ats-theme';
@@ -51,7 +51,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
                 {status === 'verification-link-sent' && (
                     <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-950/35 dark:text-emerald-200">
-                        <Sparkles className="size-4 shrink-0 text-emerald-500" />
+                        <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-hidden="true" />
                         <span>
                             A new verification link has been sent to the email
                             address you provided during registration.

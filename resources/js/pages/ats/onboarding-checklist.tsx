@@ -105,10 +105,33 @@ export default function OnboardingChecklist({
         null,
     );
 
+    const savedDocsKey = JSON.stringify(candidate?.required_documents ?? []);
+    const catalogKey = JSON.stringify(documentCatalog);
+
     useEffect(() => {
         setSelectedDocs(candidate?.required_documents ?? []);
         setCatalog(documentCatalog);
-    }, [candidate?.ulid, candidate?.required_documents, documentCatalog]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [candidate?.ulid, savedDocsKey, catalogKey]);
+
+    // Auto-refresh uploaded documents, statuses & activity logs without wiping unsaved checkbox edits
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            if (
+                document.visibilityState === 'visible' &&
+                !previewDoc &&
+                !savingDocs &&
+                !sendingReminder
+            ) {
+                router.reload({
+                    only: candidate
+                        ? ['candidate', 'candidateList', 'documentCatalog']
+                        : ['candidateList'],
+                });
+            }
+        }, 8000);
+        return () => window.clearInterval(timer);
+    }, [candidate?.ulid, previewDoc, savingDocs, sendingReminder]);
 
     if (!candidate) {
         return (
@@ -199,7 +222,7 @@ export default function OnboardingChecklist({
                 onError: (errors) =>
                     toast.error(
                         Object.values(errors)[0] ??
-                            'Could not update the checklist.',
+                        'Could not update the checklist.',
                     ),
                 onFinish: () => setSavingDocs(false),
             },
@@ -299,6 +322,8 @@ export default function OnboardingChecklist({
     const verifiedRequiredCount = selectedDocs.filter(
         (docName) => getDocStatus(docName).label === 'Approved',
     ).length;
+    const allRequiredApproved =
+        selectedDocs.length > 0 && verifiedRequiredCount === selectedDocs.length;
     const progressPercent =
         selectedDocs.length > 0
             ? Math.round((verifiedRequiredCount / selectedDocs.length) * 100)
@@ -451,19 +476,17 @@ export default function OnboardingChecklist({
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveTab(tab.id)}
-                                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                                    activeTab === tab.id
+                                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${activeTab === tab.id
                                         ? 'bg-[#0B3B49] text-white'
                                         : 'text-slate-600 hover:bg-slate-100'
-                                }`}
+                                    }`}
                             >
                                 <span>{tab.label}</span>
                                 <span
-                                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                                        activeTab === tab.id
+                                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] ${activeTab === tab.id
                                             ? 'bg-white/20 text-white'
                                             : 'bg-slate-200/70 text-slate-700'
-                                    }`}
+                                        }`}
                                 >
                                     {tab.count}
                                 </span>
@@ -513,11 +536,10 @@ export default function OnboardingChecklist({
                                         return (
                                             <div
                                                 key={docName}
-                                                className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition ${
-                                                    isRequired
+                                                className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition ${isRequired
                                                         ? 'bg-white'
                                                         : 'bg-slate-50/50 opacity-70'
-                                                }`}
+                                                    }`}
                                             >
                                                 <label className="flex cursor-pointer items-center gap-3">
                                                     <Checkbox
@@ -539,10 +561,10 @@ export default function OnboardingChecklist({
                                                             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.tone}`}
                                                         >
                                                             {st.label ===
-                                                            'Approved' ? (
+                                                                'Approved' ? (
                                                                 <CheckCircle2 className="h-3 w-3" />
                                                             ) : st.label ===
-                                                              'Re-Upload Requested' ? (
+                                                                'Re-Upload Requested' ? (
                                                                 <AlertTriangle className="h-3 w-3" />
                                                             ) : (
                                                                 <Clock className="h-3 w-3" />
@@ -650,15 +672,14 @@ export default function OnboardingChecklist({
                                                 </div>
                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                     <span
-                                                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                                                            doc.status ===
-                                                            'verified'
+                                                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${doc.status ===
+                                                                'verified'
                                                                 ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
                                                                 : doc.status ===
                                                                     'rejected'
-                                                                  ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
-                                                                  : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-                                                        }`}
+                                                                    ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                                                                    : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+                                                            }`}
                                                     >
                                                         {doc.status}
                                                     </span>
@@ -691,39 +712,39 @@ export default function OnboardingChecklist({
                                                     </Button>
                                                     {doc.status !==
                                                         'verified' && (
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            onClick={() =>
-                                                                handleDocumentApproval(
-                                                                    doc.ulid,
-                                                                    'verified',
-                                                                )
-                                                            }
-                                                            className="h-8 rounded-lg bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
-                                                        >
-                                                            <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                                                            Approve
-                                                        </Button>
-                                                    )}
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                onClick={() =>
+                                                                    handleDocumentApproval(
+                                                                        doc.ulid,
+                                                                        'verified',
+                                                                    )
+                                                                }
+                                                                className="h-8 rounded-lg bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
+                                                            >
+                                                                <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                                                                Approve
+                                                            </Button>
+                                                        )}
                                                     {doc.status !==
                                                         'rejected' && (
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                handleDocumentApproval(
-                                                                    doc.ulid,
-                                                                    'rejected',
-                                                                )
-                                                            }
-                                                            className="h-8 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                                                        >
-                                                            <XCircle className="mr-1 h-3.5 w-3.5" />
-                                                            Re-Upload
-                                                        </Button>
-                                                    )}
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() =>
+                                                                    handleDocumentApproval(
+                                                                        doc.ulid,
+                                                                        'rejected',
+                                                                    )
+                                                                }
+                                                                className="h-8 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                                                            >
+                                                                <XCircle className="mr-1 h-3.5 w-3.5" />
+                                                                Re-Upload
+                                                            </Button>
+                                                        )}
                                                 </div>
                                             </div>
                                         ))}
@@ -764,36 +785,58 @@ export default function OnboardingChecklist({
                     <aside className="space-y-4 lg:col-span-4">
                         <section className="ats-surface space-y-3 p-5">
                             <div className="flex items-center gap-2">
-                                <Bell className="h-4 w-4 text-amber-600" />
+                                {allRequiredApproved ? (
+                                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                ) : (
+                                    <Bell className="h-4 w-4 text-amber-600" />
+                                )}
                                 <h3 className="text-sm font-bold text-slate-900">
-                                    Send Document Reminder
+                                    {allRequiredApproved
+                                        ? 'All Documents Approved'
+                                        : 'Send Document Reminder'}
                                 </h3>
                             </div>
-                            <p className="text-xs text-slate-500">
-                                Sends an instant real-time notification to{' '}
-                                <strong>{candidate.name}</strong> listing any
-                                missing required onboarding documents.
-                            </p>
-                            <textarea
-                                rows={3}
-                                value={reminderNote}
-                                onChange={(e) =>
-                                    setReminderNote(e.target.value)
-                                }
-                                placeholder="Optional custom reminder message (leave blank to auto-list missing required documents)..."
-                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-sky-500 focus:outline-none"
-                            />
-                            <Button
-                                type="button"
-                                disabled={sendingReminder}
-                                onClick={handleSendReminder}
-                                className="h-10 w-full rounded-xl bg-amber-600 text-xs font-bold text-white hover:bg-amber-700"
-                            >
-                                <Send className="mr-1.5 h-3.5 w-3.5" />
-                                {sendingReminder
-                                    ? 'Sending Reminder...'
-                                    : 'Send Document Reminder'}
-                            </Button>
+                            {allRequiredApproved ? (
+                                <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                                    <span>
+                                        All {selectedDocs.length} required
+                                        onboarding document
+                                        {selectedDocs.length === 1 ? '' : 's'}{' '}
+                                        have been uploaded and approved. No
+                                        reminder is needed.
+                                    </span>
+                                </div>
+                            ) : (
+                                <>
+                                    <p className="text-xs text-slate-500">
+                                        Sends an instant real-time notification
+                                        to <strong>{candidate.name}</strong>{' '}
+                                        listing any missing required onboarding
+                                        documents.
+                                    </p>
+                                    <textarea
+                                        rows={3}
+                                        value={reminderNote}
+                                        onChange={(e) =>
+                                            setReminderNote(e.target.value)
+                                        }
+                                        placeholder="Optional custom reminder message (leave blank to auto-list missing required documents)..."
+                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-sky-500 focus:outline-none"
+                                    />
+                                    <Button
+                                        type="button"
+                                        disabled={sendingReminder}
+                                        onClick={handleSendReminder}
+                                        className="h-10 w-full rounded-xl bg-amber-600 text-xs font-bold text-white hover:bg-amber-700"
+                                    >
+                                        <Send className="mr-1.5 h-3.5 w-3.5" />
+                                        {sendingReminder
+                                            ? 'Sending Reminder...'
+                                            : 'Send Document Reminder'}
+                                    </Button>
+                                </>
+                            )}
                         </section>
 
                         <section className="ats-surface space-y-3 p-5">
@@ -814,16 +857,16 @@ export default function OnboardingChecklist({
                                 <>
                                     {candidate.activation_blockers.length >
                                         0 && (
-                                        <ul className="list-disc space-y-1 pl-4 text-xs text-slate-600">
-                                            {candidate.activation_blockers.map(
-                                                (blocker) => (
-                                                    <li key={blocker}>
-                                                        {blocker}
-                                                    </li>
-                                                ),
-                                            )}
-                                        </ul>
-                                    )}
+                                            <ul className="list-disc space-y-1 pl-4 text-xs text-slate-600">
+                                                {candidate.activation_blockers.map(
+                                                    (blocker) => (
+                                                        <li key={blocker}>
+                                                            {blocker}
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        )}
                                     <Button
                                         type="button"
                                         disabled={

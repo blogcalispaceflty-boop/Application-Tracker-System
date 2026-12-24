@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Check, Layers, Sparkles } from 'lucide-react';
+import { Check, Layers, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import AppearanceTabs from '@/components/appearance-tabs';
 import Heading from '@/components/heading';
@@ -44,7 +44,7 @@ export default function Appearance() {
                             }}
                             className="inline-flex items-center gap-1.5 rounded-xl text-white hover:opacity-95"
                         >
-                            <Sparkles className="h-3.5 w-3.5" />
+                            <SlidersHorizontal className="h-3.5 w-3.5" />
                             Enable Liquid Glass UI
                         </Button>
                     </div>
@@ -61,7 +61,7 @@ export default function Appearance() {
                         >
                             <div className="flex items-start gap-3">
                                 <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-sky-400">
-                                    <Sparkles className="h-4 w-4" />
+                                    <SlidersHorizontal className="h-4 w-4" />
                                 </span>
                                 <div>
                                     <p className="text-sm font-bold text-slate-900 dark:text-white">

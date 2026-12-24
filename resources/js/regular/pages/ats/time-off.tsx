@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { getLocalDateInputValue } from '@/lib/date';
 import { Calendar, CheckCircle2, Clock, Plus, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -52,8 +53,8 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
     const [form, setForm] = useState({
         application_ulid: employees[0]?.ulid ?? '',
         leave_type: 'pto',
-        start_date: new Date().toISOString().slice(0, 10),
-        end_date: new Date().toISOString().slice(0, 10),
+        start_date: getLocalDateInputValue(),
+        end_date: getLocalDateInputValue(),
         hours: '8',
         reason: '',
     });
@@ -193,11 +194,10 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
                                             </>
                                         ) : (
                                             <span
-                                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                                                    req.status === 'approved'
+                                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${req.status === 'approved'
                                                         ? 'bg-emerald-50 text-emerald-700'
                                                         : 'bg-rose-50 text-rose-700'
-                                                }`}
+                                                    }`}
                                             >
                                                 {req.status}
                                                 {req.reviewer ? ` · ${req.reviewer}` : ''}

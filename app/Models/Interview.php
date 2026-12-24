@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -64,5 +65,15 @@ class Interview extends Model
     public function scheduledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'scheduled_by_user_id');
+    }
+
+    /**
+     * @return HasMany<InterviewEvaluation, $this>
+     */
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(InterviewEvaluation::class)
+            ->orderByDesc('evaluated_at')
+            ->orderByDesc('id');
     }
 }

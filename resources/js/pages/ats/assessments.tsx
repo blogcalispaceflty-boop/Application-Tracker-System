@@ -1,16 +1,21 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
     Briefcase,
     CheckCircle2,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
+    ChevronUp,
     Clock,
     Copy,
     Download,
+    ExternalLink,
     FileUp,
     FolderOpen,
     Layers,
+    Loader2,
+    Pencil,
     Plus,
     Save,
     Search,
@@ -20,8 +25,9 @@ import {
     Shuffle,
     Trash2,
     Upload,
+    XCircle,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { Button } from '@/components/ui/button';
@@ -110,8 +116,25 @@ interface Props {
 
 type AssessmentTab = 'Question Banks' | 'Candidate Invites' | 'Exam Settings';
 type DifficultyFilter = 'all' | 'hard' | 'medium' | 'easy';
+type CandidateResultFilter =
+    | 'all'
+    | 'passed'
+    | 'failed'
+    | 'in_progress'
+    | 'not_taken';
 
 const PAGE_SIZE = 12;
+
+function getCandidateInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) {
+        return '?';
+    }
+    if (parts.length === 1) {
+        return parts[0].slice(0, 2).toUpperCase();
+    }
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function AssessmentsPage({
     settings,
@@ -120,7 +143,7 @@ export default function AssessmentsPage({
     candidates,
     flashInviteLink,
 }: Props) {
-    const [activeTab, setActiveTab] = useState<AssessmentTab>('Question Banks');
+    const [activeTab, setActiveTab] = useState<AssessmentTab>('Candidate Invites');
     const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
     const [difficultyFilter, setDifficultyFilter] =
         useState<DifficultyFilter>('all');
@@ -128,8 +151,19 @@ export default function AssessmentsPage({
     const [searchQuery, setSearchQuery] = useState('');
     const [page, setPage] = useState(1);
 
+    const [candidateSearch, setCandidateSearch] = useState('');
+    const [resultFilter, setResultFilter] =
+        useState<CandidateResultFilter>('all');
+    const [expandedCandidateUlid, setExpandedCandidateUlid] = useState<
+        string | null
+    >(null);
+
     const [copiedLink, setCopiedLink] = useState<string | null>(null);
+    const [invitingUlid, setInvitingUlid] = useState<string | null>(null);
     const [addOpen, setAddOpen] = useState(false);
+    const [editingQuestion, setEditingQuestion] = useState<QuestionItem | null>(
+        null,
+    );
     const [importOpen, setImportOpen] = useState(false);
     const [importDepartment, setImportDepartment] = useState<string>(
         departments[0]?.name ?? 'Property Manager',
@@ -153,13 +187,13 @@ export default function AssessmentsPage({
     const questionForm = useForm({
         department: departments[0]?.name ?? 'Property Manager',
         category: 'General',
-        difficulty: 'hard',
+        difficulty: '',
         question_text: '',
         option_a: '',
         option_b: '',
         option_c: '',
         option_d: '',
-        correct_option: 'A',
+        correct_option: '',
         marks: 1,
     });
 
@@ -235,6 +269,64 @@ export default function AssessmentsPage({
         [candidates],
     );
 
+    const candidateFilterCounts = useMemo(() => {
+        let passed = 0;
+        let failed = 0;
+        let in_progress = 0;
+        let not_taken = 0;
+        for (const c of candidates) {
+            if (c.attempt?.passed) {
+                passed += 1;
+            } else if (c.attempt && c.attempt.submitted && !c.attempt.passed) {
+                failed += 1;
+            } else if (c.attempt && !c.attempt.submitted) {
+                in_progress += 1;
+            } else {
+                not_taken += 1;
+            }
+        }
+        return {
+            all: candidates.length,
+            passed,
+            failed,
+            in_progress,
+            not_taken,
+        };
+    }, [candidates]);
+
+    const filteredCandidates = useMemo(() => {
+        const term = candidateSearch.trim().toLowerCase();
+        return candidates.filter((c) => {
+            if (resultFilter === 'passed' && !Boolean(c.attempt?.passed)) {
+                return false;
+            }
+            if (
+                resultFilter === 'failed' &&
+                !Boolean(c.attempt && c.attempt.submitted && !c.attempt.passed)
+            ) {
+                return false;
+            }
+            if (
+                resultFilter === 'in_progress' &&
+                !Boolean(c.attempt && !c.attempt.submitted)
+            ) {
+                return false;
+            }
+            if (resultFilter === 'not_taken' && Boolean(c.attempt)) {
+                return false;
+            }
+            if (term) {
+                return (
+                    c.candidate_name.toLowerCase().includes(term) ||
+                    c.email.toLowerCase().includes(term) ||
+                    c.position.toLowerCase().includes(term) ||
+                    c.property_name.toLowerCase().includes(term)
+                );
+            }
+            return true;
+        });
+    }, [candidates, candidateSearch, resultFilter]);
+
     const handleCopy = (url: string) => {
         void navigator.clipboard?.writeText(url);
         setCopiedLink(url);
@@ -243,6 +335,10 @@ export default function AssessmentsPage({
     };
 
     const handleApproveAndInvite = (ulid: string, candidateName: string) => {
+        if (invitingUlid !== null) {
+            return;
+        }
+        setInvitingUlid(ulid);
         router.post(
             `/applications/${ulid}/approve-invite`,
             {},
@@ -250,8 +346,14 @@ export default function AssessmentsPage({
                 preserveScroll: true,
                 onSuccess: () =>
                     toast.success(
-                        `Assessment invite generated for ${candidateName}.`,
+                        `Assessment invite sent to ${candidateName}.`,
                     ),
+                onError: (errors) =>
+                    toast.error(
+                        errors.assessment ??
+                            'Could not send assessment invite.',
+                    ),
+                onFinish: () => setInvitingUlid(null),
             },
         );
     };
@@ -265,8 +367,66 @@ export default function AssessmentsPage({
         });
     };
 
-    const handleAddQuestion = (e: React.FormEvent) => {
+    const openCreateQuestionModal = () => {
+        setEditingQuestion(null);
+        questionForm.setData({
+            department:
+                selectedDepartment !== 'All'
+                    ? selectedDepartment
+                    : (departments[0]?.name ?? 'Property Manager'),
+            category: 'General',
+            difficulty: '',
+            question_text: '',
+            option_a: '',
+            option_b: '',
+            option_c: '',
+            option_d: '',
+            correct_option: '',
+            marks: 1,
+        });
+        questionForm.clearErrors();
+        setAddOpen(true);
+    };
+
+    const openEditQuestionModal = (q: QuestionItem) => {
+        setEditingQuestion(q);
+        questionForm.setData({
+            department: q.department,
+            category: q.category,
+            difficulty: q.difficulty,
+            question_text: q.question_text,
+            option_a: q.option_a,
+            option_b: q.option_b,
+            option_c: q.option_c,
+            option_d: q.option_d,
+            correct_option: q.correct_option,
+            marks: q.marks,
+        });
+        questionForm.clearErrors();
+        setAddOpen(true);
+    };
+
+    const handleSaveQuestion = (e: React.FormEvent) => {
         e.preventDefault();
+        if (!questionForm.data.difficulty || !questionForm.data.correct_option) {
+            toast.error('Please select difficulty and correct option.');
+            return;
+        }
+        if (editingQuestion) {
+            questionForm.patch(`/assessments/questions/${editingQuestion.id}`, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setAddOpen(false);
+                    setEditingQuestion(null);
+                    toast.success('Question updated.');
+                },
+                onError: () =>
+                    toast.error(
+                        'Could not update question. Check required fields.',
+                    ),
+            });
+            return;
+        }
         questionForm.post('/assessments/questions', {
             preserveScroll: true,
             onSuccess: () => {
@@ -396,7 +556,7 @@ export default function AssessmentsPage({
                             material="tinted"
                             icon={<Plus />}
                             iconPosition="start"
-                            onClick={() => setAddOpen(true)}
+                            onClick={openCreateQuestionModal}
                             className="bg-amber-400 text-[#081726]"
                         >
                             Add Question
@@ -475,19 +635,19 @@ export default function AssessmentsPage({
                             onValueChange={(value) =>
                                 setActiveTab(
                                     value as
-                                        | 'Question Banks'
-                                        | 'Candidate Invites'
-                                        | 'Exam Settings',
+                                    | 'Question Banks'
+                                    | 'Candidate Invites'
+                                    | 'Exam Settings',
                                 )
                             }
                             options={[
                                 {
-                                    value: 'Question Banks',
-                                    label: `Question Banks (${questions.length})`,
-                                },
-                                {
                                     value: 'Candidate Invites',
                                     label: `Candidate Invites (${candidates.length})`,
+                                },
+                                {
+                                    value: 'Question Banks',
+                                    label: `Question Banks (${questions.length})`,
                                 },
                                 {
                                     value: 'Exam Settings',
@@ -522,22 +682,20 @@ export default function AssessmentsPage({
                                 <button
                                     type="button"
                                     onClick={() => selectDept('All')}
-                                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
-                                        selectedDepartment === 'All'
+                                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${selectedDepartment === 'All'
                                             ? 'bg-[#0B3B49] text-white shadow-xs'
                                             : 'text-slate-700 hover:bg-slate-100/80'
-                                    }`}
+                                        }`}
                                 >
                                     <span className="flex items-center gap-2.5">
                                         <FolderOpen className="h-4 w-4 shrink-0 opacity-80" />
                                         <span>All Departments</span>
                                     </span>
                                     <span
-                                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-                                            selectedDepartment === 'All'
+                                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${selectedDepartment === 'All'
                                                 ? 'bg-white/20 text-white'
                                                 : 'bg-slate-100 text-slate-600'
-                                        }`}
+                                            }`}
                                     >
                                         {questions.length}
                                     </span>
@@ -553,11 +711,10 @@ export default function AssessmentsPage({
                                             onClick={() =>
                                                 selectDept(dept.name)
                                             }
-                                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition ${
-                                                active
+                                            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition ${active
                                                     ? 'bg-[#0B3B49] font-semibold text-white shadow-xs'
                                                     : 'font-medium text-slate-700 hover:bg-slate-100/80'
-                                            }`}
+                                                }`}
                                         >
                                             <div className="flex min-w-0 items-center gap-2.5">
                                                 <Briefcase className="h-3.5 w-3.5 shrink-0 opacity-75" />
@@ -567,11 +724,10 @@ export default function AssessmentsPage({
                                                     </p>
                                                     {dept.is_open_position && (
                                                         <span
-                                                            className={`mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold ${
-                                                                active
+                                                            className={`mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold ${active
                                                                     ? 'text-emerald-300'
                                                                     : 'text-emerald-600'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             <span className="h-1.5 w-1.5 rounded-full bg-current" />
                                                             Open Position
@@ -580,11 +736,10 @@ export default function AssessmentsPage({
                                                 </div>
                                             </div>
                                             <span
-                                                className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
-                                                    active
+                                                className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${active
                                                         ? 'bg-white/20 text-white'
                                                         : 'bg-slate-100 text-slate-600'
-                                                }`}
+                                                    }`}
                                             >
                                                 {dept.question_count}
                                             </span>
@@ -668,11 +823,10 @@ export default function AssessmentsPage({
                                                     );
                                                     setPage(1);
                                                 }}
-                                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                                                    difficultyFilter === diff.id
+                                                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${difficultyFilter === diff.id
                                                         ? 'bg-[#0B3B49] text-white'
                                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-                                                }`}
+                                                    }`}
                                             >
                                                 {diff.label}
                                             </button>
@@ -728,11 +882,11 @@ export default function AssessmentsPage({
                                             key: 'A' | 'B' | 'C' | 'D';
                                             text: string;
                                         }> = [
-                                            { key: 'A', text: q.option_a },
-                                            { key: 'B', text: q.option_b },
-                                            { key: 'C', text: q.option_c },
-                                            { key: 'D', text: q.option_d },
-                                        ];
+                                                { key: 'A', text: q.option_a },
+                                                { key: 'B', text: q.option_b },
+                                                { key: 'C', text: q.option_c },
+                                                { key: 'D', text: q.option_d },
+                                            ];
 
                                         return (
                                             <article
@@ -751,15 +905,14 @@ export default function AssessmentsPage({
                                                             {q.category}
                                                         </span>
                                                         <span
-                                                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
-                                                                q.difficulty ===
-                                                                'hard'
+                                                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${q.difficulty ===
+                                                                    'hard'
                                                                     ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/60'
                                                                     : q.difficulty ===
                                                                         'medium'
-                                                                      ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/60'
-                                                                      : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60'
-                                                            }`}
+                                                                        ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/60'
+                                                                        : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60'
+                                                                }`}
                                                         >
                                                             {q.difficulty}
                                                         </span>
@@ -771,26 +924,44 @@ export default function AssessmentsPage({
                                                         </span>
                                                     </div>
 
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            router.delete(
-                                                                `/assessments/questions/${q.id}`,
-                                                                {
-                                                                    preserveScroll: true,
-                                                                    onSuccess:
-                                                                        () =>
-                                                                            toast.success(
-                                                                                'Question deleted.',
-                                                                            ),
-                                                                },
-                                                            )
-                                                        }
-                                                        className="rounded-lg p-1.5 text-slate-400 opacity-60 transition group-hover:opacity-100 hover:bg-rose-50 hover:text-rose-600"
-                                                        title="Delete question"
-                                                    >
-                                                        <Trash2 className="h-3.5 w-3.5" />
-                                                    </button>
+                                                    <div className="flex shrink-0 items-center gap-1">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                openEditQuestionModal(
+                                                                    q,
+                                                                )
+                                                            }
+                                                            className="rounded-lg p-1.5 text-slate-400 opacity-60 transition group-hover:opacity-100 hover:bg-sky-50 hover:text-sky-600"
+                                                            title="Edit question"
+                                                            aria-label="Edit question"
+                                                        >
+                                                            <Pencil
+                                                                className="h-3.5 w-3.5"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                router.delete(
+                                                                    `/assessments/questions/${q.id}`,
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                        onSuccess:
+                                                                            () =>
+                                                                                toast.success(
+                                                                                    'Question deleted.',
+                                                                                ),
+                                                                    },
+                                                                )
+                                                            }
+                                                            className="rounded-lg p-1.5 text-slate-400 opacity-60 transition group-hover:opacity-100 hover:bg-rose-50 hover:text-rose-600"
+                                                            title="Delete question"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    </div>
                                                 </div>
 
                                                 <p className="mt-2.5 text-sm leading-relaxed font-semibold text-slate-900">
@@ -805,18 +976,16 @@ export default function AssessmentsPage({
                                                         return (
                                                             <div
                                                                 key={opt.key}
-                                                                className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-xs ${
-                                                                    isCorrect
+                                                                className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-xs ${isCorrect
                                                                         ? 'border-emerald-200 bg-emerald-50/70 font-semibold text-emerald-950'
                                                                         : 'border-slate-200/70 bg-white text-slate-600'
-                                                                }`}
+                                                                    }`}
                                                             >
                                                                 <span
-                                                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold ${
-                                                                        isCorrect
+                                                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold ${isCorrect
                                                                             ? 'bg-emerald-600 text-white'
                                                                             : 'bg-slate-100 text-slate-500'
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     {opt.key}
                                                                 </span>
@@ -904,209 +1073,607 @@ export default function AssessmentsPage({
                                     No applications submitted yet
                                 </p>
                                 <p className="mt-1 text-xs text-slate-500">
-                                    Once candidates apply via /apply or a
+                                    Once candidates apply via /screening-form or a
                                     connected job portal, approve them here to
                                     generate their assessment login link.
                                 </p>
                             </div>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-xs">
-                                    <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                                        <tr>
-                                            <th className="px-5 py-3.5">
-                                                Candidate
-                                            </th>
-                                            <th className="px-5 py-3.5">
-                                                Position / Dept
-                                            </th>
-                                            <th className="px-5 py-3.5">
-                                                Stage
-                                            </th>
-                                            <th className="px-5 py-3.5">
-                                                Score &amp; Result
-                                            </th>
-                                            <th className="px-5 py-3.5">
-                                                Anti-Cheat Proctoring
-                                            </th>
-                                            <th className="px-5 py-3.5 text-right">
-                                                Action
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {candidates.map((row) => (
-                                            <tr
-                                                key={row.ulid}
-                                                className="hover:bg-slate-50/70"
-                                            >
-                                                <td className="px-5 py-3.5">
-                                                    <p className="font-semibold text-slate-900">
-                                                        {row.candidate_name}
-                                                    </p>
-                                                    <p className="text-[11px] text-slate-500">
-                                                        {row.email}
-                                                    </p>
-                                                </td>
-                                                <td className="px-5 py-3.5">
-                                                    <p className="font-medium text-slate-800">
-                                                        {row.position}
-                                                    </p>
-                                                    <p className="text-[11px] text-slate-500">
-                                                        {row.property_name}
-                                                    </p>
-                                                </td>
-                                                <td className="px-5 py-3.5">
-                                                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-                                                        {row.stage}
+                            <>
+                                {/* Candidate Invites Filter & Search Toolbar */}
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/40 px-5 py-3.5">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        {(
+                                            [
+                                                {
+                                                    id: 'all',
+                                                    label: 'All',
+                                                    count: candidateFilterCounts.all,
+                                                    activeClass:
+                                                        'bg-[#0B3B49] text-white shadow-xs',
+                                                    badgeActiveClass:
+                                                        'bg-white/20 text-white',
+                                                },
+                                                {
+                                                    id: 'passed',
+                                                    label: 'Passed',
+                                                    count: candidateFilterCounts.passed,
+                                                    activeClass:
+                                                        'bg-emerald-600 text-white shadow-xs',
+                                                    badgeActiveClass:
+                                                        'bg-white/20 text-white',
+                                                },
+                                                {
+                                                    id: 'failed',
+                                                    label: 'Failed',
+                                                    count: candidateFilterCounts.failed,
+                                                    activeClass:
+                                                        'bg-rose-600 text-white shadow-xs',
+                                                    badgeActiveClass:
+                                                        'bg-white/20 text-white',
+                                                },
+                                                {
+                                                    id: 'in_progress',
+                                                    label: 'In Progress',
+                                                    count: candidateFilterCounts.in_progress,
+                                                    activeClass:
+                                                        'bg-amber-500 text-white shadow-xs',
+                                                    badgeActiveClass:
+                                                        'bg-white/20 text-white',
+                                                },
+                                                {
+                                                    id: 'not_taken',
+                                                    label: 'Not Taken',
+                                                    count: candidateFilterCounts.not_taken,
+                                                    activeClass:
+                                                        'bg-slate-700 text-white shadow-xs',
+                                                    badgeActiveClass:
+                                                        'bg-white/20 text-white',
+                                                },
+                                            ] as const
+                                        ).map((pill) => {
+                                            const isActive =
+                                                resultFilter === pill.id;
+                                            return (
+                                                <button
+                                                    key={pill.id}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setResultFilter(pill.id)
+                                                    }
+                                                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                                                        isActive
+                                                            ? pill.activeClass
+                                                            : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-slate-100'
+                                                    }`}
+                                                >
+                                                    <span>{pill.label}</span>
+                                                    <span
+                                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                                            isActive
+                                                                ? pill.badgeActiveClass
+                                                                : 'bg-slate-100 text-slate-600'
+                                                        }`}
+                                                    >
+                                                        {pill.count}
                                                     </span>
-                                                </td>
-                                                <td className="px-5 py-3.5">
-                                                    {row.attempt ? (
-                                                        <div className="flex flex-wrap items-center gap-2">
-                                                            <span className="font-mono font-bold text-slate-900">
-                                                                {
-                                                                    row.attempt
-                                                                        .scored_marks
-                                                                }
-                                                                /
-                                                                {
-                                                                    row.attempt
-                                                                        .total_marks
-                                                                }{' '}
-                                                                (
-                                                                {
-                                                                    row.attempt
-                                                                        .percentage
-                                                                }
-                                                                %)
-                                                            </span>
-                                                            <span
-                                                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                                                    row.attempt
-                                                                        .passed
-                                                                        ? 'bg-emerald-50 text-emerald-700'
-                                                                        : row
-                                                                                .attempt
-                                                                                .submitted
-                                                                          ? 'bg-rose-50 text-rose-700'
-                                                                          : 'bg-amber-50 text-amber-700'
-                                                                }`}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="relative w-full sm:w-72">
+                                        <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                        <Input
+                                            type="text"
+                                            value={candidateSearch}
+                                            onChange={(e) =>
+                                                setCandidateSearch(
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="Search candidates by name, email, or role..."
+                                            className="h-8.5 rounded-xl bg-white pl-8.5 text-xs"
+                                        />
+                                    </div>
+                                </div>
+
+                                {filteredCandidates.length === 0 ? (
+                                    <div className="p-12 text-center">
+                                        <Search className="mx-auto h-8 w-8 text-slate-300" />
+                                        <p className="mt-3 text-sm font-semibold text-slate-800">
+                                            No candidates match your current
+                                            filters
+                                        </p>
+                                        <p className="mt-1 text-xs text-slate-500">
+                                            Try adjusting the result filter or
+                                            clearing your search query.
+                                        </p>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => {
+                                                setCandidateSearch('');
+                                                setResultFilter('all');
+                                            }}
+                                            className="mt-4 h-8 rounded-lg text-xs font-semibold"
+                                        >
+                                            Reset filters
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left text-xs">
+                                            <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                                                <tr>
+                                                    <th className="px-5 py-3.5">
+                                                        Candidate
+                                                    </th>
+                                                    <th className="px-5 py-3.5">
+                                                        Position / Dept
+                                                    </th>
+                                                    <th className="px-5 py-3.5">
+                                                        Stage
+                                                    </th>
+                                                    <th className="px-5 py-3.5">
+                                                        Score &amp; Result
+                                                    </th>
+                                                    <th className="px-5 py-3.5">
+                                                        Anti-Cheat Proctoring
+                                                    </th>
+                                                    <th className="px-5 py-3.5 text-right">
+                                                        Action
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100">
+                                                {filteredCandidates.map(
+                                                    (row) => {
+                                                        const isExpanded =
+                                                            expandedCandidateUlid ===
+                                                            row.ulid;
+                                                        const attempt =
+                                                            row.attempt;
+                                                        const clampedPct =
+                                                            attempt
+                                                                ? Math.min(
+                                                                      100,
+                                                                      Math.max(
+                                                                          0,
+                                                                          attempt.percentage,
+                                                                      ),
+                                                                  )
+                                                                : 0;
+                                                        const avatarTone =
+                                                            attempt?.passed
+                                                                ? 'bg-emerald-100 text-emerald-800 ring-emerald-200/80'
+                                                                : attempt &&
+                                                                    attempt.submitted
+                                                                  ? 'bg-rose-100 text-rose-800 ring-rose-200/80'
+                                                                  : attempt
+                                                                    ? 'bg-amber-100 text-amber-800 ring-amber-200/80'
+                                                                    : 'bg-[#0B3B49]/10 text-[#0B3B49] ring-[#0B3B49]/15';
+
+                                                        return (
+                                                            <Fragment
+                                                                key={row.ulid}
                                                             >
-                                                                {row.attempt
-                                                                    .passed
-                                                                    ? 'Passed'
-                                                                    : row
-                                                                            .attempt
-                                                                            .submitted
-                                                                      ? 'Failed'
-                                                                      : 'In Progress'}
-                                                            </span>
-                                                        </div>
-                                                    ) : (
-                                                        <span className="text-slate-400">
-                                                            Not taken yet
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-5 py-3.5">
-                                                    {row.attempt ? (
-                                                        row.attempt
-                                                            .flagged_for_cheating ||
-                                                        row.attempt
-                                                            .violations_count >
-                                                            0 ? (
-                                                            <div className="space-y-1">
-                                                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
-                                                                    <AlertTriangle className="h-3 w-3" />
-                                                                    {
-                                                                        row
-                                                                            .attempt
-                                                                            .violations_count
-                                                                    }{' '}
-                                                                    Violation(s)
-                                                                    {row.attempt
-                                                                        .auto_submitted_for_cheating
-                                                                        ? ' · Auto-Locked'
-                                                                        : ''}
-                                                                </span>
-                                                                {row.attempt
-                                                                    .violation_logs
-                                                                    .length >
-                                                                    0 && (
-                                                                    <p className="max-w-xs truncate text-[10px] text-rose-600">
-                                                                        Last:{' '}
-                                                                        {
-                                                                            row
-                                                                                .attempt
-                                                                                .violation_logs[
-                                                                                row
+                                                                <tr
+                                                                    className={`transition-colors hover:bg-slate-50/70 ${
+                                                                        isExpanded
+                                                                            ? 'bg-slate-50/80'
+                                                                            : ''
+                                                                    }`}
+                                                                >
+                                                                    <td className="px-5 py-3.5">
+                                                                        <div className="flex items-center gap-3">
+                                                                            <span
+                                                                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1 ${avatarTone}`}
+                                                                            >
+                                                                                {getCandidateInitials(
+                                                                                    row.candidate_name,
+                                                                                )}
+                                                                            </span>
+                                                                            <div className="min-w-0">
+                                                                                <p className="truncate font-semibold text-slate-900">
+                                                                                    {
+                                                                                        row.candidate_name
+                                                                                    }
+                                                                                </p>
+                                                                                <p className="truncate text-[11px] text-slate-500">
+                                                                                    {
+                                                                                        row.email
+                                                                                    }
+                                                                                </p>
+                                                                            </div>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td className="px-5 py-3.5">
+                                                                        <p className="font-medium text-slate-800">
+                                                                            {
+                                                                                row.position
+                                                                            }
+                                                                        </p>
+                                                                        <p className="text-[11px] text-slate-500">
+                                                                            {
+                                                                                row.property_name
+                                                                            }
+                                                                        </p>
+                                                                    </td>
+                                                                    <td className="px-5 py-3.5">
+                                                                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                                                                            {
+                                                                                row.stage
+                                                                            }
+                                                                        </span>
+                                                                    </td>
+                                                                    <td className="px-5 py-3.5">
+                                                                        {attempt ? (
+                                                                            <div className="space-y-1.5">
+                                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                                    <span
+                                                                                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                                            attempt.passed
+                                                                                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70'
+                                                                                                : attempt.submitted
+                                                                                                  ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/70'
+                                                                                                  : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70'
+                                                                                        }`}
+                                                                                    >
+                                                                                        {attempt.passed ? (
+                                                                                            <CheckCircle2 className="h-3 w-3" />
+                                                                                        ) : attempt.submitted ? (
+                                                                                            <XCircle className="h-3 w-3" />
+                                                                                        ) : (
+                                                                                            <Clock className="h-3 w-3" />
+                                                                                        )}
+                                                                                        {attempt.passed
+                                                                                            ? 'Passed'
+                                                                                            : attempt.submitted
+                                                                                              ? 'Failed'
+                                                                                              : 'In Progress'}
+                                                                                    </span>
+                                                                                    <span className="font-mono text-[11px] font-bold text-slate-900">
+                                                                                        {
+                                                                                            attempt.scored_marks
+                                                                                        }
+                                                                                        /
+                                                                                        {
+                                                                                            attempt.total_marks
+                                                                                        }{' '}
+                                                                                        (
+                                                                                        {
+                                                                                            attempt.percentage
+                                                                                        }
+                                                                                        %)
+                                                                                    </span>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={() =>
+                                                                                            setExpandedCandidateUlid(
+                                                                                                isExpanded
+                                                                                                    ? null
+                                                                                                    : row.ulid,
+                                                                                            )
+                                                                                        }
+                                                                                        className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+                                                                                    >
+                                                                                        {isExpanded
+                                                                                            ? 'Hide'
+                                                                                            : 'Details'}
+                                                                                        {isExpanded ? (
+                                                                                            <ChevronUp className="h-3 w-3" />
+                                                                                        ) : (
+                                                                                            <ChevronDown className="h-3 w-3" />
+                                                                                        )}
+                                                                                    </button>
+                                                                                </div>
+                                                                                <div className="h-1.5 w-28 overflow-hidden rounded-full bg-slate-200/80">
+                                                                                    <div
+                                                                                        className={`h-full rounded-full transition-all ${
+                                                                                            attempt.passed
+                                                                                                ? 'bg-emerald-500'
+                                                                                                : attempt.submitted
+                                                                                                  ? 'bg-rose-500'
+                                                                                                  : 'bg-amber-500'
+                                                                                        }`}
+                                                                                        style={{
+                                                                                            width: `${clampedPct}%`,
+                                                                                        }}
+                                                                                    />
+                                                                                </div>
+                                                                            </div>
+                                                                        ) : (
+                                                                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                                                                                Not
+                                                                                taken
+                                                                                yet
+                                                                            </span>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="px-5 py-3.5">
+                                                                        {attempt ? (
+                                                                            attempt.flagged_for_cheating ||
+                                                                            attempt.violations_count >
+                                                                                0 ? (
+                                                                                <div className="space-y-1">
+                                                                                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
+                                                                                        <AlertTriangle className="h-3 w-3" />
+                                                                                        {
+                                                                                            attempt.violations_count
+                                                                                        }{' '}
+                                                                                        Violation(s)
+                                                                                        {attempt.auto_submitted_for_cheating
+                                                                                            ? ' · Auto-Locked'
+                                                                                            : ''}
+                                                                                    </span>
+                                                                                    {attempt
+                                                                                        .violation_logs
+                                                                                        .length >
+                                                                                        0 && (
+                                                                                        <p className="max-w-xs truncate text-[10px] text-rose-600">
+                                                                                            Last:{' '}
+                                                                                            {
+                                                                                                attempt
+                                                                                                    .violation_logs[
+                                                                                                    attempt
+                                                                                                        .violation_logs
+                                                                                                        .length -
+                                                                                                        1
+                                                                                                ]
+                                                                                                    .message
+                                                                                            }
+                                                                                        </p>
+                                                                                    )}
+                                                                                </div>
+                                                                            ) : (
+                                                                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                                                    <ShieldCheck className="h-3 w-3" />
+                                                                                    Clean
+                                                                                </span>
+                                                                            )
+                                                                        ) : (
+                                                                            <span className="text-slate-400">
+                                                                                —
+                                                                            </span>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="px-5 py-3.5 text-right">
+                                                                        <div className="inline-flex items-center gap-2">
+                                                                            {row.invite_url &&
+                                                                                !row
                                                                                     .attempt
-                                                                                    .violation_logs
-                                                                                    .length -
-                                                                                    1
-                                                                            ]
-                                                                                .message
-                                                                        }
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        ) : (
-                                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                                                                <ShieldCheck className="h-3 w-3" />
-                                                                Clean
-                                                            </span>
-                                                        )
-                                                    ) : (
-                                                        <span className="text-slate-400">
-                                                            —
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-5 py-3.5 text-right">
-                                                    <div className="inline-flex items-center gap-2">
-                                                        {row.invite_url && (
-                                                            <Button
-                                                                type="button"
-                                                                variant="outline"
-                                                                size="sm"
-                                                                onClick={() =>
-                                                                    handleCopy(
-                                                                        row.invite_url!,
-                                                                    )
-                                                                }
-                                                                className="h-8 rounded-lg text-[11px]"
-                                                            >
-                                                                <Copy className="mr-1 h-3 w-3" />
-                                                                {copiedLink ===
-                                                                row.invite_url
-                                                                    ? 'Copied'
-                                                                    : 'Copy Link'}
-                                                            </Button>
-                                                        )}
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            onClick={() =>
-                                                                handleApproveAndInvite(
-                                                                    row.ulid,
-                                                                    row.candidate_name,
-                                                                )
-                                                            }
-                                                            className="h-8 rounded-lg bg-[#0B3B49] text-[11px] font-semibold text-white hover:bg-[#082c36]"
-                                                        >
-                                                            <Send className="mr-1 h-3 w-3" />
-                                                            {row.has_portal_account
-                                                                ? 'Re-Invite'
-                                                                : 'Approve & Send Test'}
-                                                        </Button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                                                    ?.passed && (
+                                                                                    <Button
+                                                                                        type="button"
+                                                                                        variant="outline"
+                                                                                        size="sm"
+                                                                                        onClick={() =>
+                                                                                            handleCopy(
+                                                                                                row.invite_url!,
+                                                                                            )
+                                                                                        }
+                                                                                        className="h-8 rounded-lg text-[11px]"
+                                                                                    >
+                                                                                        <Copy className="mr-1 h-3 w-3" />
+                                                                                        {copiedLink ===
+                                                                                        row.invite_url
+                                                                                            ? 'Copied'
+                                                                                            : 'Copy Link'}
+                                                                                    </Button>
+                                                                                )}
+                                                                            {row
+                                                                                .attempt
+                                                                                ?.passed ? (
+                                                                                <span
+                                                                                    title="Assessment passed — invite link disabled"
+                                                                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30"
+                                                                                >
+                                                                                    <CheckCircle2
+                                                                                        className="h-3.5 w-3.5"
+                                                                                        aria-hidden="true"
+                                                                                    />
+                                                                                    Link Disabled
+                                                                                </span>
+                                                                            ) : (
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    size="sm"
+                                                                                    disabled={
+                                                                                        invitingUlid !==
+                                                                                        null
+                                                                                    }
+                                                                                    onClick={() =>
+                                                                                        handleApproveAndInvite(
+                                                                                            row.ulid,
+                                                                                            row.candidate_name,
+                                                                                        )
+                                                                                    }
+                                                                                    className="h-8 rounded-lg bg-[#0B3B49] text-[11px] font-semibold text-white hover:bg-[#082c36]"
+                                                                                >
+                                                                                    {invitingUlid ===
+                                                                                    row.ulid ? (
+                                                                                        <>
+                                                                                            <Loader2
+                                                                                                className="mr-1.5 h-3.5 w-3.5 animate-spin"
+                                                                                                aria-hidden="true"
+                                                                                            />
+                                                                                            Sending...
+                                                                                        </>
+                                                                                    ) : (
+                                                                                        <>
+                                                                                            <Send className="mr-1 h-3 w-3" />
+                                                                                            {row.has_portal_account
+                                                                                                ? 'Re-Invite'
+                                                                                                : 'Approve & Send Test'}
+                                                                                        </>
+                                                                                    )}
+                                                                                </Button>
+                                                                            )}
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+
+                                                                {isExpanded &&
+                                                                    attempt && (
+                                                                        <tr className="bg-slate-50/70">
+                                                                            <td
+                                                                                colSpan={
+                                                                                    6
+                                                                                }
+                                                                                className="px-5 py-4"
+                                                                            >
+                                                                                <div className="grid gap-4 rounded-xl border border-slate-200/80 bg-white p-4 lg:grid-cols-[1.2fr_1.4fr_auto] lg:items-center">
+                                                                                    {/* Score vs Passing Mark Comparison */}
+                                                                                    <div className="space-y-2">
+                                                                                        <div className="flex items-center justify-between text-[11px]">
+                                                                                            <span className="font-semibold text-slate-700">
+                                                                                                Score
+                                                                                                vs
+                                                                                                Passing
+                                                                                                Mark
+                                                                                            </span>
+                                                                                            <span className="font-mono font-bold text-slate-900">
+                                                                                                {
+                                                                                                    attempt.percentage
+                                                                                                }
+                                                                                                %
+                                                                                                {' / '}
+                                                                                                <span className="text-slate-500">
+                                                                                                    Pass:{' '}
+                                                                                                    {
+                                                                                                        settings.passing_percentage
+                                                                                                    }
+                                                                                                    %
+                                                                                                </span>
+                                                                                            </span>
+                                                                                        </div>
+                                                                                        <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                                                                            <div
+                                                                                                className={`h-full rounded-full transition-all ${
+                                                                                                    attempt.passed
+                                                                                                        ? 'bg-emerald-500'
+                                                                                                        : attempt.submitted
+                                                                                                          ? 'bg-rose-500'
+                                                                                                          : 'bg-amber-500'
+                                                                                                }`}
+                                                                                                style={{
+                                                                                                    width: `${clampedPct}%`,
+                                                                                                }}
+                                                                                            />
+                                                                                            <div
+                                                                                                className="absolute top-0 bottom-0 w-0.5 bg-slate-800/70"
+                                                                                                style={{
+                                                                                                    left: `${Math.min(100, Math.max(0, settings.passing_percentage))}%`,
+                                                                                                }}
+                                                                                                title={`Passing mark: ${settings.passing_percentage}%`}
+                                                                                            />
+                                                                                        </div>
+                                                                                        <p className="text-[11px] text-slate-500">
+                                                                                            Scored{' '}
+                                                                                            <strong className="font-mono text-slate-800">
+                                                                                                {
+                                                                                                    attempt.scored_marks
+                                                                                                }{' '}
+                                                                                                /{' '}
+                                                                                                {
+                                                                                                    attempt.total_marks
+                                                                                                }
+                                                                                            </strong>{' '}
+                                                                                            marks
+                                                                                            {attempt.department
+                                                                                                ? ` · Dept: ${attempt.department}`
+                                                                                                : ''}
+                                                                                        </p>
+                                                                                    </div>
+
+                                                                                    {/* Department & Proctoring Status */}
+                                                                                    <div className="space-y-1.5 border-slate-100 lg:border-l lg:pl-4">
+                                                                                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                                                                            <span className="font-semibold text-slate-700">
+                                                                                                Proctoring
+                                                                                                Log
+                                                                                            </span>
+                                                                                            {attempt.department && (
+                                                                                                <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                                                                                                    {
+                                                                                                        attempt.department
+                                                                                                    }
+                                                                                                </span>
+                                                                                            )}
+                                                                                        </div>
+                                                                                        {attempt
+                                                                                            .violation_logs
+                                                                                            .length >
+                                                                                        0 ? (
+                                                                                            <ul className="max-h-28 space-y-1 overflow-y-auto pr-1 text-[11px]">
+                                                                                                {attempt.violation_logs.map(
+                                                                                                    (
+                                                                                                        log,
+                                                                                                        logIdx,
+                                                                                                    ) => (
+                                                                                                        <li
+                                                                                                            key={`${row.ulid}-log-${logIdx}`}
+                                                                                                            className="flex items-start justify-between gap-2 rounded-lg bg-rose-50/70 px-2.5 py-1 text-rose-800"
+                                                                                                        >
+                                                                                                            <span className="min-w-0">
+                                                                                                                <strong className="uppercase">
+                                                                                                                    {
+                                                                                                                        log.type
+                                                                                                                    }
+                                                                                                                    :
+                                                                                                                </strong>{' '}
+                                                                                                                {
+                                                                                                                    log.message
+                                                                                                                }
+                                                                                                            </span>
+                                                                                                            <span className="shrink-0 font-mono text-[10px] text-rose-600">
+                                                                                                                {
+                                                                                                                    log.timestamp
+                                                                                                                }
+                                                                                                            </span>
+                                                                                                        </li>
+                                                                                                    ),
+                                                                                                )}
+                                                                                            </ul>
+                                                                                        ) : (
+                                                                                            <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700">
+                                                                                                <ShieldCheck className="h-3.5 w-3.5" />
+                                                                                                Verified
+                                                                                                Clean
+                                                                                                —
+                                                                                                0
+                                                                                                violations
+                                                                                            </div>
+                                                                                        )}
+                                                                                    </div>
+
+                                                                                    {/* Direct Link to Full Evaluation */}
+                                                                                    <div className="flex justify-end">
+                                                                                        <Link
+                                                                                            href={`/interviews/${row.ulid}`}
+                                                                                            className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-800 transition hover:border-[#0B3B49] hover:bg-[#0B3B49] hover:text-white"
+                                                                                        >
+                                                                                            Open
+                                                                                            Full
+                                                                                            Evaluation
+                                                                                            <ExternalLink className="h-3 w-3" />
+                                                                                        </Link>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </td>
+                                                                        </tr>
+                                                                    )}
+                                                            </Fragment>
+                                                        );
+                                                    },
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </>
                         )}
                     </section>
                 )}
@@ -1134,10 +1701,17 @@ export default function AssessmentsPage({
                                 disabled={settingsForm.processing}
                                 className="h-9 rounded-lg bg-[#0B3B49] px-4 text-xs font-semibold text-white hover:bg-[#082c36]"
                             >
-                                <Save
-                                    className="mr-1.5 h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                />
+                                {settingsForm.processing ? (
+                                    <Loader2
+                                        className="mr-1.5 h-3.5 w-3.5 animate-spin"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <Save
+                                        className="mr-1.5 h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                    />
+                                )}
                                 {settingsForm.processing
                                     ? 'Saving...'
                                     : 'Save Settings'}
@@ -1413,10 +1987,17 @@ export default function AssessmentsPage({
                                 disabled={settingsForm.processing}
                                 className="rounded-lg bg-[#0B3B49] px-5 text-xs font-semibold text-white hover:bg-[#082c36]"
                             >
-                                <Save
-                                    className="mr-1.5 h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                />
+                                {settingsForm.processing ? (
+                                    <Loader2
+                                        className="mr-1.5 h-3.5 w-3.5 animate-spin"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <Save
+                                        className="mr-1.5 h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                    />
+                                )}
                                 {settingsForm.processing
                                     ? 'Saving...'
                                     : 'Save Assessment & Proctoring Rules'}
@@ -1513,18 +2094,30 @@ export default function AssessmentsPage({
                 </DialogContent>
             </Dialog>
 
-            {/* Add Single MCQ Question Dialog */}
-            <Dialog open={addOpen} onOpenChange={setAddOpen}>
+            {/* Add / Edit Single MCQ Question Dialog */}
+            <Dialog
+                open={addOpen}
+                onOpenChange={(open) => {
+                    setAddOpen(open);
+                    if (!open) {
+                        setEditingQuestion(null);
+                    }
+                }}
+            >
                 <DialogContent className="max-w-2xl rounded-2xl">
                     <DialogHeader>
-                        <DialogTitle>Add New MCQ Question</DialogTitle>
+                        <DialogTitle>
+                            {editingQuestion
+                                ? 'Edit MCQ Question'
+                                : 'Add Single MCQ Question'}
+                        </DialogTitle>
                         <DialogDescription>
                             Add a multiple-choice question to any department or
                             open position bank.
                         </DialogDescription>
                     </DialogHeader>
 
-                    <form onSubmit={handleAddQuestion} className="space-y-4">
+                    <form onSubmit={handleSaveQuestion} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label className="text-xs font-semibold">
@@ -1576,8 +2169,10 @@ export default function AssessmentsPage({
                                             e.target.value,
                                         )
                                     }
+                                    required
                                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs"
                                 >
+                                    <option value="">-- Select difficulty --</option>
                                     <option value="easy">Easy</option>
                                     <option value="medium">Medium</option>
                                     <option value="hard">Hard (Tough)</option>
@@ -1595,8 +2190,10 @@ export default function AssessmentsPage({
                                             e.target.value,
                                         )
                                     }
+                                    required
                                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs font-semibold"
                                 >
+                                    <option value="">-- Select correct option --</option>
                                     <option value="A">Option A</option>
                                     <option value="B">Option B</option>
                                     <option value="C">Option C</option>
@@ -1652,7 +2249,7 @@ export default function AssessmentsPage({
                                         type="text"
                                         value={
                                             questionForm.data[
-                                                `option_${letter}`
+                                            `option_${letter}`
                                             ]
                                         }
                                         onChange={(e) =>
@@ -1672,7 +2269,10 @@ export default function AssessmentsPage({
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => setAddOpen(false)}
+                                onClick={() => {
+                                    setAddOpen(false);
+                                    setEditingQuestion(null);
+                                }}
                                 className="rounded-lg"
                             >
                                 Cancel
@@ -1682,7 +2282,19 @@ export default function AssessmentsPage({
                                 disabled={questionForm.processing}
                                 className="rounded-lg bg-[#0B3B49] text-white hover:bg-[#082c36]"
                             >
-                                Save Question
+                                {questionForm.processing && (
+                                    <Loader2
+                                        className="mr-1.5 h-3.5 w-3.5 animate-spin"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                                {editingQuestion
+                                    ? questionForm.processing
+                                        ? 'Saving...'
+                                        : 'Save Changes'
+                                    : questionForm.processing
+                                      ? 'Saving...'
+                                      : 'Add Question'}
                             </Button>
                         </div>
                     </form>

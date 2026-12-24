@@ -7,7 +7,7 @@ import {
     Layers,
     Moon,
     ShieldCheck,
-    Sparkles,
+    SlidersHorizontal,
     Sun,
 } from 'lucide-react';
 import { AtsLogoMark } from '@/components/ats-logo';
@@ -24,7 +24,6 @@ import {
     sweepThemeChange,
     sweepVisit,
 } from '@/lib/liquid-glass-theme';
-import RegularAuthSimpleLayout from '@/regular/layouts/auth/auth-simple-layout';
 import type { AuthLayoutProps } from '@/types';
 
 const SHOWCASE_PILLARS = [
@@ -51,14 +50,6 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     const { mode, cycleMode, glassMode, setGlassMode } = useAtsTheme();
-
-    if (!glassMode) {
-        return (
-            <RegularAuthSimpleLayout title={title} description={description}>
-                {children}
-            </RegularAuthSimpleLayout>
-        );
-    }
 
     return (
         <div className="ats-auth-backdrop relative flex min-h-svh flex-col justify-between overflow-hidden bg-gradient-to-br from-[#F4F7FC] via-[#EAF1FB] to-[#E0EAF8] px-4 py-5 sm:px-6 sm:py-7 dark:from-[#060912] dark:via-[#0A1122] dark:to-[#060913]">
@@ -153,7 +144,7 @@ export default function AuthSimpleLayout({
                             className="gap-1.5"
                         >
                             {glassMode ? (
-                                <Sparkles className="size-3.5 text-[var(--ats-accent,#2563EB)]" />
+                                <SlidersHorizontal className="size-3.5 text-[var(--ats-accent,#2563EB)]" aria-hidden="true" />
                             ) : (
                                 <Layers className="size-3.5 text-slate-500 dark:text-slate-300" />
                             )}
@@ -213,7 +204,7 @@ export default function AuthSimpleLayout({
                                 iconPosition="end"
                                 icon={<ArrowRight className="size-3.5" />}
                                 onClick={(e) =>
-                                    sweepVisit('/apply', {
+                                    sweepVisit('/screening-form', {
                                         control: e.currentTarget,
                                     })
                                 }
@@ -226,10 +217,9 @@ export default function AuthSimpleLayout({
 
                     {/* Right Column: Full-Bleed Editorial Image Panel with Liquid Glass Showcase */}
                     <div className="relative hidden min-h-[580px] flex-col justify-between overflow-hidden p-6 lg:col-span-6 lg:flex">
-                        <img
-                            src="/images/ats/hero-banner.jpg"
-                            alt="ApplicantTrack ATS Workspace"
-                            className="absolute inset-0 h-full w-full object-cover object-center"
+                        <div
+                            aria-hidden="true"
+                            className="ats-auth-hero absolute inset-0 bg-cover bg-center"
                         />
                         <div
                             aria-hidden="true"

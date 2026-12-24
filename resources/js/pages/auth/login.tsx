@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Lock, Mail, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { GlassActionButton } from '@/components/liquid-glass';
 import { Checkbox } from '@/components/liquid-glass/controls/Checkbox';
@@ -56,7 +56,7 @@ export default function Login({ status, canResetPassword }: Props) {
 
             {status && (
                 <div className="mb-5 flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-950/35 dark:text-emerald-200">
-                    <Sparkles className="size-4 shrink-0 text-emerald-500" />
+                    <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-hidden="true" />
                     <span>{status}</span>
                 </div>
             )}

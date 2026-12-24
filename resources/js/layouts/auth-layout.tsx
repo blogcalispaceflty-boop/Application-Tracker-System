@@ -1,4 +1,8 @@
-import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
+import { lazy, Suspense } from 'react';
+import { useAtsTheme } from '@/hooks/use-ats-theme';
+import RegularAuthLayout from '@/regular/layouts/auth/auth-simple-layout';
+
+const GlassAuthLayout = lazy(() => import('@/layouts/auth/auth-simple-layout'));
 
 export default function AuthLayout({
     title = '',
@@ -9,9 +13,14 @@ export default function AuthLayout({
     description?: string;
     children: React.ReactNode;
 }) {
+    const { glassMode } = useAtsTheme();
+    const Layout = glassMode ? GlassAuthLayout : RegularAuthLayout;
+
     return (
-        <AuthLayoutTemplate title={title} description={description}>
-            {children}
-        </AuthLayoutTemplate>
+        <Suspense>
+            <Layout title={title} description={description}>
+                {children}
+            </Layout>
+        </Suspense>
     );
 }

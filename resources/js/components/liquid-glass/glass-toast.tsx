@@ -664,7 +664,7 @@ export function GlassToast({ children, icon, className = '', ...rest }: GlassToa
       data-glass-host=""
       data-glass-toast=""
       data-arriving={arriving ? '' : undefined}
-      className={`group/toast ${side === 'top' ? FROM_TOP : FROM_BOTTOM} ${PLACE} ${MOTION} ${corners} ${FALLBACK} text-sm outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${className}`}
+      className={`group/toast ${side === 'top' ? FROM_TOP : FROM_BOTTOM} ${PLACE} ${MOTION} ${corners} ${FALLBACK} text-sm outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] data-[type=error]:border-rose-500/45 data-[type=error]:ring-1 data-[type=error]:ring-rose-500/25 data-[type=success]:border-emerald-500/35 data-[type=warning]:border-amber-500/40 ${className}`}
       {...rest}
     >
       {/* The glass layer must be the host's first child. */}
@@ -672,9 +672,14 @@ export function GlassToast({ children, icon, className = '', ...rest }: GlassToa
       {/* A soft shadow under the glass: the toast stands off the page. An outer box-shadow never paints inside its own box. */}
       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_10px_30px_rgb(0_0_0/0.1)]" style={{ zIndex: -2 }} />
       {/* What the toast says. It is cut to the toast's height: a toast behind the newest is as tall as the newest, and says nothing until the pile is opened into a list. (It goes quiet a moment late: by then the newer toast has come up over it.) As the toast goes it blurs away, and the blur begins a fifth of the way in: one that grew from nothing would be under a pixel on its first frame, which WebKit draws badly on an element that is also cut. */}
+      {/* Subtle semantic tint overlay so error/success/warning toasts read immediately over glass. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[inherit] group-data-[type=error]/toast:bg-rose-500/12 group-data-[type=success]/toast:bg-emerald-500/8 group-data-[type=warning]/toast:bg-amber-500/10"
+      />
       <div
         ref={inner}
-        className="flex h-full items-center gap-3 overflow-hidden rounded-[inherit] py-3 pr-3 pl-4 transition-opacity duration-200 group-[:not([data-front])]/toast:opacity-(--glass-toast-open) group-[:not([data-front])]/toast:[transition-delay:calc((1-var(--glass-toast-open))*300ms)] motion-safe:group-data-[ending-style]/toast:[filter:blur(var(--glass-toast-leave-blur,10px))] motion-safe:group-data-[ending-style]/toast:[transition:filter_var(--glass-toast-leave,.15s)_linear(0.2,0.55,0.8,0.93,1)]"
+        className="relative flex h-full items-center gap-3 overflow-hidden rounded-[inherit] py-3 pr-3 pl-4 transition-opacity duration-200 group-[:not([data-front])]/toast:opacity-(--glass-toast-open) group-[:not([data-front])]/toast:[transition-delay:calc((1-var(--glass-toast-open))*300ms)] motion-safe:group-data-[ending-style]/toast:[filter:blur(var(--glass-toast-leave-blur,10px))] motion-safe:group-data-[ending-style]/toast:[transition:filter_var(--glass-toast-leave,.15s)_linear(0.2,0.55,0.8,0.93,1)]"
       >
         <ToastContent icon={icon}>{children}</ToastContent>
       </div>
@@ -703,7 +708,7 @@ function ToastContent({ icon, children }: { icon: ReactNode; children: ReactNode
 
 /** The toast's title (a `div`); its `title` when it has no children. Put it in a column with the description. */
 export function GlassToastTitle({ className = '', ...rest }: { className?: string } & Omit<ComponentProps<typeof ToastTitle>, 'className' | 'render'>) {
-  return <ToastTitle className={`leading-snug font-semibold ${className}`} {...rest} />
+  return <ToastTitle className={`leading-snug font-semibold group-data-[type=error]/toast:text-rose-700 dark:group-data-[type=error]/toast:text-rose-300 ${className}`} {...rest} />
 }
 
 /** More detail under the title (a `div`); the toast's `description` when it has no children. */
@@ -749,19 +754,19 @@ function TypeIcon() {
   const stroke = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
   return (
     <>
-      <svg {...stroke} className={`${show} group-data-[type=success]/toast:block`}>
+      <svg {...stroke} className={`${show} text-emerald-600 group-data-[type=success]/toast:block dark:text-emerald-400`}>
         <circle cx="12" cy="12" r="9" opacity="0.35" />
         <path data-glass-draw="" d="M8 12.5l2.75 2.75L16 9.5" />
       </svg>
-      <svg {...stroke} className={`${show} group-data-[type=info]/toast:block`}>
+      <svg {...stroke} className={`${show} text-sky-600 group-data-[type=info]/toast:block dark:text-sky-400`}>
         <circle cx="12" cy="12" r="9" opacity="0.35" />
         <path d="M12 11v5.5M12 7.75v.01" />
       </svg>
-      <svg {...stroke} className={`${show} group-data-[type=warning]/toast:block`}>
+      <svg {...stroke} className={`${show} text-amber-600 group-data-[type=warning]/toast:block dark:text-amber-400`}>
         <path d="M12 4.5l8.5 14.5h-17z" opacity="0.35" />
         <path d="M12 10.5v3.75M12 16.9v.01" />
       </svg>
-      <svg {...stroke} className={`${show} group-data-[type=error]/toast:block`}>
+      <svg {...stroke} className={`${show} text-rose-600 group-data-[type=error]/toast:block dark:text-rose-400`}>
         <circle cx="12" cy="12" r="9" opacity="0.35" />
         <path d="M9 9l6 6M15 9l-6 6" />
       </svg>

@@ -8,7 +8,6 @@ import {
     FileSignature,
     Moon,
     ShieldCheck,
-    Sparkles,
     Sun,
     UserPlus,
 } from 'lucide-react';
@@ -131,7 +130,7 @@ export default function Welcome() {
                                 material="tinted"
                                 className={GLASS_BTN_SUBTLE}
                                 onClick={(e) =>
-                                    sweepVisit('/apply', {
+                                    sweepVisit('/screening-form', {
                                         control: e.currentTarget,
                                     })
                                 }
@@ -176,7 +175,7 @@ export default function Welcome() {
                 <main className="mx-auto max-w-6xl space-y-20 px-5 py-14 sm:px-8 sm:py-20">
                     <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#081726] p-8 text-white shadow-2xl sm:p-14">
                         <img
-                            src="/images/ats/hero-banner.jpg"
+                            src="/images/ats/hero-banner.webp"
                             alt="ApplicantTrack ATS Hero"
                             className="absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-55"
                         />
@@ -235,7 +234,7 @@ export default function Welcome() {
                                         icon={<UserPlus />}
                                         iconPosition="start"
                                         onClick={(e) =>
-                                            sweepVisit('/apply', {
+                                            sweepVisit('/screening-form', {
                                                 control: e.currentTarget,
                                             })
                                         }
@@ -254,7 +253,7 @@ export default function Welcome() {
                                 >
                                     <div className="flex items-center justify-between">
                                         <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-200 uppercase">
-                                            <Sparkles className="size-3.5" />
+                                            <ShieldCheck className="size-3.5" aria-hidden="true" />
                                             Enterprise Suite
                                         </span>
                                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">

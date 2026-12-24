@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { getLocalDateInputValue } from '@/lib/date';
 import { CheckCircle2, Clock, Plus, Search, Timer } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { GlassButton } from '@/components/liquid-glass';
@@ -52,7 +53,7 @@ export default function TimeAttendance({ employees, records, stats }: Props) {
     const [submitting, setSubmitting] = useState(false);
     const [form, setForm] = useState({
         application_ulid: employees[0]?.ulid ?? '',
-        work_date: new Date().toISOString().slice(0, 10),
+        work_date: getLocalDateInputValue(),
         clock_in: '09:00 AM',
         clock_out: '05:30 PM',
         hours_worked: '8',

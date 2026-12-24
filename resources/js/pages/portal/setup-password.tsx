@@ -74,7 +74,7 @@ export default function SetupPassword({
                 {/* Executive Dark Header Banner */}
                 <div className="relative overflow-hidden bg-gradient-to-r from-[#081726] via-[#0B293D] to-[#0B3B49] px-7 py-7 text-white">
                     <img
-                        src="/images/ats/hero-banner.jpg"
+                        src="/images/ats/hero-banner.webp"
                         alt=""
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-luminosity"

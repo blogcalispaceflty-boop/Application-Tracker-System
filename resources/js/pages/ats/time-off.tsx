@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { getLocalDateInputValue } from '@/lib/date';
 import { Calendar, CheckCircle2, Clock, Plus, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { GlassButton } from '@/components/liquid-glass';
@@ -55,8 +56,8 @@ export default function TimeOffRequests({ employees, requests, stats }: Props) {
     const [form, setForm] = useState({
         application_ulid: employees[0]?.ulid ?? '',
         leave_type: 'pto',
-        start_date: new Date().toISOString().slice(0, 10),
-        end_date: new Date().toISOString().slice(0, 10),
+        start_date: getLocalDateInputValue(),
+        end_date: getLocalDateInputValue(),
         hours: '8',
         reason: '',
     });

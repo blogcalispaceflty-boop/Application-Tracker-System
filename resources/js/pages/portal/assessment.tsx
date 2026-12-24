@@ -27,6 +27,7 @@ import {
     GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog';
 import { Button } from '@/components/ui/button';
+import { getCsrfHeaders } from '@/lib/csrf';
 import { GLASS_BTN_SUCCESS } from '@/lib/liquid-glass-theme';
 
 interface OptionItem {
@@ -64,17 +65,6 @@ interface Props {
         candidate_email: string;
     };
     questions: QuestionItem[];
-}
-
-function getCsrfToken(): string {
-    const meta = document.querySelector<HTMLMetaElement>(
-        'meta[name="csrf-token"]',
-    );
-    if (meta?.content) {
-        return meta.content;
-    }
-    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
 }
 
 export default function PortalAssessment({
@@ -194,8 +184,7 @@ export default function PortalAssessment({
                         headers: {
                             'Content-Type': 'application/json',
                             Accept: 'application/json',
-                            'X-CSRF-TOKEN': getCsrfToken(),
-                            'X-XSRF-TOKEN': getCsrfToken(),
+                            ...getCsrfHeaders(),
                         },
                         credentials: 'same-origin',
                         body: JSON.stringify({ answers: nextAnswers }),
@@ -211,7 +200,7 @@ export default function PortalAssessment({
                 };
                 if (data.submitted || data.expired) {
                     submittedRef.current = true;
-                    router.visit('/portal');
+                    router.visit('/portal?step=2');
                     return;
                 }
                 setSyncState('saved');
@@ -293,8 +282,7 @@ export default function PortalAssessment({
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                    'X-XSRF-TOKEN': getCsrfToken(),
+                    ...getCsrfHeaders(),
                 },
                 body: JSON.stringify({
                     type,
@@ -310,7 +298,7 @@ export default function PortalAssessment({
                     setViolationsCount(data.violations_count ?? 0);
                     if (data.auto_submitted) {
                         submittedRef.current = true;
-                        router.visit('/portal');
+                        router.visit('/portal?step=2');
                     }
                 })
                 .catch(() => {});

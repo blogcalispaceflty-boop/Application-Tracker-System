@@ -17,6 +17,8 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { SignaturePad } from '@/components/signature-pad';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import {
+    getStepForField,
+    validateApplicationStep,
+} from '@/lib/application-validation';
+import { withDollarSign } from '@/lib/currency';
 
 interface RequisitionOption {
     id: number;
@@ -113,7 +120,7 @@ const EDUCATION_LEVELS = [
     },
 ];
 
-const emptyEducation = (level = 'college_university'): EducationEntry => ({
+const emptyEducation = (level = ''): EducationEntry => ({
     level,
     institution_name_location: '',
     graduated: true,
@@ -144,6 +151,12 @@ const emptyReference = (): ReferenceEntry => ({
     relationship: '',
 });
 
+const RequiredMark = () => (
+    <span className="ml-0.5 text-rose-500" aria-hidden="true">
+        *
+    </span>
+);
+
 export default function EmploymentApplication({
     companyName,
     requisitions,
@@ -153,13 +166,11 @@ export default function EmploymentApplication({
 }: Props) {
     const [step, setStep] = useState<number>(1);
 
-    const { data, setData, post, processing, errors } = useForm({
-        job_requisition_id: (selectedRequisition?.id ??
-            requisitions[0]?.id ??
-            null) as number | null,
+    const { data, setData, post, processing, errors, setError, clearErrors } =
+        useForm({
+        job_requisition_id: (selectedRequisition?.id ?? null) as number | null,
         company_name: companyName,
-        position_applied_for:
-            selectedRequisition?.title ?? requisitions[0]?.title ?? '',
+        position_applied_for: selectedRequisition?.title ?? '',
         source_portal: sourcePortal || 'career_site',
         how_heard_about_company: '',
 
@@ -199,8 +210,8 @@ export default function EmploymentApplication({
         // Step 3: Education & Skills
         skill_tags: [] as string[],
         educations: [
-            emptyEducation('high_school'),
-            emptyEducation('college_university'),
+            emptyEducation(),
+            emptyEducation(),
         ] as EducationEntry[],
 
         // Step 4: Employment History & Conduct
@@ -231,6 +242,58 @@ export default function EmploymentApplication({
         california_waive_public_records: false,
         acknowledgment_accepted: false,
         applicant_signature: '',
+        applicant_signature_data: '',
+    });
+
+    const fieldErrors = errors as Record<string, string>;
+
+    const FieldError = ({ name }: { name: string }) =>
+        fieldErrors[name] ? (
+            <p
+                role="alert"
+                className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"
+            >
+                <AlertCircle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                    aria-hidden="true"
+                />
+                <span>{fieldErrors[name]}</span>
+            </p>
+        ) : null;
+
+    const errorBorder = (name: string): string =>
+        fieldErrors[name] ? 'border-rose-500 focus-visible:ring-rose-500' : '';
+
+    const applyFieldErrors = (nextErrors: Record<string, string>) => {
+        clearErrors();
+        Object.entries(nextErrors).forEach(([key, message]) => {
+            setError(key as keyof typeof data, message);
+        });
+    };
+
+    const scrollToField = (field: string) => {
+        if (typeof window === 'undefined') {
+            return;
+        }
+        window.setTimeout(() => {
+            const el = document.getElementById(field);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (
+                    'focus' in el &&
+                    typeof (el as HTMLElement).focus === 'function'
+                ) {
+                    (el as HTMLElement).focus({ preventScroll: true });
+                }
+            } else {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }, 50);
+    };
+
+    const getValidationData = () => ({
+        ...data,
+        job_requisition_id: data.job_requisition_id ?? '',
     });
 
     const activeRequisition = requisitions.find(
@@ -238,14 +301,24 @@ export default function EmploymentApplication({
     );
 
     const handleRequisitionChange = (requisitionId: string) => {
+        if (fieldErrors.job_requisition_id) {
+            clearErrors('job_requisition_id');
+        }
         if (requisitionId === '') {
             setData('job_requisition_id', null);
+            setData('position_applied_for', '');
+            if (fieldErrors.position_applied_for) {
+                clearErrors('position_applied_for');
+            }
             return;
         }
         const id = Number(requisitionId);
         const found = requisitions.find((req) => req.id === id);
         setData('job_requisition_id', id);
         if (found) {
+            if (fieldErrors.position_applied_for) {
+                clearErrors('position_applied_for');
+            }
             setData('position_applied_for', found.title);
         }
     };
@@ -292,13 +365,66 @@ export default function EmploymentApplication({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/apply', {
+        const validationData = getValidationData();
+        for (let s = 1; s <= STEPS.length; s += 1) {
+            const stepErrors = validateApplicationStep(s, validationData);
+            if (Object.keys(stepErrors).length > 0) {
+                applyFieldErrors(stepErrors);
+                setStep(s);
+                const count = Object.keys(stepErrors).length;
+                const firstMsg = Object.values(stepErrors)[0];
+                toast.error(
+                    count === 1
+                        ? '1 required field is missing'
+                        : `${count} required fields are missing`,
+                    { description: firstMsg },
+                );
+                scrollToField(Object.keys(stepErrors)[0]);
+                return;
+            }
+        }
+        post('/screening-form', {
             forceFormData: true,
             preserveScroll: true,
+            onError: (serverErrors) => {
+                const keys = Object.keys(serverErrors);
+                if (keys.length > 0) {
+                    const targetStep = Math.min(
+                        ...keys.map((key) => getStepForField(key)),
+                    );
+                    setStep(targetStep);
+                    scrollToField(keys[0]);
+                }
+                toast.error(
+                    'Please review the highlighted fields before submitting.',
+                );
+            },
         });
     };
 
     const goToStep = (nextStep: number) => {
+        if (nextStep > step) {
+            const validationData = getValidationData();
+            for (let s = step; s < nextStep; s += 1) {
+                const stepErrors = validateApplicationStep(s, validationData);
+                if (Object.keys(stepErrors).length > 0) {
+                    applyFieldErrors(stepErrors);
+                    if (s !== step) {
+                        setStep(s);
+                    }
+                    const count = Object.keys(stepErrors).length;
+                    const firstMsg = Object.values(stepErrors)[0];
+                    toast.error(
+                        count === 1
+                            ? '1 required field is missing'
+                            : `${count} required fields are missing`,
+                        { description: firstMsg },
+                    );
+                    scrollToField(Object.keys(stepErrors)[0]);
+                    return;
+                }
+            }
+        }
         setStep(nextStep);
         if (typeof window !== 'undefined') {
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -361,7 +487,7 @@ export default function EmploymentApplication({
                                     variant="outline"
                                     className="h-11 rounded-xl px-6 font-semibold"
                                     onClick={() =>
-                                        window.location.assign('/apply')
+                                        window.location.assign('/screening-form')
                                     }
                                 >
                                     Submit Another Application
@@ -407,15 +533,17 @@ export default function EmploymentApplication({
                         </CardContent>
                     </Card>
                 ) : (
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                    <form
+                        onSubmit={handleSubmit}
+                        noValidate
+                        className="space-y-6"
+                    >
                         {/* Executive Application Header Card + Integrated 6-Step Progress Stepper */}
                         <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/5">
                             <div className="relative overflow-hidden bg-gradient-to-r from-[#081726] via-[#0B293D] to-[#0B3B49] px-5 py-6 text-white sm:px-7">
-                                <img
-                                    src="/images/ats/hero-banner.jpg"
-                                    alt=""
+                                <div
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-luminosity"
+                                    className="ats-auth-hero pointer-events-none absolute inset-0 bg-cover bg-center opacity-15 mix-blend-luminosity"
                                 />
                                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
                                     <div>
@@ -538,11 +666,28 @@ export default function EmploymentApplication({
                                 </AlertTitle>
                                 <AlertDescription>
                                     <ul className="mt-1 list-disc pl-4 text-xs">
-                                        {errorList
-                                            .slice(0, 6)
-                                            .map(([field, message]) => (
-                                                <li key={field}>{message}</li>
-                                            ))}
+                                        {errorList.map(([field, message]) => (
+                                            <li key={field}>
+                                                <button
+                                                    type="button"
+                                                    className="text-left underline-offset-2 hover:underline"
+                                                    onClick={() => {
+                                                        const targetStep =
+                                                            getStepForField(
+                                                                field,
+                                                            );
+                                                        if (
+                                                            targetStep !== step
+                                                        ) {
+                                                            setStep(targetStep);
+                                                        }
+                                                        scrollToField(field);
+                                                    }}
+                                                >
+                                                    {message}
+                                                </button>
+                                            </li>
+                                        ))}
                                     </ul>
                                 </AlertDescription>
                             </Alert>
@@ -586,6 +731,7 @@ export default function EmploymentApplication({
                                         <div className="space-y-1.5">
                                             <Label htmlFor="job_requisition_id">
                                                 Open Requisition
+                                                <RequiredMark />
                                             </Label>
                                             <select
                                                 id="job_requisition_id"
@@ -598,10 +744,14 @@ export default function EmploymentApplication({
                                                         e.target.value,
                                                     )
                                                 }
-                                                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                                                className={`flex h-9 w-full rounded-md border bg-background px-3 py-1 text-sm shadow-xs ${
+                                                    fieldErrors.job_requisition_id
+                                                        ? 'border-rose-500 focus-visible:ring-rose-500'
+                                                        : 'border-input'
+                                                }`}
                                             >
                                                 <option value="">
-                                                    General / Other Position
+                                                    -- Select an open position --
                                                 </option>
                                                 {requisitions.map((req) => (
                                                     <option
@@ -615,6 +765,7 @@ export default function EmploymentApplication({
                                                     </option>
                                                 ))}
                                             </select>
+                                            <FieldError name="job_requisition_id" />
                                             {activeRequisition && (
                                                 <div className="flex flex-wrap gap-1.5 pt-1">
                                                     {activeRequisition.property_location && (
@@ -626,9 +777,9 @@ export default function EmploymentApplication({
                                                     )}
                                                     {activeRequisition.compensation_range && (
                                                         <Badge variant="outline">
-                                                            {
-                                                                activeRequisition.compensation_range
-                                                            }
+                                                            {withDollarSign(
+                                                                activeRequisition.compensation_range,
+                                                            )}
                                                         </Badge>
                                                     )}
                                                     {activeRequisition.requires_driving && (
@@ -642,22 +793,34 @@ export default function EmploymentApplication({
 
                                         <div className="space-y-1.5">
                                             <Label htmlFor="position_applied_for">
-                                                Position Applied For *
+                                                Position Applied For
+                                                <RequiredMark />
                                             </Label>
                                             <Input
                                                 id="position_applied_for"
                                                 required
+                                                className={errorBorder(
+                                                    'position_applied_for',
+                                                )}
                                                 value={
                                                     data.position_applied_for
                                                 }
-                                                onChange={(e) =>
+                                                onChange={(e) => {
+                                                    if (
+                                                        fieldErrors.position_applied_for
+                                                    ) {
+                                                        clearErrors(
+                                                            'position_applied_for',
+                                                        );
+                                                    }
                                                     setData(
                                                         'position_applied_for',
                                                         e.target.value,
-                                                    )
-                                                }
+                                                    );
+                                                }}
                                                 placeholder="e.g., Leasing Agent, Property Manager"
                                             />
+                                            <FieldError name="position_applied_for" />
                                         </div>
 
                                         <div className="space-y-1.5">
@@ -707,19 +870,31 @@ export default function EmploymentApplication({
                                         <div className="grid gap-4 sm:grid-cols-3">
                                             <div className="space-y-1.5">
                                                 <Label htmlFor="first_name">
-                                                    First Name *
+                                                    First Name
+                                                    <RequiredMark />
                                                 </Label>
                                                 <Input
                                                     id="first_name"
                                                     required
+                                                    className={errorBorder(
+                                                        'first_name',
+                                                    )}
                                                     value={data.first_name}
-                                                    onChange={(e) =>
+                                                    onChange={(e) => {
+                                                        if (
+                                                            fieldErrors.first_name
+                                                        ) {
+                                                            clearErrors(
+                                                                'first_name',
+                                                            );
+                                                        }
                                                         setData(
                                                             'first_name',
                                                             e.target.value,
-                                                        )
-                                                    }
+                                                        );
+                                                    }}
                                                 />
+                                                <FieldError name="first_name" />
                                             </div>
                                             <div className="space-y-1.5">
                                                 <Label htmlFor="middle_name">
@@ -738,124 +913,200 @@ export default function EmploymentApplication({
                                             </div>
                                             <div className="space-y-1.5">
                                                 <Label htmlFor="last_name">
-                                                    Last Name *
+                                                    Last Name
+                                                    <RequiredMark />
                                                 </Label>
                                                 <Input
                                                     id="last_name"
                                                     required
+                                                    className={errorBorder(
+                                                        'last_name',
+                                                    )}
                                                     value={data.last_name}
-                                                    onChange={(e) =>
+                                                    onChange={(e) => {
+                                                        if (
+                                                            fieldErrors.last_name
+                                                        ) {
+                                                            clearErrors(
+                                                                'last_name',
+                                                            );
+                                                        }
                                                         setData(
                                                             'last_name',
                                                             e.target.value,
-                                                        )
-                                                    }
+                                                        );
+                                                    }}
                                                 />
+                                                <FieldError name="last_name" />
                                             </div>
                                         </div>
 
                                         <div className="grid gap-4 sm:grid-cols-2">
                                             <div className="space-y-1.5">
                                                 <Label htmlFor="email">
-                                                    Email Address *
+                                                    Email Address
+                                                    <RequiredMark />
                                                 </Label>
                                                 <Input
                                                     id="email"
                                                     type="email"
                                                     required
+                                                    className={errorBorder(
+                                                        'email',
+                                                    )}
                                                     value={data.email}
-                                                    onChange={(e) =>
+                                                    onChange={(e) => {
+                                                        if (fieldErrors.email) {
+                                                            clearErrors(
+                                                                'email',
+                                                            );
+                                                        }
                                                         setData(
                                                             'email',
                                                             e.target.value,
-                                                        )
-                                                    }
+                                                        );
+                                                    }}
                                                 />
+                                                <FieldError name="email" />
                                             </div>
                                             <div className="space-y-1.5">
                                                 <Label htmlFor="phone">
-                                                    Telephone *
+                                                    Telephone
+                                                    <RequiredMark />
                                                 </Label>
                                                 <Input
                                                     id="phone"
                                                     required
+                                                    className={errorBorder(
+                                                        'phone',
+                                                    )}
                                                     value={data.phone}
-                                                    onChange={(e) =>
+                                                    onChange={(e) => {
+                                                        if (fieldErrors.phone) {
+                                                            clearErrors(
+                                                                'phone',
+                                                            );
+                                                        }
                                                         setData(
                                                             'phone',
                                                             e.target.value,
-                                                        )
-                                                    }
+                                                        );
+                                                    }}
                                                     placeholder="(562) 555-7842"
                                                 />
+                                                <FieldError name="phone" />
                                             </div>
                                         </div>
 
                                         <div className="grid gap-4 sm:grid-cols-4">
                                             <div className="space-y-1.5 sm:col-span-2">
                                                 <Label htmlFor="street_address">
-                                                    Street Address *
+                                                    Street Address
+                                                    <RequiredMark />
                                                 </Label>
                                                 <Input
                                                     id="street_address"
                                                     required
+                                                    className={errorBorder(
+                                                        'street_address',
+                                                    )}
                                                     value={data.street_address}
-                                                    onChange={(e) =>
+                                                    onChange={(e) => {
+                                                        if (
+                                                            fieldErrors.street_address
+                                                        ) {
+                                                            clearErrors(
+                                                                'street_address',
+                                                            );
+                                                        }
                                                         setData(
                                                             'street_address',
                                                             e.target.value,
-                                                        )
-                                                    }
+                                                        );
+                                                    }}
                                                 />
+                                                <FieldError name="street_address" />
                                             </div>
                                             <div className="space-y-1.5">
                                                 <Label htmlFor="city">
-                                                    City *
+                                                    City
+                                                    <RequiredMark />
                                                 </Label>
                                                 <Input
                                                     id="city"
                                                     required
+                                                    className={errorBorder(
+                                                        'city',
+                                                    )}
                                                     value={data.city}
-                                                    onChange={(e) =>
+                                                    onChange={(e) => {
+                                                        if (fieldErrors.city) {
+                                                            clearErrors('city');
+                                                        }
                                                         setData(
                                                             'city',
                                                             e.target.value,
-                                                        )
-                                                    }
+                                                        );
+                                                    }}
                                                 />
+                                                <FieldError name="city" />
                                             </div>
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div className="space-y-1.5">
                                                     <Label htmlFor="state">
-                                                        State *
+                                                        State
+                                                        <RequiredMark />
                                                     </Label>
                                                     <Input
                                                         id="state"
                                                         required
+                                                        className={errorBorder(
+                                                            'state',
+                                                        )}
                                                         value={data.state}
-                                                        onChange={(e) =>
+                                                        onChange={(e) => {
+                                                            if (
+                                                                fieldErrors.state
+                                                            ) {
+                                                                clearErrors(
+                                                                    'state',
+                                                                );
+                                                            }
                                                             setData(
                                                                 'state',
                                                                 e.target.value,
-                                                            )
-                                                        }
+                                                            );
+                                                        }}
                                                     />
+                                                    <FieldError name="state" />
                                                 </div>
                                                 <div className="space-y-1.5">
                                                     <Label htmlFor="zip_code">
-                                                        Zip *
+                                                        Zip
+                                                        <RequiredMark />
                                                     </Label>
                                                     <Input
                                                         id="zip_code"
                                                         required
+                                                        className={errorBorder(
+                                                            'zip_code',
+                                                        )}
                                                         value={data.zip_code}
-                                                        onChange={(e) =>
+                                                        onChange={(e) => {
+                                                            if (
+                                                                fieldErrors.zip_code
+                                                            ) {
+                                                                clearErrors(
+                                                                    'zip_code',
+                                                                );
+                                                            }
                                                             setData(
                                                                 'zip_code',
                                                                 e.target.value,
-                                                            )
-                                                        }
+                                                            );
+                                                        }}
                                                     />
+                                                    <FieldError name="zip_code" />
                                                 </div>
                                             </div>
                                         </div>
@@ -906,21 +1157,40 @@ export default function EmploymentApplication({
                                                     </span>
                                                 </label>
                                                 {data.is_under_18 && (
-                                                    <Input
-                                                        type="number"
-                                                        min={14}
-                                                        max={17}
-                                                        value={
-                                                            data.age_if_under_18
-                                                        }
-                                                        onChange={(e) =>
-                                                            setData(
+                                                    <div className="space-y-1">
+                                                        <Label htmlFor="age_if_under_18">
+                                                            Age
+                                                            <RequiredMark />
+                                                        </Label>
+                                                        <Input
+                                                            id="age_if_under_18"
+                                                            type="number"
+                                                            min={14}
+                                                            max={17}
+                                                            className={errorBorder(
                                                                 'age_if_under_18',
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                        placeholder="Specify age (14-17)"
-                                                    />
+                                                            )}
+                                                            value={
+                                                                data.age_if_under_18
+                                                            }
+                                                            onChange={(e) => {
+                                                                if (
+                                                                    fieldErrors.age_if_under_18
+                                                                ) {
+                                                                    clearErrors(
+                                                                        'age_if_under_18',
+                                                                    );
+                                                                }
+                                                                setData(
+                                                                    'age_if_under_18',
+                                                                    e.target
+                                                                        .value,
+                                                                );
+                                                            }}
+                                                            placeholder="Specify age (14-17)"
+                                                        />
+                                                        <FieldError name="age_if_under_18" />
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
@@ -1014,19 +1284,31 @@ export default function EmploymentApplication({
                                                     <Label htmlFor="schedule_restrictions_explanation">
                                                         Please explain schedule
                                                         restrictions
+                                                        <RequiredMark />
                                                     </Label>
                                                     <Input
                                                         id="schedule_restrictions_explanation"
+                                                        className={errorBorder(
+                                                            'schedule_restrictions_explanation',
+                                                        )}
                                                         value={
                                                             data.schedule_restrictions_explanation
                                                         }
-                                                        onChange={(e) =>
+                                                        onChange={(e) => {
+                                                            if (
+                                                                fieldErrors.schedule_restrictions_explanation
+                                                            ) {
+                                                                clearErrors(
+                                                                    'schedule_restrictions_explanation',
+                                                                );
+                                                            }
                                                             setData(
                                                                 'schedule_restrictions_explanation',
                                                                 e.target.value,
-                                                            )
-                                                        }
+                                                            );
+                                                        }}
                                                     />
+                                                    <FieldError name="schedule_restrictions_explanation" />
                                                 </div>
                                             )}
 
@@ -1035,19 +1317,31 @@ export default function EmploymentApplication({
                                                     <Label htmlFor="previous_company_dates">
                                                         Previous application /
                                                         employment dates
+                                                        <RequiredMark />
                                                     </Label>
                                                     <Input
                                                         id="previous_company_dates"
+                                                        className={errorBorder(
+                                                            'previous_company_dates',
+                                                        )}
                                                         value={
                                                             data.previous_company_dates
                                                         }
-                                                        onChange={(e) =>
+                                                        onChange={(e) => {
+                                                            if (
+                                                                fieldErrors.previous_company_dates
+                                                            ) {
+                                                                clearErrors(
+                                                                    'previous_company_dates',
+                                                                );
+                                                            }
                                                             setData(
                                                                 'previous_company_dates',
                                                                 e.target.value,
-                                                            )
-                                                        }
+                                                            );
+                                                        }}
                                                     />
+                                                    <FieldError name="previous_company_dates" />
                                                 </div>
                                             )}
 
@@ -1389,9 +1683,7 @@ export default function EmploymentApplication({
                                             onClick={() =>
                                                 setData('educations', [
                                                     ...data.educations,
-                                                    emptyEducation(
-                                                        'licenses_certifications',
-                                                    ),
+                                                    emptyEducation(),
                                                 ])
                                             }
                                         >
@@ -1408,6 +1700,10 @@ export default function EmploymentApplication({
                                                 <div className="flex items-center justify-between">
                                                     <select
                                                         value={edu.level}
+                                                        required={
+                                                            edu.institution_name_location.trim() !==
+                                                            ''
+                                                        }
                                                         onChange={(e) =>
                                                             updateEducation(
                                                                 index,
@@ -1417,6 +1713,9 @@ export default function EmploymentApplication({
                                                         }
                                                         className="h-9 rounded-md border border-input bg-background px-3 text-sm font-medium"
                                                     >
+                                                        <option value="">
+                                                            -- Select level --
+                                                        </option>
                                                         {EDUCATION_LEVELS.map(
                                                             (lvl) => (
                                                                 <option
@@ -1876,18 +2175,36 @@ export default function EmploymentApplication({
                                                 </span>
                                             </label>
                                             {data.ever_discharged_or_resigned && (
-                                                <Input
-                                                    value={
-                                                        data.discharged_explanation
-                                                    }
-                                                    onChange={(e) =>
-                                                        setData(
+                                                <div className="space-y-1">
+                                                    <Label htmlFor="discharged_explanation">
+                                                        Explanation
+                                                        <RequiredMark />
+                                                    </Label>
+                                                    <Input
+                                                        id="discharged_explanation"
+                                                        className={errorBorder(
                                                             'discharged_explanation',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    placeholder="Please explain..."
-                                                />
+                                                        )}
+                                                        value={
+                                                            data.discharged_explanation
+                                                        }
+                                                        onChange={(e) => {
+                                                            if (
+                                                                fieldErrors.discharged_explanation
+                                                            ) {
+                                                                clearErrors(
+                                                                    'discharged_explanation',
+                                                                );
+                                                            }
+                                                            setData(
+                                                                'discharged_explanation',
+                                                                e.target.value,
+                                                            );
+                                                        }}
+                                                        placeholder="Please explain..."
+                                                    />
+                                                    <FieldError name="discharged_explanation" />
+                                                </div>
                                             )}
                                         </div>
 
@@ -1914,18 +2231,36 @@ export default function EmploymentApplication({
                                                 </span>
                                             </label>
                                             {data.disciplinary_action_last_12_months && (
-                                                <Input
-                                                    value={
-                                                        data.disciplinary_explanation
-                                                    }
-                                                    onChange={(e) =>
-                                                        setData(
+                                                <div className="space-y-1">
+                                                    <Label htmlFor="disciplinary_explanation">
+                                                        Explanation
+                                                        <RequiredMark />
+                                                    </Label>
+                                                    <Input
+                                                        id="disciplinary_explanation"
+                                                        className={errorBorder(
                                                             'disciplinary_explanation',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    placeholder="Please explain..."
-                                                />
+                                                        )}
+                                                        value={
+                                                            data.disciplinary_explanation
+                                                        }
+                                                        onChange={(e) => {
+                                                            if (
+                                                                fieldErrors.disciplinary_explanation
+                                                            ) {
+                                                                clearErrors(
+                                                                    'disciplinary_explanation',
+                                                                );
+                                                            }
+                                                            setData(
+                                                                'disciplinary_explanation',
+                                                                e.target.value,
+                                                            );
+                                                        }}
+                                                        placeholder="Please explain..."
+                                                    />
+                                                    <FieldError name="disciplinary_explanation" />
+                                                </div>
                                             )}
                                         </div>
 
@@ -1952,18 +2287,36 @@ export default function EmploymentApplication({
                                                 </span>
                                             </label>
                                             {data.performance_eval_last_12_months && (
-                                                <Input
-                                                    value={
-                                                        data.performance_eval_score_details
-                                                    }
-                                                    onChange={(e) =>
-                                                        setData(
+                                                <div className="space-y-1">
+                                                    <Label htmlFor="performance_eval_score_details">
+                                                        Evaluation Score Details
+                                                        <RequiredMark />
+                                                    </Label>
+                                                    <Input
+                                                        id="performance_eval_score_details"
+                                                        className={errorBorder(
                                                             'performance_eval_score_details',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    placeholder="Range of scores used and your score (e.g., 4.6 out of 5)"
-                                                />
+                                                        )}
+                                                        value={
+                                                            data.performance_eval_score_details
+                                                        }
+                                                        onChange={(e) => {
+                                                            if (
+                                                                fieldErrors.performance_eval_score_details
+                                                            ) {
+                                                                clearErrors(
+                                                                    'performance_eval_score_details',
+                                                                );
+                                                            }
+                                                            setData(
+                                                                'performance_eval_score_details',
+                                                                e.target.value,
+                                                            );
+                                                        }}
+                                                        placeholder="Range of scores used and your score (e.g., 4.6 out of 5)"
+                                                    />
+                                                    <FieldError name="performance_eval_score_details" />
+                                                </div>
                                             )}
                                         </div>
 
@@ -1991,18 +2344,36 @@ export default function EmploymentApplication({
                                                 </span>
                                             </label>
                                             {data.has_non_compete_agreement && (
-                                                <Input
-                                                    value={
-                                                        data.non_compete_explanation
-                                                    }
-                                                    onChange={(e) =>
-                                                        setData(
+                                                <div className="space-y-1">
+                                                    <Label htmlFor="non_compete_explanation">
+                                                        Explanation
+                                                        <RequiredMark />
+                                                    </Label>
+                                                    <Input
+                                                        id="non_compete_explanation"
+                                                        className={errorBorder(
                                                             'non_compete_explanation',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    placeholder="Please explain (a copy may be requested if considered for hire)"
-                                                />
+                                                        )}
+                                                        value={
+                                                            data.non_compete_explanation
+                                                        }
+                                                        onChange={(e) => {
+                                                            if (
+                                                                fieldErrors.non_compete_explanation
+                                                            ) {
+                                                                clearErrors(
+                                                                    'non_compete_explanation',
+                                                                );
+                                                            }
+                                                            setData(
+                                                                'non_compete_explanation',
+                                                                e.target.value,
+                                                            );
+                                                        }}
+                                                        placeholder="Please explain (a copy may be requested if considered for hire)"
+                                                    />
+                                                    <FieldError name="non_compete_explanation" />
+                                                </div>
                                             )}
                                         </div>
                                     </CardContent>
@@ -2316,60 +2687,103 @@ export default function EmploymentApplication({
                                         </label>
                                     </div>
 
-                                    <label className="flex items-start gap-2.5 text-sm font-medium text-slate-900">
-                                        <Checkbox
-                                            checked={
-                                                data.acknowledgment_accepted
-                                            }
-                                            onCheckedChange={(checked) =>
-                                                setData(
-                                                    'acknowledgment_accepted',
-                                                    checked === true,
-                                                )
-                                            }
-                                        />
-                                        <span>
-                                            I have read, understood, and agree
-                                            to the Applicant&apos;s
-                                            Acknowledgment above. *
-                                        </span>
-                                    </label>
+                                    <div>
+                                        <label className="flex items-start gap-2.5 text-sm font-medium text-slate-900">
+                                            <Checkbox
+                                                id="acknowledgment_accepted"
+                                                checked={
+                                                    data.acknowledgment_accepted
+                                                }
+                                                onCheckedChange={(checked) => {
+                                                    if (
+                                                        fieldErrors.acknowledgment_accepted
+                                                    ) {
+                                                        clearErrors(
+                                                            'acknowledgment_accepted',
+                                                        );
+                                                    }
+                                                    setData(
+                                                        'acknowledgment_accepted',
+                                                        checked === true,
+                                                    );
+                                                }}
+                                            />
+                                            <span>
+                                                I have read, understood, and
+                                                agree to the Applicant&apos;s
+                                                Acknowledgment above.
+                                                <RequiredMark />
+                                            </span>
+                                        </label>
+                                        <FieldError name="acknowledgment_accepted" />
+                                    </div>
 
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <div className="space-y-1.5">
                                             <Label htmlFor="applicant_signature">
-                                                Applicant&apos;s Digital
-                                                Signature (Type Full Legal Name)
-                                                *
+                                                Full Legal Name
+                                                <RequiredMark />
                                             </Label>
                                             <Input
                                                 id="applicant_signature"
                                                 required
+                                                className={errorBorder(
+                                                    'applicant_signature',
+                                                )}
                                                 value={data.applicant_signature}
-                                                onChange={(e) =>
+                                                onChange={(e) => {
+                                                    if (
+                                                        fieldErrors.applicant_signature
+                                                    ) {
+                                                        clearErrors(
+                                                            'applicant_signature',
+                                                        );
+                                                    }
                                                     setData(
                                                         'applicant_signature',
                                                         e.target.value,
-                                                    )
-                                                }
+                                                    );
+                                                }}
                                                 placeholder="e.g., Jordan Martinez"
                                             />
+                                            <FieldError name="applicant_signature" />
                                         </div>
                                         <div className="space-y-1.5">
-                                            <Label>
-                                                Signature Preview &amp; Date
-                                            </Label>
-                                            <div className="flex h-9 items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3">
-                                                <span className="font-serif text-base text-[#0B1F33] italic">
-                                                    {data.applicant_signature ||
-                                                        'Signature will appear here'}
-                                                </span>
+                                            <Label>Date Signed</Label>
+                                            <div className="flex h-9 items-center rounded-md border border-slate-200 bg-slate-50 px-3">
                                                 <span className="text-xs text-slate-500">
                                                     {new Date().toLocaleDateString()}
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
+
+                                    <SignaturePad
+                                        id="applicant_signature_data"
+                                        label="Draw your signature"
+                                        signerName={data.applicant_signature}
+                                        error={errors.applicant_signature_data}
+                                        onChange={(url: string | null) => {
+                                            if (
+                                                url &&
+                                                fieldErrors.applicant_signature_data
+                                            ) {
+                                                clearErrors(
+                                                    'applicant_signature_data',
+                                                );
+                                            }
+                                            setData(
+                                                'applicant_signature_data',
+                                                url ?? '',
+                                            );
+                                        }}
+                                    />
+                                    {data.applicant_signature_data === '' && (
+                                        <p className="text-xs text-slate-500">
+                                            Draw your signature above to enable
+                                            submission.
+                                        </p>
+                                    )}
                                 </CardContent>
                             </Card>
                         )}
@@ -2425,7 +2839,7 @@ export default function EmploymentApplication({
                                         type="submit"
                                         disabled={
                                             processing ||
-                                            !data.acknowledgment_accepted
+                                            requisitions.length === 0
                                         }
                                         className="h-11 rounded-xl bg-emerald-600 px-6 font-semibold text-white shadow-md hover:bg-emerald-700"
                                     >

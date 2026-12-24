@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { getLocalDateInputValue } from '@/lib/date';
 import {
     ArrowRight,
     Briefcase,
@@ -216,8 +217,8 @@ export default function EmployeeProfile({
     // Time Off state
     const [toForm, setToForm] = useState({
         leave_type: 'pto',
-        start_date: new Date().toISOString().slice(0, 10),
-        end_date: new Date().toISOString().slice(0, 10),
+        start_date: getLocalDateInputValue(),
+        end_date: getLocalDateInputValue(),
         hours: '8',
         reason: '',
     });

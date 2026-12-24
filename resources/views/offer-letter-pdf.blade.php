@@ -239,7 +239,11 @@
             <div>
                 <div class="sig-title">Employer Representative</div>
                 <div class="sig-box">
-                    <span class="sig-typed">{{ $offer->hr_signer_name ?: 'Human Resources' }}</span>
+                    @if($offer->hr_signature_data)
+                        <img src="{{ $offer->hr_signature_data }}" alt="Employer Signature" class="sig-img">
+                    @else
+                        <span class="sig-typed">{{ $offer->hr_signer_name ?: 'Human Resources' }}</span>
+                    @endif
                 </div>
                 <div class="sig-meta">
                     <strong>{{ $offer->hr_signer_name ?: 'Human Resources' }}</strong><br>

@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Check, Layers, Sparkles } from 'lucide-react';
+import { Check, Layers, SlidersHorizontal } from 'lucide-react';
 import AppearanceTabs from '@/components/appearance-tabs';
 import Heading from '@/components/heading';
 import { GlassButton } from '@/components/liquid-glass';
@@ -55,7 +55,7 @@ export default function Appearance() {
                                 glassMode ? (
                                     <Layers className="size-3.5" />
                                 ) : (
-                                    <Sparkles className="size-3.5" />
+                                    <SlidersHorizontal className="size-3.5" aria-hidden="true" />
                                 )
                             }
                             onClick={() => handleGlassToggle(!glassMode)}
@@ -81,7 +81,7 @@ export default function Appearance() {
                         >
                             <div className="flex items-start gap-3">
                                 <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--ats-accent,#2563EB)]/12 text-[var(--ats-accent,#2563EB)]">
-                                    <Sparkles className="size-4" />
+                                    <SlidersHorizontal className="size-4" aria-hidden="true" />
                                 </span>
                                 <div>
                                     <p className="text-sm font-bold text-slate-900 dark:text-white">

@@ -218,12 +218,14 @@ test('approved candidate sets password, completes randomized timed assessment, a
             'compensation' => '$25/hour',
             'pay_frequency' => 'Hourly',
             'letter_body' => 'We are pleased to offer you this position.',
+            'company_logo' => UploadedFile::fake()->image('logo.png', 200, 80),
         ])
         ->assertRedirect();
 
     $this->actingAs($candidateUser)
         ->post('/portal/offer/approve', [
             'offer_signature' => 'Taylor Morgan',
+            'signature_data' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
         ])
         ->assertRedirect('/portal');
 

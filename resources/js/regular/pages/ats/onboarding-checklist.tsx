@@ -104,10 +104,33 @@ export default function OnboardingChecklist({
         null,
     );
 
+    const savedDocsKey = JSON.stringify(candidate?.required_documents ?? []);
+    const catalogKey = JSON.stringify(documentCatalog);
+
     useEffect(() => {
         setSelectedDocs(candidate?.required_documents ?? []);
         setCatalog(documentCatalog);
-    }, [candidate?.ulid, candidate?.required_documents, documentCatalog]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [candidate?.ulid, savedDocsKey, catalogKey]);
+
+    // Auto-refresh uploaded documents, statuses & activity logs without wiping unsaved checkbox edits
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            if (
+                document.visibilityState === 'visible' &&
+                !previewDoc &&
+                !savingDocs &&
+                !sendingReminder
+            ) {
+                router.reload({
+                    only: candidate
+                        ? ['candidate', 'candidateList', 'documentCatalog']
+                        : ['candidateList'],
+                });
+            }
+        }, 8000);
+        return () => window.clearInterval(timer);
+    }, [candidate?.ulid, previewDoc, savingDocs, sendingReminder]);
 
     if (!candidate) {
         return (
@@ -298,6 +321,8 @@ export default function OnboardingChecklist({
     const verifiedRequiredCount = selectedDocs.filter(
         (docName) => getDocStatus(docName).label === 'Approved',
     ).length;
+    const allRequiredApproved =
+        selectedDocs.length > 0 && verifiedRequiredCount === selectedDocs.length;
     const progressPercent =
         selectedDocs.length > 0
             ? Math.round((verifiedRequiredCount / selectedDocs.length) * 100)
@@ -764,36 +789,58 @@ export default function OnboardingChecklist({
                     <aside className="space-y-4 lg:col-span-4">
                         <section className="ats-surface space-y-3 p-5">
                             <div className="flex items-center gap-2">
-                                <Bell className="h-4 w-4 text-amber-600" />
+                                {allRequiredApproved ? (
+                                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                ) : (
+                                    <Bell className="h-4 w-4 text-amber-600" />
+                                )}
                                 <h3 className="text-sm font-bold text-slate-900">
-                                    Send Document Reminder
+                                    {allRequiredApproved
+                                        ? 'All Documents Approved'
+                                        : 'Send Document Reminder'}
                                 </h3>
                             </div>
-                            <p className="text-xs text-slate-500">
-                                Sends an instant real-time notification to{' '}
-                                <strong>{candidate.name}</strong> listing any
-                                missing required onboarding documents.
-                            </p>
-                            <textarea
-                                rows={3}
-                                value={reminderNote}
-                                onChange={(e) =>
-                                    setReminderNote(e.target.value)
-                                }
-                                placeholder="Optional custom reminder message (leave blank to auto-list missing required documents)..."
-                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-sky-500 focus:outline-none"
-                            />
-                            <Button
-                                type="button"
-                                disabled={sendingReminder}
-                                onClick={handleSendReminder}
-                                className="h-10 w-full rounded-xl bg-amber-600 text-xs font-bold text-white hover:bg-amber-700"
-                            >
-                                <Send className="mr-1.5 h-3.5 w-3.5" />
-                                {sendingReminder
-                                    ? 'Sending Reminder...'
-                                    : 'Send Document Reminder'}
-                            </Button>
+                            {allRequiredApproved ? (
+                                <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                                    <span>
+                                        All {selectedDocs.length} required
+                                        onboarding document
+                                        {selectedDocs.length === 1 ? '' : 's'}{' '}
+                                        have been uploaded and approved. No
+                                        reminder is needed.
+                                    </span>
+                                </div>
+                            ) : (
+                                <>
+                                    <p className="text-xs text-slate-500">
+                                        Sends an instant real-time notification
+                                        to <strong>{candidate.name}</strong>{' '}
+                                        listing any missing required onboarding
+                                        documents.
+                                    </p>
+                                    <textarea
+                                        rows={3}
+                                        value={reminderNote}
+                                        onChange={(e) =>
+                                            setReminderNote(e.target.value)
+                                        }
+                                        placeholder="Optional custom reminder message (leave blank to auto-list missing required documents)..."
+                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-sky-500 focus:outline-none"
+                                    />
+                                    <Button
+                                        type="button"
+                                        disabled={sendingReminder}
+                                        onClick={handleSendReminder}
+                                        className="h-10 w-full rounded-xl bg-amber-600 text-xs font-bold text-white hover:bg-amber-700"
+                                    >
+                                        <Send className="mr-1.5 h-3.5 w-3.5" />
+                                        {sendingReminder
+                                            ? 'Sending Reminder...'
+                                            : 'Send Document Reminder'}
+                                    </Button>
+                                </>
+                            )}
                         </section>
 
                         <section className="ats-surface space-y-3 p-5">
