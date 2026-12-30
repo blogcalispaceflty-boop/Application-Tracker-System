@@ -22,6 +22,8 @@ test('approving an application sends the assessment invite link by email', funct
         'stage' => ApplicationStage::Application,
     ]);
 
+    completedHireInterviewFor($application);
+
     $this->actingAs($hr)
         ->post("/applications/{$application->ulid}/approve-invite")
         ->assertRedirect()

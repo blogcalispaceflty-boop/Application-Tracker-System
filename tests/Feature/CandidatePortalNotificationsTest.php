@@ -63,7 +63,7 @@ test('candidate can mark individual and all notifications read and clear only th
         ->and(PortalNotification::query()->find($other->id))->not->toBeNull();
 });
 
-test('submitting an assessment keeps candidate on step 2 to view their result', function (): void {
+test('submitting an assessment keeps candidate on step 3 to view their result', function (): void {
     $candidate = User::factory()->create(['role' => 'candidate']);
     $application = Application::factory()->for($candidate, 'user')->create([
         'stage' => ApplicationStage::Assessment,
@@ -79,14 +79,14 @@ test('submitting an assessment keeps candidate on step 2 to view their result', 
     $this->actingAs($candidate)
         ->post("/portal/assessment/{$attempt->ulid}/submit", ['answers' => []])
         ->assertRedirect('/portal')
-        ->assertSessionHas('portal_step', 2);
+        ->assertSessionHas('portal_step', 3);
 
     $this->actingAs($candidate)
-        ->withSession(['portal_step' => 2])
+        ->withSession(['portal_step' => 3])
         ->get('/portal')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('portal/dashboard')
-            ->where('initialStep', 2)
+            ->where('initialStep', 3)
         );
 });

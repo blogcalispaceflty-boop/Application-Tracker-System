@@ -200,6 +200,7 @@ interface CandidateDetail {
     employment_type: string;
     invite_url: string | null;
     has_portal_account: boolean;
+    interview_cleared?: boolean;
     assessment: AssessmentSummary | null;
     category_breakdown: CategoryScoreItem[];
     activity_logs: ActivityLogItem[];
@@ -652,6 +653,7 @@ export default function Interviews({
 
     const handleSaveEvaluation = (
         decision: 'save_only' | 'offer' | 'reject',
+        onSaved?: () => void,
     ) => {
         if (!activeInterview) {
             return;
@@ -674,6 +676,7 @@ export default function Interviews({
                 preserveState: true,
                 onSuccess: () => {
                     setEditingEval(false);
+                    onSaved?.();
                     if (decision === 'offer') {
                         toast.success(
                             'Evaluation saved. Compose and send the offer letter when ready.',
@@ -1709,7 +1712,9 @@ export default function Interviews({
 
                         {/* Right Controls: Smart Stage-Aware Primary Action + Candidate Switcher */}
                         <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
-                            {!assessmentClearedOrBeyond && !isClosed && (
+                            {!assessmentClearedOrBeyond &&
+                                    !isClosed &&
+                                    candidate.interview_cleared && (
                                 <Button
                                     type="button"
                                     size="sm"
@@ -2013,17 +2018,20 @@ export default function Interviews({
                                             Step 1 · Application Review
                                         </h3>
                                         <p className="mt-0.5 text-xs text-slate-500">
-                                            Review submitted details below and
-                                            approve to send the skills
-                                            assessment invite.
+                                            Review the submitted details below, then
+                                            schedule the interview. The skills assessment
+                                            unlocks after the interview is cleared.
                                         </p>
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2.5">
-                                        {assessmentClearedOrBeyond ? (
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {interviewCleared || currentRank >= 2 ? (
                                             <>
-                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-                                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                                                    Assessment Cleared
+                                                <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 text-xs font-semibold text-emerald-800">
+                                                    <CheckCircle2
+                                                        className="h-4 w-4 shrink-0 text-emerald-600"
+                                                        aria-hidden="true"
+                                                    />
+                                                    Application Reviewed
                                                 </span>
                                                 <Button
                                                     type="button"
@@ -2035,57 +2043,22 @@ export default function Interviews({
                                                     className="h-9 rounded-xl text-xs font-semibold"
                                                 >
                                                     Next: Interview
-                                                    <ChevronRight className="ml-1 h-3.5 w-3.5" />
                                                 </Button>
                                             </>
-                                        ) : currentRank >= 2 ? (
-                                            <>
-                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700">
-                                                    <Send className="h-3.5 w-3.5 text-sky-600" />
-                                                    Assessment Invite Sent
-                                                </span>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setActiveStageTab(2)
-                                                    }
-                                                    className="h-9 rounded-xl text-xs font-semibold"
-                                                >
-                                                    Next: Interview
-                                                    <ChevronRight className="ml-1 h-3.5 w-3.5" />
-                                                </Button>
-                                            </>
-                                        ) : (
+                                        ) : isClosed ? null : (
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                disabled={sendingInvite}
-                                                onClick={() =>
-                                                    handleSendAssessmentInvite(
-                                                        candidate.ulid,
-                                                        candidate.candidate_name,
-                                                    )
-                                                }
-                                                className="h-9 rounded-xl bg-[#0B3B49] px-4 text-xs font-semibold text-white hover:bg-[#082c36] disabled:cursor-not-allowed disabled:opacity-60"
+                                                onClick={() => openScheduleModal()}
+                                                className="h-9 rounded-xl bg-[#0B3B49] text-xs font-semibold text-white hover:bg-[#082c36]"
                                             >
-                                                {sendingInvite ? (
-                                                    <>
-                                                        <Loader2
-                                                            className="mr-1.5 h-3.5 w-3.5 animate-spin"
-                                                            aria-hidden="true"
-                                                        />
-                                                        Sending Assessment
-                                                        Link...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Send className="mr-1.5 h-3.5 w-3.5" />
-                                                        Approve &amp; Unlock
-                                                        Assessment
-                                                    </>
-                                                )}
+                                                <Calendar
+                                                    className="mr-1.5 h-3.5 w-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                                {activeInterview?.status === 'scheduled'
+                                                    ? 'Reschedule Interview'
+                                                    : 'Approve & Schedule Interview'}
                                             </Button>
                                         )}
                                     </div>
@@ -2537,41 +2510,51 @@ export default function Interviews({
                                                 Assessment Not Unlocked Yet
                                             </p>
                                             <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
-                                                Approve the application to
-                                                generate and unlock the skills
-                                                assessment link for this
-                                                candidate.
+                                                {candidate.interview_cleared
+                                                    ? 'The interview is cleared. Send the skills assessment invite link to the candidate.'
+                                                    : 'The skills assessment unlocks after the interview (Step 2) is completed with a Hire recommendation.'}
                                             </p>
                                             <div className="mt-4">
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    disabled={sendingInvite}
-                                                    onClick={() =>
-                                                        handleSendAssessmentInvite(
-                                                            candidate.ulid,
-                                                            candidate.candidate_name,
-                                                        )
-                                                    }
-                                                    className="h-9 rounded-xl bg-[#0B3B49] px-4 text-xs font-semibold text-white hover:bg-[#082c36] disabled:cursor-not-allowed disabled:opacity-60"
-                                                >
-                                                    {sendingInvite ? (
-                                                        <>
-                                                            <Loader2
-                                                                className="mr-1.5 h-3.5 w-3.5 animate-spin"
-                                                                aria-hidden="true"
-                                                            />
-                                                            Sending Assessment
-                                                            Link...
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <Send className="mr-1.5 h-3.5 w-3.5" />
-                                                            Approve &amp; Unlock
-                                                            Assessment
-                                                        </>
-                                                    )}
-                                                </Button>
+                                                {candidate.interview_cleared ? (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        disabled={sendingInvite || isClosed}
+                                                        onClick={() =>
+                                                            handleSendAssessmentInvite(
+                                                                candidate.ulid,
+                                                                candidate.candidate_name,
+                                                            )
+                                                        }
+                                                        className="h-9 rounded-xl bg-[#0B3B49] px-4 text-xs font-semibold text-white hover:bg-[#082c36] disabled:cursor-not-allowed disabled:opacity-60"
+                                                    >
+                                                        {sendingInvite ? (
+                                                            <>
+                                                                <Loader2
+                                                                    className="mr-1.5 h-3.5 w-3.5 animate-spin"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                Sending Assessment Link...
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Send className="mr-1.5 h-3.5 w-3.5" />
+                                                                Send Assessment Link
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => setActiveStageTab(2)}
+                                                        className="h-9 rounded-xl px-4 text-xs font-semibold"
+                                                    >
+                                                        <Calendar className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                                        Go to Interview
+                                                    </Button>
+                                                )}
                                             </div>
                                         </div>
                                     )}
@@ -3167,7 +3150,9 @@ export default function Interviews({
                                                                 candidate.status !==
                                                                     'withdrawn' &&
                                                                 evalRecommendation !==
-                                                                    'reject' && (
+                                                                    'reject' &&
+                                                                evalRecommendation !==
+                                                                    'hold' && (
                                                                 <Button
                                                                     type="button"
                                                                     size="sm"
@@ -3175,15 +3160,25 @@ export default function Interviews({
                                                                         savingEval
                                                                     }
                                                                     onClick={() =>
-                                                                        handleSaveEvaluation(
-                                                                            'offer',
-                                                                        )
+                                                                        assessmentClearedOrBeyond
+                                                                                ? handleSaveEvaluation(
+                                                                                      'offer',
+                                                                                  )
+                                                                                : handleSaveEvaluation(
+                                                                                      'save_only',
+                                                                                      () =>
+                                                                                          handleSendAssessmentInvite(
+                                                                                              candidate.ulid,
+                                                                                              candidate.candidate_name,
+                                                                                          ),
+                                                                                  )
                                                                     }
                                                                     className="h-9 rounded-xl bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
                                                                 >
                                                                     <Award className="mr-1.5 h-3.5 w-3.5" />
-                                                                    Save &amp;
-                                                                    Prepare Offer
+                                                                    {assessmentClearedOrBeyond
+                                                                        ? 'Save & Prepare Offer'
+                                                                        : 'Save & Unlock Assessment'}
                                                                 </Button>
                                                             )}
                                                         </div>
@@ -3647,6 +3642,14 @@ export default function Interviews({
                                         </span>
                                     )}
                                 </div>
+                            ) : !candidate.interview_cleared ? (
+                                <span
+                                    title="Complete the interview with a Hire recommendation first"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 dark:bg-white/10 dark:text-slate-300 dark:ring-white/15"
+                                >
+                                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Awaiting Interview
+                                </span>
                             ) : (
                                 <Button
                                     type="button"

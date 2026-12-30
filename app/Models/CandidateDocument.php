@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
     'disk',
     'path',
     'status',
+    'review_note',
 ])]
 class CandidateDocument extends Model
 {

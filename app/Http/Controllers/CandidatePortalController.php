@@ -11,10 +11,12 @@ use App\Models\AssessmentSetting;
 use App\Models\AuditLog;
 use App\Models\CandidateDocument;
 use App\Models\OfferLetter;
+use App\Models\OnboardingFormSubmission;
 use App\Models\PortalNotification;
 use App\Models\User;
 use App\Services\Assessments\AssessmentEngineService;
 use App\Services\Cache\AtsCacheService;
+use App\Services\Onboarding\OnboardingFormRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +38,7 @@ class CandidatePortalController extends Controller
     public function __construct(
         private readonly AssessmentEngineService $assessmentEngine,
         private readonly AtsCacheService $cacheService,
+        private readonly OnboardingFormRegistry $formRegistry,
     ) {}
 
     public function showSetupPassword(string $token): Response
@@ -101,7 +104,7 @@ class CandidatePortalController extends Controller
         $user = $request->user();
 
         $application = Application::query()
-            ->with(['candidate', 'property', 'jobRequisition', 'assessmentAttempts', 'candidateDocuments', 'interviews', 'offerLetter'])
+            ->with(['candidate', 'property', 'jobRequisition', 'assessmentAttempts', 'candidateDocuments', 'onboardingFormSubmissions', 'interviews', 'offerLetter'])
             ->where('user_id', $user->id)
             ->latest()
             ->first();
@@ -250,18 +253,65 @@ class CandidatePortalController extends Controller
                 'signature_data' => $offerLetter->signature_data,
                 'signature_hash' => $offerLetter->signature_hash,
             ] : null,
-            'requiredDocuments' => $application?->onboardingDocumentTypes() ?? Application::DEFAULT_ONBOARDING_DOCUMENTS,
-            'documents' => $application !== null ? $application->candidateDocuments->map(fn (CandidateDocument $doc): array => [
-                'ulid' => $doc->ulid,
-                'document_type' => $doc->document_type,
-                'original_name' => $doc->original_name,
-                'file_ext' => strtolower(pathinfo($doc->original_name, PATHINFO_EXTENSION)),
-                'status' => $doc->status,
-                'uploaded_at' => $doc->created_at?->format('M j, Y g:i A'),
-                'view_url' => route('portal.documents.view', ['document' => $doc->ulid]),
-                'download_url' => route('portal.documents.download', ['document' => $doc->ulid]),
-            ])->values()->all() : [],
+            'requiredDocuments' => $application?->onboardingDocumentTypes() ?? [],
+            'digitalForms' => $this->digitalFormsFor($application),
+            'documents' => $application !== null ? [
+                ...$application->onboardingFormSubmissions
+                    ->where('status', '!=', OnboardingFormSubmission::STATUS_DRAFT)
+                    ->map(fn (OnboardingFormSubmission $form): array => [
+                        'ulid' => $form->ulid,
+                        'document_type' => $form->document_type,
+                        'original_name' => 'Digital form · e-signed',
+                        'file_ext' => 'form',
+                        'status' => $form->status,
+                        'review_note' => $form->review_note,
+                        'uploaded_at' => $form->employee_signed_at?->format('M j, Y g:i A'),
+                        'view_url' => route('portal.onboarding-forms.show', ['formKey' => $form->form_key]),
+                        'download_url' => route('portal.onboarding-forms.show', ['formKey' => $form->form_key]),
+                    ])->values()->all(),
+                ...$application->candidateDocuments->map(fn (CandidateDocument $doc): array => [
+                    'ulid' => $doc->ulid,
+                    'document_type' => $doc->document_type,
+                    'original_name' => $doc->original_name,
+                    'file_ext' => strtolower(pathinfo($doc->original_name, PATHINFO_EXTENSION)),
+                    'status' => $doc->status,
+                    'review_note' => $doc->review_note,
+                    'uploaded_at' => $doc->created_at?->format('M j, Y g:i A'),
+                    'view_url' => route('portal.documents.view', ['document' => $doc->ulid]),
+                    'download_url' => route('portal.documents.download', ['document' => $doc->ulid]),
+                ])->values()->all(),
+            ] : [],
         ]);
+    }
+
+    /**
+     * Required checklist items that are filled & e-signed online instead of uploaded.
+     *
+     * @return array<string, array{form_key: string, fill_url: string, status: string}>
+     */
+    private function digitalFormsFor(?Application $application): array
+    {
+        if ($application === null) {
+            return [];
+        }
+
+        $registry = $this->formRegistry;
+        $forms = [];
+
+        foreach ($application->onboardingDocumentTypes() as $documentType) {
+            $form = $registry->findByDocumentType($documentType);
+            if ($form === null) {
+                continue;
+            }
+
+            $forms[$documentType] = [
+                'form_key' => $form['key'],
+                'fill_url' => route('portal.onboarding-forms.show', ['formKey' => $form['key']]),
+                'status' => $application->onboardingFormSubmissions->firstWhere('document_type', $form['document_type'])->status ?? 'not_started',
+            ];
+        }
+
+        return $forms;
     }
 
     public function updateProfile(Request $request): RedirectResponse
@@ -548,7 +598,7 @@ class CandidatePortalController extends Controller
         abort_unless($attempt->user_id === $user->id, 403);
 
         if ($attempt->submitted_at !== null) {
-            return to_route('portal.dashboard')->with('portal_step', 2);
+            return to_route('portal.dashboard')->with('portal_step', 3);
         }
 
         if ($attempt->expires_at->isPast()) {
@@ -556,7 +606,7 @@ class CandidatePortalController extends Controller
             $saved = $attempt->answers ?? [];
             $this->assessmentEngine->submitAttempt($attempt, $saved);
 
-            return to_route('portal.dashboard');
+            return to_route('portal.dashboard')->with('portal_step', 3);
         }
 
         $settings = AssessmentSetting::current();
@@ -697,7 +747,7 @@ class CandidatePortalController extends Controller
         $answers = (array) $request->input('answers', []);
         $this->assessmentEngine->submitAttempt($attempt, $answers);
 
-        return to_route('portal.dashboard')->with('portal_step', 2);
+        return to_route('portal.dashboard')->with('portal_step', 3);
     }
 
     public function approveOffer(Request $request): RedirectResponse

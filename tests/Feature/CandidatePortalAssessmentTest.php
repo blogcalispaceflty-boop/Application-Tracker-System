@@ -129,6 +129,8 @@ test('approved candidate sets password, completes randomized timed assessment, a
     }
 
     // 1. Admin approves application and generates one-time invite token
+    completedHireInterviewFor($application);
+
     $this->actingAs($admin)
         ->post("/applications/{$application->ulid}/approve-invite")
         ->assertRedirect();
@@ -207,7 +209,7 @@ test('approved candidate sets password, completes randomized timed assessment, a
     $application->refresh();
     expect($attempt->passed)->toBeTrue();
     expect($attempt->scored_marks)->toBe(4);
-    expect($application->stage)->toBe(ApplicationStage::Interview);
+    expect($application->stage)->toBe(ApplicationStage::Assessment);
 
     // 6. HR advances candidate to Offer stage -> Candidate approves & e-signs Offer
     $this->actingAs($admin)
@@ -429,7 +431,8 @@ test('hr can schedule an interview and prepare an offer after a 5-star evaluatio
             ->where('latestInterview.location_or_link', 'https://meet.google.com/ats-test-call')
         );
 
-    // 4. HR evaluates the interview and moves the application to offer preparation
+    // 4. HR evaluates the interview. Order is Application → Interview → Assessment → Offer,
+    //    so without a passed assessment the candidate stays at Interview and the assessment unlocks next.
     $this->actingAs($hr)
         ->patch("/interviews/{$interview->ulid}/evaluate", [
             'rating' => 5,
@@ -444,7 +447,9 @@ test('hr can schedule an interview and prepare an offer after a 5-star evaluatio
     expect($interview->rating)->toBe(5);
     expect($interview->recommendation)->toBe('strong_hire');
     expect($interview->status)->toBe('completed');
-    expect($application->stage)->toBe(ApplicationStage::Offer);
+    expect($application->stage)->toBe(ApplicationStage::Interview);
+    expect($application->next_action)->toBe('Send skills assessment');
+    expect($application->hasClearedInterview())->toBeTrue();
     expect(PortalNotification::query()->where('user_id', $candidateUser->id)->count())->toBe(1);
 });
 

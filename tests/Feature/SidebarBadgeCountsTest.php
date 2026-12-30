@@ -82,6 +82,8 @@ test('new application badge clears once hr unlocks the assessment', function ():
         ->assertJsonPath('lifecycle.new_applications', 1)
         ->assertJsonPath('lifecycle.assessment_pending', 0);
 
+    completedHireInterviewFor($application);
+
     $this->actingAs($user)
         ->post("/applications/{$application->ulid}/approve-invite")
         ->assertRedirect();

@@ -41,6 +41,8 @@ test('candidate receives email notifications across assessment, interview, offer
     ]);
 
     // 1. Assessment invitation sends AssessmentInviteMail only (no duplicate step email)
+    completedHireInterviewFor($application);
+
     $this->actingAs($hr)
         ->post("/applications/{$application->ulid}/approve-invite")
         ->assertSessionHasNoErrors();
@@ -206,6 +208,8 @@ test('disabling email notifications in settings suppresses candidate emails whil
             'email_notifications_enabled' => false,
         ])
         ->assertSessionHasNoErrors();
+
+    completedHireInterviewFor($application);
 
     $this->actingAs($hr)
         ->post("/applications/{$application->ulid}/approve-invite")

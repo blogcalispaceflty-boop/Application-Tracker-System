@@ -14,10 +14,13 @@ use App\Models\Interview;
 use App\Models\InterviewEvaluation;
 use App\Models\JobRequisition;
 use App\Models\OfferLetter;
+use App\Models\OnboardingFormSubmission;
 use App\Models\PortalIntegration;
 use App\Models\PortalNotification;
 use App\Models\Property;
 use App\Services\Cache\AtsCacheService;
+use App\Services\Onboarding\OnboardingFormRegistry;
+use App\Services\Onboarding\OnboardingPacketCatalog;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +39,8 @@ class AtsDashboardController extends Controller
 {
     public function __construct(
         private readonly AtsCacheService $cacheService,
+        private readonly OnboardingPacketCatalog $packetCatalog,
+        private readonly OnboardingFormRegistry $formRegistry,
     ) {}
 
     public function dashboard(Request $request): Response
@@ -371,12 +376,23 @@ class AtsDashboardController extends Controller
     {
         $validated = $request->validate([
             'status' => ['required', 'in:submitted,verified,rejected'],
+            'note' => ['required_if:status,rejected', 'nullable', 'string', 'max:500'],
+        ], [
+            'note.required_if' => 'Please enter a comment explaining why this document is rejected.',
         ]);
 
         $newStatus = (string) $validated['status'];
-        DB::transaction(function () use ($document, $newStatus): void {
+        $reviewNote = isset($validated['note']) ? trim((string) $validated['note']) : null;
+        if ($newStatus === 'rejected' && ($reviewNote === null || $reviewNote === '')) {
+            throw ValidationException::withMessages(['note' => 'Please enter a comment explaining why this document is rejected.']);
+        }
+
+        DB::transaction(function () use ($document, $newStatus, $reviewNote): void {
             Application::query()->lockForUpdate()->findOrFail($document->application_id);
-            $document->update(['status' => $newStatus]);
+            $document->update([
+                'status' => $newStatus,
+                'review_note' => $newStatus === 'rejected' ? $reviewNote : null,
+            ]);
         });
 
         $document->loadMissing('application');
@@ -392,9 +408,9 @@ class AtsDashboardController extends Controller
                 "Document {$statusLabel}: {$document->document_type}",
                 $newStatus === 'verified'
                     ? "HR has verified and approved your {$document->document_type}."
-                    : "HR requested a re-upload for your {$document->document_type}. Please upload a clear copy in Documents.",
+                    : "HR requested a re-upload for your {$document->document_type}.".($reviewNote ? " Note: {$reviewNote}" : ' Please upload a clear copy in Documents.'),
                 $newStatus === 'verified' ? 'success' : 'warning',
-                '/portal',
+                route('portal.dashboard', ['step' => 5]),
             );
 
             AuditLog::query()->create([
@@ -405,6 +421,7 @@ class AtsDashboardController extends Controller
                 'metadata' => [
                     'document_type' => $document->document_type,
                     'original_name' => $document->original_name,
+                    ...($reviewNote !== null && $reviewNote !== '' ? ['review_note' => $reviewNote] : []),
                 ],
             ]);
         }
@@ -819,6 +836,7 @@ class AtsDashboardController extends Controller
                     ? route('portal.setup-password', ['token' => $selected->portal_invite_token])
                     : null,
                 'has_portal_account' => $selected->user_id !== null,
+                'interview_cleared' => $selected->hasClearedInterview(),
                 'assessment' => $formatAttempt($selected),
                 'category_breakdown' => $categoryBreakdown,
                 'activity_logs' => $activityLogs,
@@ -1008,7 +1026,7 @@ class AtsDashboardController extends Controller
                 $rescheduled ? "{$modeLabel} Rescheduled" : "{$modeLabel} Scheduled",
                 "Your {$modeLabel} for {$application->position_applied_for} with {$interview->interviewer_name} is set for {$when}. {$details}",
                 'interview',
-                route('portal.dashboard', ['step' => 3]),
+                route('portal.dashboard', ['step' => 2]),
                 actionLabel: 'View Interview Details',
                 emailDetails: [
                     'Interview Format' => $modeLabel,
@@ -1100,13 +1118,14 @@ class AtsDashboardController extends Controller
                     'Application Status Updated',
                     "Thank you for interviewing for {$application->position_applied_for}. Your application status has been updated by HR.",
                     'stage',
-                    route('portal.dashboard', ['step' => 3]),
+                    route('portal.dashboard', ['step' => 2]),
                 );
             } elseif (! $shouldReject && $decision === 'offer' && ! $isWithdrawn) {
+                $assessmentPassed = $application->assessmentAttempts()->where('passed', true)->exists();
                 $application->update([
-                    'stage' => $application->stage === ApplicationStage::Interview ? ApplicationStage::Offer : $application->stage,
+                    'stage' => $application->stage === ApplicationStage::Interview && $assessmentPassed ? ApplicationStage::Offer : $application->stage,
                     'status' => ApplicationStatus::InProgress,
-                    'next_action' => 'Prepare offer letter',
+                    'next_action' => $assessmentPassed ? 'Prepare offer letter' : 'Send skills assessment',
                     'next_action_date' => null,
                 ]);
 
@@ -1134,7 +1153,7 @@ class AtsDashboardController extends Controller
                         ? "Your application for {$application->position_applied_for} has been updated and is currently under further review by HR."
                         : "Great news! Your application for {$application->position_applied_for} has been reconsidered by HR and is active again.",
                     'stage',
-                    route('portal.dashboard', ['step' => 3]),
+                    route('portal.dashboard', ['step' => 2]),
                 );
             }
 
@@ -1181,9 +1200,8 @@ class AtsDashboardController extends Controller
             if (in_array($application->stage, [
                 ApplicationStage::Application,
                 ApplicationStage::Screening,
-                ApplicationStage::Assessment,
-            ], true)) {
-                throw ValidationException::withMessages(['offer' => 'Complete the assessment and interview steps before sending an offer letter.']);
+            ], true) || ($application->stage === ApplicationStage::Assessment && ! $application->assessmentAttempts()->where('passed', true)->exists())) {
+                throw ValidationException::withMessages(['offer' => 'Complete the interview and assessment steps before sending an offer letter.']);
             }
 
             if ($application->isClosed() || $application->offer_approved_by_candidate_at !== null
@@ -1322,7 +1340,7 @@ class AtsDashboardController extends Controller
     public function onboarding(): Response
     {
         $applications = Application::query()
-            ->with(['candidate', 'property', 'candidateDocuments', 'offerLetter', 'user'])
+            ->with(['candidate', 'property', 'candidateDocuments', 'onboardingFormSubmissions', 'offerLetter', 'user'])
             ->where('stage', ApplicationStage::Onboarding->value)
             ->whereNotIn('status', [ApplicationStatus::Withdrawn->value, ApplicationStatus::Rejected->value])
             ->latest()
@@ -1333,10 +1351,11 @@ class AtsDashboardController extends Controller
             $totalDocs = $docs->count();
             $verifiedDocs = $docs->where('status', 'verified')->count();
             $requiredTarget = count($app->onboardingDocumentTypes());
-            $percent = (int) round(($verifiedDocs / $requiredTarget) * 100);
+            $percent = $requiredTarget > 0 ? (int) round(($verifiedDocs / $requiredTarget) * 100) : 0;
 
             $hrReview = match (true) {
                 $app->offer_approved_by_candidate_at === null => 'Awaiting Signature',
+                $requiredTarget === 0 => 'Awaiting Checklist',
                 $docs->contains('status', 'rejected') => 'Re-Upload Requested',
                 $docs->contains('status', 'submitted') => 'In Review',
                 $verifiedDocs === $requiredTarget => 'Approved',
@@ -1523,7 +1542,7 @@ class AtsDashboardController extends Controller
         $selected = $application ?? $onboardingCandidates->firstWhere('stage', ApplicationStage::Onboarding)
             ?? $onboardingCandidates->first();
 
-        $selected?->loadMissing(['candidate', 'property', 'candidateDocuments', 'offerLetter', 'user']);
+        $selected?->loadMissing(['candidate', 'property', 'candidateDocuments', 'onboardingFormSubmissions', 'offerLetter', 'user']);
 
         $documentCatalog = [
             'Government Photo ID',
@@ -1534,9 +1553,14 @@ class AtsDashboardController extends Controller
             'Signed Employee Handbook',
             'Background Check Authorization',
             'Emergency Contact Form',
+            ...$this->formRegistry->documentTypes(),
         ];
 
-        $requiredDocs = $selected?->onboardingDocumentTypes() ?? Application::DEFAULT_ONBOARDING_DOCUMENTS;
+        $requiredDocs = $selected?->onboardingDocumentTypes() ?? [];
+        $selectedPacket = $this->packetCatalog->find($selected?->onboarding_packet);
+        if ($selectedPacket !== null) {
+            $documentCatalog = [...$selectedPacket['documents'], ...$documentCatalog];
+        }
 
         $activityLogs = $selected !== null
             ? AuditLog::query()
@@ -1556,7 +1580,13 @@ class AtsDashboardController extends Controller
 
         return Inertia::render('ats/onboarding-checklist', [
             'lifecycle' => $this->cacheService->getLifecycleCounts(),
-            'documentCatalog' => array_values(array_unique([...$documentCatalog, ...$requiredDocs])),
+            'documentCatalog' => array_values(array_unique([...$requiredDocs, ...$documentCatalog])),
+            'packets' => array_values($this->packetCatalog->packets()),
+            'digitalForms' => array_values(array_map(fn (array $form): array => [
+                'key' => $form['key'],
+                'document_type' => $form['document_type'],
+                'has_employer_section' => $form['has_employer_section'],
+            ], $this->formRegistry->all())),
             'candidateList' => $onboardingCandidates->map(fn (Application $app): array => [
                 'ulid' => $app->ulid,
                 'name' => $app->candidate !== null ? $app->candidate->fullName() : 'Candidate',
@@ -1584,20 +1614,62 @@ class AtsDashboardController extends Controller
                     ? route('portal.offers.document', ['offer' => $selected->offerLetter->ulid])
                     : null,
                 'required_documents' => $requiredDocs,
+                'employer_signed_forms' => $selected->onboardingFormSubmissions
+                    ->whereNotNull('employer_signed_at')
+                    ->pluck('document_type')
+                    ->values()
+                    ->all(),
+                'onboarding_packet' => $selected->onboarding_packet,
+                'suggested_packet' => $this->packetCatalog->suggestFor($selected),
                 'activation_blockers' => $selected->stage === ApplicationStage::ActiveEmployee ? [] : $selected->onboardingBlockers(),
-                'documents' => $selected->candidateDocuments->map(fn (CandidateDocument $doc): array => [
-                    'ulid' => $doc->ulid,
-                    'document_type' => $doc->document_type,
-                    'original_name' => $doc->original_name,
-                    'file_ext' => strtolower(pathinfo($doc->original_name, PATHINFO_EXTENSION)),
-                    'status' => $doc->status,
-                    'uploaded_at' => $doc->created_at?->format('M j, Y g:i A') ?? '',
-                    'view_url' => route('portal.documents.view', ['document' => $doc->ulid]),
-                    'download_url' => route('portal.documents.download', ['document' => $doc->ulid]),
-                ])->values()->all(),
+                'documents' => [
+                    ...$selected->onboardingFormSubmissions
+                        ->where('status', '!=', OnboardingFormSubmission::STATUS_DRAFT)
+                        ->map(fn (OnboardingFormSubmission $form): array => $this->onboardingFormDocumentRow($selected, $form))
+                        ->values()
+                        ->all(),
+                    ...$selected->candidateDocuments->map(fn (CandidateDocument $doc): array => [
+                        'ulid' => $doc->ulid,
+                        'document_type' => $doc->document_type,
+                        'original_name' => $doc->original_name,
+                        'file_ext' => strtolower(pathinfo($doc->original_name, PATHINFO_EXTENSION)),
+                        'status' => $doc->status,
+                        'review_note' => $doc->review_note,
+                        'uploaded_at' => $doc->created_at?->format('M j, Y g:i A') ?? '',
+                        'view_url' => route('portal.documents.view', ['document' => $doc->ulid]),
+                        'download_url' => route('portal.documents.download', ['document' => $doc->ulid]),
+                        'status_url' => route('ats.documents.status', ['document' => $doc->ulid]),
+                        'kind' => 'upload',
+                        'needs_employer_signature' => false,
+                    ])->values()->all(),
+                ],
                 'activity_logs' => $activityLogs,
             ] : null,
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function onboardingFormDocumentRow(Application $application, OnboardingFormSubmission $submission): array
+    {
+        $form = $this->formRegistry->findByDocumentType($submission->document_type);
+        $formUrl = route('ats.onboarding-forms.show', ['application' => $application->ulid, 'formKey' => $submission->form_key]);
+
+        return [
+            'ulid' => $submission->ulid,
+            'document_type' => $submission->document_type,
+            'original_name' => 'Digital form · e-signed by '.($submission->employee_signed_name ?: 'candidate'),
+            'file_ext' => 'form',
+            'status' => $submission->status,
+            'review_note' => $submission->review_note,
+            'uploaded_at' => $submission->employee_signed_at?->format('M j, Y g:i A') ?? '',
+            'view_url' => $formUrl,
+            'download_url' => $formUrl,
+            'status_url' => route('ats.onboarding-forms.status', ['application' => $application->ulid, 'formKey' => $submission->form_key]),
+            'kind' => 'form',
+            'needs_employer_signature' => ($form['has_employer_section'] ?? false) && ! $submission->isEmployerSigned(),
+        ];
     }
 
     public function updateRequiredDocuments(Request $request, Application $application): RedirectResponse
@@ -1605,6 +1677,7 @@ class AtsDashboardController extends Controller
         $validated = $request->validate([
             'required_documents' => ['required', 'array', 'min:1'],
             'required_documents.*' => ['required', 'string', 'max:64'],
+            'onboarding_packet' => ['nullable', 'string', Rule::in($this->packetCatalog->keys())],
         ]);
 
         $docs = array_values(array_unique(array_map(
@@ -1615,14 +1688,17 @@ class AtsDashboardController extends Controller
         /** @var list<string> $previousDocs */
         $previousDocs = [];
 
-        DB::transaction(function () use ($application, $docs, &$previousDocs): void {
+        DB::transaction(function () use ($application, $docs, $validated, $request, &$previousDocs): void {
             $application = Application::query()->lockForUpdate()->findOrFail($application->id);
             if ($application->isClosed()) {
                 throw ValidationException::withMessages(['required_documents' => 'This checklist is closed.']);
             }
 
             $previousDocs = $application->onboardingDocumentTypes();
-            $application->update(['required_documents' => $docs]);
+            $application->update([
+                'required_documents' => $docs,
+                ...($request->has('onboarding_packet') ? ['onboarding_packet' => $validated['onboarding_packet'] ?? null] : []),
+            ]);
         });
 
         $addedDocs = array_values(array_diff($docs, $previousDocs));
@@ -1661,9 +1737,16 @@ class AtsDashboardController extends Controller
 
     public function sendOnboardingReminder(Request $request, Application $application): RedirectResponse
     {
-        $application->loadMissing(['candidateDocuments', 'candidate']);
+        $application->loadMissing(['candidateDocuments', 'onboardingFormSubmissions', 'candidate']);
 
         $requiredDocs = $application->onboardingDocumentTypes();
+
+        if ($requiredDocs === []) {
+            return back()->withErrors([
+                'reminder' => 'Select and send the required onboarding documents before sending a reminder.',
+            ]);
+        }
+
         $latestRequired = $application->latestRequiredDocuments();
         $verifiedTypes = $latestRequired
             ->where('status', 'verified')
@@ -1860,6 +1943,7 @@ class AtsDashboardController extends Controller
                         ? route('portal.setup-password', ['token' => $app->portal_invite_token])
                         : null,
                     'has_portal_account' => $app->user_id !== null,
+                    'interview_cleared' => $app->hasClearedInterview(),
                     'attempt' => $latestAttempt !== null ? [
                         'department' => $latestAttempt->department,
                         'scored_marks' => $latestAttempt->scored_marks,

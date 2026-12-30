@@ -279,6 +279,12 @@ class AssessmentAdminController extends Controller
             ]);
         }
 
+        if (! $application->hasClearedInterview()) {
+            return back()->withErrors([
+                'assessment' => 'The skills assessment unlocks after the interview is completed with a Hire recommendation.',
+            ]);
+        }
+
         $token = Str::random(64);
         $expiresAt = now()->addDays(7);
 

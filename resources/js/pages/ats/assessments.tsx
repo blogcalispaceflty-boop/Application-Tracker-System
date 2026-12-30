@@ -26,6 +26,7 @@ import {
     Trash2,
     Upload,
     XCircle,
+    Lock,
 } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { GlassButton, GlassTabs } from '@/components/liquid-glass';
@@ -92,6 +93,7 @@ interface CandidateAssessmentRow {
     stage: string;
     invite_url: string | null;
     has_portal_account: boolean;
+    interview_cleared?: boolean;
     attempt: {
         department: string | null;
         scored_marks: number;
@@ -522,7 +524,7 @@ export default function AssessmentsPage({
             <AtsHeroBanner
                 badge="Exams"
                 title="Assessments"
-                subtitle="Manage department & open-position MCQ banks, randomize tough questions per attempt, enforce screenshot/copy locks, and invite approved candidates."
+                subtitle="Manage department & open-position MCQ banks, randomize tough questions per attempt, enforce screenshot/copy locks, and invite candidates who cleared their interview."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
                         <GlassButton
@@ -572,7 +574,7 @@ export default function AssessmentsPage({
                         <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium">
                             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                             <span>
-                                Candidate approved! Share this one-time Password
+                                Assessment unlocked! Share this one-time Password
                                 Setup &amp; Assessment Link:
                             </span>
                             <code className="rounded-lg bg-white px-2.5 py-1 font-mono text-[11px] text-emerald-800">
@@ -1074,8 +1076,8 @@ export default function AssessmentsPage({
                                 </p>
                                 <p className="mt-1 text-xs text-slate-500">
                                     Once candidates apply via /screening-form or a
-                                    connected job portal, approve them here to
-                                    generate their assessment login link.
+                                    connected job portal and clear their interview,
+                                    send their assessment login link here.
                                 </p>
                             </div>
                         ) : (
@@ -1476,6 +1478,14 @@ export default function AssessmentsPage({
                                                                                     />
                                                                                     Link Disabled
                                                                                 </span>
+                                                                            ) : !row.interview_cleared ? (
+                                                                                <span
+                                                                                    title="Complete the interview with a Hire recommendation first"
+                                                                                    className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 dark:bg-white/10 dark:text-slate-300 dark:ring-white/15"
+                                                                                >
+                                                                                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                    Awaiting Interview
+                                                                                </span>
                                                                             ) : (
                                                                                 <Button
                                                                                     type="button"
@@ -1506,7 +1516,7 @@ export default function AssessmentsPage({
                                                                                             <Send className="mr-1 h-3 w-3" />
                                                                                             {row.has_portal_account
                                                                                                 ? 'Re-Invite'
-                                                                                                : 'Approve & Send Test'}
+                                                                                                : 'Send Assessment Link'}
                                                                                         </>
                                                                                     )}
                                                                                 </Button>

@@ -131,7 +131,8 @@ if (!globalState.__atsInertiaBooted) {
             switch (true) {
                 case name === 'welcome' ||
                     name.startsWith('apply/') ||
-                    name.startsWith('portal/'):
+                    name.startsWith('portal/') ||
+                    name.startsWith('onboarding-forms/'):
                     return null;
                 case name === 'dashboard' || name.startsWith('ats/'):
                     return AtsLayout;

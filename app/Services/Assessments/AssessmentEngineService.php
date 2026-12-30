@@ -252,11 +252,11 @@ class AssessmentEngineService
         ]);
 
         $application = $attempt->application;
-        if ($application !== null && $passed && in_array($application->stage, [ApplicationStage::Application, ApplicationStage::Screening, ApplicationStage::Assessment], true)) {
+        if ($application !== null && $passed && in_array($application->stage, [ApplicationStage::Application, ApplicationStage::Screening, ApplicationStage::Interview, ApplicationStage::Assessment], true)) {
             $application->update([
-                'stage' => ApplicationStage::Interview,
+                'stage' => ApplicationStage::Assessment,
                 'status' => ApplicationStatus::Completed,
-                'next_action' => 'Schedule Interview',
+                'next_action' => 'Prepare Offer Letter',
                 'portal_invite_token' => null,
                 'portal_invite_expires_at' => null,
             ]);
@@ -279,10 +279,10 @@ class AssessmentEngineService
             );
 
             $candidateHeadline = $passed
-                ? 'Assessment Passed — Interview Stage Unlocked'
+                ? 'Assessment Passed — Results Ready'
                 : 'Assessment Completed — Results Ready';
             $candidateMessage = $passed
-                ? "Congratulations! You passed the skills assessment for {$application->position_applied_for} with a score of {$scoredMarks}/{$totalMarks} ({$percentage}%). HR will schedule your interview next."
+                ? "Congratulations! You passed the skills assessment for {$application->position_applied_for} with a score of {$scoredMarks}/{$totalMarks} ({$percentage}%). HR will review your results and prepare your offer next."
                 : "You completed the skills assessment for {$application->position_applied_for} with a score of {$scoredMarks}/{$totalMarks} ({$percentage}%). Open your Candidate Portal to review your results and next steps.";
 
             PortalNotification::notifyCandidate(
@@ -290,8 +290,8 @@ class AssessmentEngineService
                 $candidateHeadline,
                 $candidateMessage,
                 $passed ? 'success' : 'info',
-                route('portal.dashboard', ['step' => $passed ? 3 : 2]),
-                actionLabel: $passed ? 'View Interview Stage' : 'View Assessment Results',
+                route('portal.dashboard', ['step' => 3]),
+                actionLabel: 'View Assessment Results',
                 emailDetails: [
                     'Score' => "{$scoredMarks} / {$totalMarks} ({$percentage}%)",
                     'Result' => $passed ? 'Passed' : 'Did Not Pass',

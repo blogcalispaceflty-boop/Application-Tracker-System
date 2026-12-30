@@ -1,0 +1,1282 @@
+/* ==========================================================================
+   Digital Onboarding Paper Forms (US-Letter 816 x 1056 px @ 96dpi)
+   ========================================================================== */
+
+.ob-desk {
+    background-color: #e2e8f0;
+    color: #0f172a;
+}
+
+.ob-paper {
+    position: relative;
+    width: 816px;
+    min-height: 1056px;
+    background-color: #ffffff;
+    color: #111111;
+    margin: 0 auto 24px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+    border: 1px solid #cbd5e1;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.ob-paper * {
+    box-sizing: border-box;
+}
+
+.ob-line {
+    display: inline-flex;
+    align-items: flex-end;
+    border-bottom: 1px solid #222222;
+    min-height: 20px;
+    vertical-align: bottom;
+    position: relative;
+}
+
+.ob-line-bare {
+    border-bottom-color: transparent;
+}
+
+.ob-line-error {
+    border-bottom: 1.5px solid #e11d48;
+}
+
+.ob-paper .ob-input,
+.ob-paper .ob-ink {
+    width: 100%;
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    color: #1d4ed8;
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 18px;
+    padding: 0 4px 1px;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ob-paper .ob-input:focus {
+    background: rgba(29, 78, 216, 0.06);
+}
+
+.ob-paper .ob-input::placeholder {
+    color: #94a3b8;
+    font-weight: 400;
+    font-family: inherit;
+}
+
+.ob-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ob-check-editable {
+    cursor: pointer;
+}
+
+.ob-paper .ob-box {
+    width: 13px;
+    height: 13px;
+    border: 1.4px solid #222222;
+    background-color: #ffffff;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #1d4ed8;
+    font-size: 13px;
+    font-weight: 900;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.ob-paper .ob-box:enabled {
+    cursor: pointer;
+}
+
+.ob-paper .ob-box:enabled:hover {
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.2);
+}
+
+.ob-paper .ob-box-error {
+    border-color: #e11d48;
+}
+
+.ob-sign {
+    min-height: 34px;
+}
+
+.ob-sign-btn {
+    border: 0;
+    background: transparent;
+    padding: 0 4px;
+    display: block;
+    height: 34px;
+}
+
+.ob-sign-btn:enabled {
+    cursor: pointer;
+}
+
+.ob-sign-img {
+    height: 34px;
+    max-width: 240px;
+    object-fit: contain;
+    /* Re-colour the drawn black signature to blue pen ink */
+    filter: brightness(0) saturate(100%) invert(22%) sepia(93%) saturate(3018%)
+        hue-rotate(222deg) brightness(89%) contrast(97%);
+}
+
+.ob-sign-tag {
+    margin: 0 4px 3px;
+    border: 1px dashed #64748b;
+    background: #f8fafc;
+    color: #334155;
+    font: 600 11px/1 system-ui, sans-serif;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+}
+
+.ob-sign-tag:hover {
+    background: #eef2ff;
+    border-color: #1d4ed8;
+    color: #1d4ed8;
+}
+
+.ob-req {
+    color: #e11d48;
+    font-weight: 700;
+    margin-left: 2px;
+    font-family: system-ui, sans-serif;
+}
+
+.ob-field-err {
+    position: absolute;
+    left: 2px;
+    top: calc(100% + 1px);
+    color: #e11d48;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.ob-group-err {
+    display: block;
+    margin-top: 2px;
+    color: #e11d48;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.ob-paper-has-cert {
+    padding-bottom: 84px !important;
+}
+
+.ob-cert-footer {
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    bottom: 18px;
+}
+
+.ob-cert {
+    padding: 7px 10px;
+    border-radius: 6px;
+    background-color: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+    font-size: 9.5px;
+    color: #166534;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.ob-cert-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    word-break: break-all;
+}
+
+/* ==========================================================================
+   Personal Data Sheet
+   ========================================================================== */
+
+.pds {
+    font-family: 'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    color: #2b2b2b;
+    padding-top: 88px;
+}
+
+.pds-banner {
+    margin-left: 240px;
+    width: 542px;
+    height: 42px;
+    background: linear-gradient(180deg, #7a7a7a 0%, #5a5a5a 55%, #4d4d4d 100%);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 62px;
+}
+
+.pds-banner span {
+    color: #ffffff;
+    font-size: 29px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+}
+
+.pds-box {
+    margin-left: 73px;
+    width: 683px;
+    border: 1.4px solid #333333;
+    padding: 8px 12px 14px 12px;
+}
+
+.pds-print {
+    font-size: 9.5px;
+    letter-spacing: 0.2px;
+}
+
+.pds-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    margin-top: 13px;
+    min-height: 22px;
+}
+
+.pds-inline {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.pds-label {
+    font-size: 11.5px;
+    white-space: nowrap;
+    padding-bottom: 2px;
+}
+
+.pds-text {
+    font-size: 12px;
+    line-height: 1.45;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.pds-small {
+    font-size: 10.5px;
+}
+
+.pds-grow {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pds-two {
+    display: flex;
+    justify-content: space-between;
+}
+
+.pds-col-left {
+    width: 318px;
+}
+
+.pds-col-right {
+    width: 330px;
+}
+
+.pds-row > .pds-col-left,
+.pds-row > .pds-col-right {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.pds-h1 {
+    font-size: 19px;
+    color: #333333;
+    line-height: 1.1;
+}
+
+.pds-h2 {
+    font-size: 14px;
+    color: #333333;
+    margin-top: 4px;
+}
+
+.pds-ml {
+    margin-left: 6px;
+}
+
+.pds-ml-lg {
+    margin-left: 26px;
+}
+
+.pds-ml-xl {
+    margin-left: 60px;
+}
+
+.pds-locales-head {
+    display: flex;
+    justify-content: space-around;
+    font-size: 12.5px;
+    margin-top: 10px;
+    padding-left: 6px;
+}
+
+.pds-locales-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.pds-locales-row > .ob-line {
+    width: 152px;
+}
+
+.pds-framed {
+    border: 1.3px solid #333333;
+    padding: 4px 8px 6px;
+    font-size: 11.5px;
+}
+
+.pds-marital {
+    display: flex;
+    gap: 14px;
+}
+
+.pds-marital-grid {
+    display: grid;
+    grid-template-columns: 112px 110px;
+    row-gap: 4px;
+    font-size: 12px;
+}
+
+.pds-race-grid {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    row-gap: 3px;
+    column-gap: 6px;
+    font-size: 11.5px;
+    padding-left: 14px;
+    margin-top: 2px;
+}
+
+.pds-sign-box {
+    margin-top: 18px;
+    border: 1.3px solid #333333;
+    padding: 8px 10px 6px;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.pds-sign-box .pds-label {
+    font-size: 12.5px;
+}
+
+/* ==========================================================================
+   Driver & Vehicle Information
+   ========================================================================== */
+
+.dvi {
+    font-family: 'Century Schoolbook', 'New Century Schoolbook', 'TeX Gyre Schola',
+        'Bookman Old Style', Georgia, serif;
+    color: #1a1a1a;
+    padding: 120px 108px 60px 104px;
+}
+
+.dvi-title {
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    margin: 0;
+    letter-spacing: 0.2px;
+}
+
+.dvi-rule {
+    border-top: 1.6px solid #1a1a1a;
+}
+
+.dvi-section {
+    margin-top: 22px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.dvi-section,
+.dvi-underline {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.dvi-dash {
+    text-decoration: none;
+    display: inline-block;
+    margin-left: 2px;
+}
+
+.dvi-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    margin-top: 14px;
+}
+
+.dvi-label {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    padding-bottom: 1px;
+}
+
+.dvi-grow {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.dvi-name {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.dvi-name > div {
+    display: flex;
+    flex-direction: column;
+}
+
+.dvi-name .ob-line {
+    width: 100%;
+}
+
+.dvi-caption {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.dvi-para {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.32;
+    text-align: justify;
+    margin: 14px 0 0;
+}
+
+/* ==========================================================================
+   Meal and Rest Period Policy
+   ========================================================================== */
+
+.mrp {
+    font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
+    color: #111111;
+    padding: 132px 100px 60px 104px;
+}
+
+.mrp-ic {
+    padding-top: 112px;
+}
+
+.mrp-title {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    margin: 0 0 26px;
+}
+
+.mrp-para {
+    font-size: 15.2px;
+    line-height: 1.98;
+    text-indent: 48px;
+    text-align: justify;
+    margin: 0;
+}
+
+.mrp-ic .mrp-para {
+    font-size: 14.6px;
+    line-height: 1.86;
+    margin-bottom: 6px;
+}
+
+.mrp-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.mrp-label {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    padding-bottom: 1px;
+}
+
+.mrp-rev {
+    margin-top: 22px;
+    font-size: 13px;
+}
+
+/* ==========================================================================
+   Melrose (4444 N. 7th Avenue LLC) — Independent Contractor Agreement
+   ========================================================================== */
+
+.ml-ic {
+    font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
+    color: #111111;
+    padding: 86px 94px 96px 94px;
+    font-size: 14.5px;
+    line-height: 1.46;
+}
+
+.ml-ic-title {
+    text-align: center;
+    font-size: 15.5px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    margin: 0 0 18px;
+}
+
+.ml-ic-p {
+    text-indent: 46px;
+    text-align: justify;
+    margin: 0 0 12px;
+}
+
+.ml-ic-noindent {
+    text-indent: 0;
+}
+
+.ml-ic-sec {
+    font-size: 14.5px;
+    font-weight: 700;
+    margin: 16px 0 10px;
+    padding-left: 46px;
+    display: flex;
+    gap: 24px;
+}
+
+.ml-ic-sub {
+    display: inline-block;
+    width: 28px;
+}
+
+.ml-ic-bullets {
+    margin: 8px 0 12px 72px;
+    padding: 0;
+    list-style-type: circle;
+}
+
+.ml-ic-bullets > li {
+    margin-bottom: 3px;
+}
+
+.ml-ic-subbullets {
+    margin: 3px 0 4px 34px;
+    padding: 0;
+    list-style-type: square;
+}
+
+.ml-ic-subbullets > li {
+    margin-bottom: 2px;
+}
+
+.ml-ic-notice {
+    margin: 12px 0 16px 86px;
+}
+
+.ml-ic-notice-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 14px;
+}
+
+.ml-ic-notice-row p {
+    margin: 0 0 8px;
+}
+
+.ml-ic-notice-letter {
+    width: 22px;
+    flex-shrink: 0;
+}
+
+.ml-ic-addr {
+    margin-top: 4px;
+    line-height: 1.4;
+}
+
+.ml-ic-field-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.ml-ic-sig-block {
+    margin-top: 38px;
+}
+
+.ml-ic-sig-org {
+    margin-left: 310px;
+    font-size: 14.5px;
+    font-weight: 700;
+    margin-bottom: 24px;
+}
+
+.ml-ic-sig-row {
+    display: flex;
+    align-items: flex-end;
+    margin-top: 8px;
+}
+
+.ml-ic-sig-lbl {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ml-ic-sig-sub {
+    margin-left: 310px;
+    margin-top: 6px;
+}
+
+.ml-ic-footer {
+    position: absolute;
+    left: 94px;
+    right: 94px;
+    bottom: 66px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: #111111;
+}
+
+.ob-paper-has-cert .ml-ic-footer {
+    bottom: 84px;
+}
+
+/* ==========================================================================
+   Melrose (4444 N. 7th Avenue LLC) — Memorandums (Yearly & Policy)
+   ========================================================================== */
+
+.ml-memo {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    color: #111111;
+    padding: 58px 86px 96px 86px;
+    font-size: 13.5px;
+    line-height: 1.46;
+}
+
+.ml-memo-head {
+    text-align: center;
+    margin-bottom: 14px;
+}
+
+.ml-memo-head h1 {
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: 0.3px;
+}
+
+.ml-memo-head p {
+    margin: 2px 0;
+    font-size: 13px;
+}
+
+.ml-memo-head h2 {
+    margin: 10px 0 0;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.ml-memo-meta {
+    margin-top: 12px;
+    font-size: 13.5px;
+}
+
+.ml-memo-meta > div {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    margin-bottom: 7px;
+}
+
+.ml-memo-rule {
+    border-top: 1.8px solid #111111;
+    margin: 6px 0 16px;
+}
+
+.ml-policy-list {
+    margin: 0 0 22px;
+    padding-left: 36px;
+}
+
+.ml-policy-list > li {
+    margin-bottom: 16px;
+    text-align: justify;
+    padding-left: 8px;
+}
+
+.ml-memo-closing p {
+    margin: 14px 0;
+}
+
+.ml-memo-sig {
+    margin-top: 22px;
+    margin-left: 26px;
+}
+
+.ml-memo-sig-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.ml-memo-sig-lbl {
+    font-size: 13.5px;
+    white-space: nowrap;
+}
+
+.ml-memo-foot {
+    position: absolute;
+    left: 86px;
+    bottom: 58px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9.5px;
+    color: #222222;
+}
+
+.ob-paper-has-cert .ml-memo-foot {
+    bottom: 84px;
+}
+
+.ml-ym-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 13px;
+}
+
+.ml-ym-num {
+    width: 24px;
+    flex-shrink: 0;
+    text-align: right;
+    padding-top: 2px;
+}
+
+.ml-ym-body {
+    flex: 1;
+    text-align: justify;
+}
+
+.ml-ym-cont {
+    margin: 0 0 16px 34px;
+    text-align: justify;
+}
+
+.ml-ym-sub {
+    margin: 8px 0 2px 34px;
+    line-height: 1.5;
+}
+
+.ml-ym-months {
+    margin: 10px 0 6px 104px;
+    line-height: 1.42;
+}
+
+.ml-ym-alpha {
+    margin: 6px 0 4px 36px;
+    padding-left: 16px;
+    list-style-type: lower-alpha;
+}
+
+.ml-ym-alpha > li {
+    margin-bottom: 3px;
+}
+
+.ml-ym-steps-head {
+    margin: 10px 0 6px;
+}
+
+.ml-ym-roman {
+    margin: 4px 0 4px 36px;
+    padding-left: 16px;
+    list-style-type: lower-roman;
+}
+
+.ml-ym-roman > li {
+    margin-bottom: 4px;
+}
+
+.ml-ym-comments {
+    margin-top: 20px;
+}
+
+.ml-ym-rule {
+    border-bottom: 1px solid #222222;
+    height: 22px;
+}
+
+/* ==========================================================================
+   IRS Form W-9 (Rev. October 2018)
+   ========================================================================== */
+
+.w9 {
+    font-family: Helvetica, Arial, sans-serif;
+    color: #111111;
+    padding: 32px 42px 86px 42px;
+    font-size: 9.5px;
+    line-height: 1.3;
+}
+
+.w9-header {
+    display: grid;
+    grid-template-columns: 122px 1fr 122px;
+    border-bottom: 2px solid #111111;
+    padding-bottom: 4px;
+}
+
+.w9-head-left {
+    border-right: 1px solid #111111;
+    padding-right: 8px;
+}
+
+.w9-form-num {
+    font-size: 10px;
+    line-height: 1;
+}
+
+.w9-form-num strong {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+}
+
+.w9-rev {
+    font-size: 8.5px;
+    margin-top: 2px;
+}
+
+.w9-dept {
+    font-size: 8px;
+    line-height: 1.2;
+    margin-top: 2px;
+}
+
+.w9-head-mid {
+    border-right: 1px solid #111111;
+    padding: 2px 10px 0;
+    text-align: center;
+}
+
+.w9-head-mid h1 {
+    font-size: 16.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 0;
+}
+
+.w9-head-mid p {
+    font-size: 9.5px;
+    font-weight: 700;
+    margin: 6px 0 0;
+}
+
+.w9-head-right {
+    padding: 12px 0 0 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.w9-body-grid {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    border-bottom: 1.5px solid #111111;
+}
+
+.w9-side-note {
+    border-right: 1px solid #111111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 0;
+}
+
+.w9-side-note span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 9px;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.w9-cell {
+    border-bottom: 1px solid #111111;
+    padding: 3px 6px 4px;
+    min-height: 36px;
+}
+
+.w9-lbl {
+    font-size: 8.8px;
+    line-height: 1.25;
+    margin-bottom: 2px;
+}
+
+.w9-split-34 {
+    display: grid;
+    grid-template-columns: 1fr 164px;
+    border-bottom: 1px solid #111111;
+}
+
+.w9-line3 {
+    border-right: 1px solid #111111;
+    border-bottom: 0;
+}
+
+.w9-line4 {
+    border-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.w9-class-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 9px;
+}
+
+.w9-llc-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 8.8px;
+}
+
+.w9-note {
+    font-size: 8px;
+    line-height: 1.24;
+    margin: 4px 0 4px 20px;
+    color: #222222;
+}
+
+.w9-other-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 8.8px;
+}
+
+.w9-exempt-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 8.5px;
+    margin-top: 6px;
+}
+
+.w9-fatca-note {
+    font-size: 7.5px;
+    font-style: italic;
+    margin-top: 6px;
+}
+
+.w9-split-56 {
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    border-bottom: 1px solid #111111;
+}
+
+.w9-left-56 {
+    border-right: 1px solid #111111;
+}
+
+.w9-left-56 .w9-cell:last-child,
+.w9-requester {
+    border-bottom: 0;
+}
+
+.w9-part-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-top: 1.5px solid #111111;
+    border-bottom: 1.5px solid #111111;
+    margin-top: 8px;
+}
+
+.w9-part-tag {
+    background: #111111;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 10px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.w9-part-title {
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.w9-part1 {
+    display: grid;
+    grid-template-columns: 1fr 226px;
+    gap: 14px;
+    padding: 6px 0 8px;
+}
+
+.w9-part1-text p {
+    margin: 0;
+    font-size: 9.2px;
+    line-height: 1.32;
+}
+
+.w9-tin-label {
+    font-size: 9px;
+    font-weight: 700;
+    border: 1px solid #111111;
+    border-bottom: 0;
+    padding: 2px 6px;
+}
+
+.w9-tin-or {
+    font-size: 10px;
+    font-weight: 800;
+    margin: 4px 0 2px;
+}
+
+.w9-tin-wrap {
+    position: relative;
+}
+
+.w9-tin-boxes {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border: 1px solid #111111;
+    height: 28px;
+    background: #ffffff;
+}
+
+.w9-tin-error {
+    border-color: #e11d48;
+}
+
+.w9-tin-group {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    flex: 1;
+}
+
+.w9-tin-dash {
+    padding: 0 3px;
+    font-weight: 800;
+    font-size: 12px;
+}
+
+.w9-tin-cell {
+    flex: 1;
+    height: 100%;
+    border-right: 1px solid #666666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1d4ed8;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.w9-tin-group:last-child .w9-tin-cell:last-child {
+    border-right: 0;
+}
+
+.w9-tin-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: text;
+}
+
+.w9-tin-overlay:focus {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid #1d4ed8;
+    color: #1d4ed8;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 0 8px;
+    outline: none;
+}
+
+.w9-cert {
+    padding: 5px 0 6px;
+    font-size: 9px;
+    line-height: 1.32;
+}
+
+.w9-cert p {
+    margin: 0 0 3px;
+}
+
+.w9-cert ol {
+    margin: 0 0 4px;
+    padding-left: 16px;
+}
+
+.w9-cert li {
+    margin-bottom: 2px;
+}
+
+.w9-cert-inst {
+    margin-top: 4px !important;
+}
+
+.w9-sign-bar {
+    display: grid;
+    grid-template-columns: 52px 74px 1fr 44px 140px;
+    align-items: center;
+    border-top: 1.5px solid #111111;
+    border-bottom: 1.5px solid #111111;
+    min-height: 40px;
+}
+
+.w9-sign-here {
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.05;
+    border-right: 1px solid #111111;
+    padding: 4px 4px 4px 0;
+}
+
+.w9-sign-lbl {
+    font-size: 8.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    padding: 0 6px;
+}
+
+.w9-sign-area {
+    padding: 2px 6px;
+}
+
+.w9-sign-date-lbl {
+    font-size: 9px;
+    font-weight: 700;
+    text-align: right;
+    padding-right: 4px;
+}
+
+.w9-sign-date {
+    padding: 2px 4px;
+}
+
+.w9-inst-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    padding-top: 8px;
+    font-size: 8.6px;
+    line-height: 1.28;
+}
+
+.w9-inst-grid h3 {
+    font-size: 14px;
+    font-weight: 800;
+    margin: 0 0 4px;
+}
+
+.w9-inst-grid h4 {
+    font-size: 11px;
+    font-weight: 800;
+    margin: 6px 0 3px;
+}
+
+.w9-inst-grid p {
+    margin: 0 0 3px;
+}
+
+.w9-foot {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid #111111;
+    margin-top: 6px;
+    padding-top: 3px;
+    font-size: 8.5px;
+}
+
+/* ==========================================================================
+   Print
+   ========================================================================== */
+
+@page {
+    size: letter portrait;
+    margin: 0;
+}
+
+@media print {
+    .ob-desk {
+        background: #ffffff !important;
+        padding: 0 !important;
+    }
+
+    .ob-no-print {
+        display: none !important;
+    }
+
+    .ob-paper {
+        box-shadow: none;
+        border: 0;
+        margin: 0;
+        page-break-after: always;
+        break-after: page;
+    }
+
+    .ob-sign-tag,
+    .ob-req,
+    .ob-field-err,
+    .ob-group-err {
+        display: none !important;
+    }
+
+    .ob-paper .ob-input:focus {
+        background: transparent;
+    }
+}
+

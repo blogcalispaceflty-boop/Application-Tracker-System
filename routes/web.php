@@ -5,6 +5,7 @@ use App\Http\Controllers\AtsDashboardController;
 use App\Http\Controllers\CandidatePortalController;
 use App\Http\Controllers\EmployeeManagementController;
 use App\Http\Controllers\EmploymentApplicationController;
+use App\Http\Controllers\OnboardingFormController;
 use App\Http\Controllers\UserManagementController;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -63,6 +64,8 @@ Route::middleware(['auth'])->prefix('portal')->name('portal.')->group(function (
     Route::get('offer-letters/{offer:ulid}/logo', [CandidatePortalController::class, 'showOfferLogo'])->name('offers.logo');
     Route::get('offer-letters/{offer:ulid}/attachment', [CandidatePortalController::class, 'viewOfferAttachment'])->name('offers.attachment');
     Route::get('offer-letters/{offer:ulid}/document', [CandidatePortalController::class, 'printOfferLetter'])->name('offers.document');
+    Route::get('onboarding-forms/{formKey}', [OnboardingFormController::class, 'portalShow'])->name('onboarding-forms.show');
+    Route::post('onboarding-forms/{formKey}', [OnboardingFormController::class, 'portalSave'])->name('onboarding-forms.save');
 });
 
 Route::middleware(['auth', 'verified', 'can:access-ats'])->group(function () {
@@ -99,6 +102,9 @@ Route::middleware(['auth', 'verified', 'can:access-ats'])->group(function () {
     Route::post('applications/{application:ulid}/offer-letter', [AtsDashboardController::class, 'storeOfferLetter'])->name('ats.offer-letter.store');
     Route::patch('applications/{application:ulid}/required-documents', [AtsDashboardController::class, 'updateRequiredDocuments'])->name('ats.applications.required-documents');
     Route::post('applications/{application:ulid}/onboarding-reminder', [AtsDashboardController::class, 'sendOnboardingReminder'])->name('ats.applications.onboarding-reminder');
+    Route::get('applications/{application:ulid}/onboarding-forms/{formKey}', [OnboardingFormController::class, 'staffShow'])->name('ats.onboarding-forms.show');
+    Route::post('applications/{application:ulid}/onboarding-forms/{formKey}/employer-sign', [OnboardingFormController::class, 'staffEmployerSign'])->name('ats.onboarding-forms.employer-sign');
+    Route::patch('applications/{application:ulid}/onboarding-forms/{formKey}/status', [OnboardingFormController::class, 'staffUpdateStatus'])->name('ats.onboarding-forms.status');
     Route::patch('interviews/{interview:ulid}/evaluate', [AtsDashboardController::class, 'evaluateInterview'])->name('ats.interviews.evaluate');
     Route::patch('documents/{document:ulid}/status', [AtsDashboardController::class, 'updateDocumentStatus'])->name('ats.documents.status');
     Route::get('interviews/{application:ulid?}', [AtsDashboardController::class, 'interviews'])->name('ats.interviews');

@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Application;
+use App\Models\Interview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +49,21 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * The assessment link unlocks only after an interview is completed with a Hire recommendation.
+ */
+function completedHireInterviewFor(Application $application): Interview
+{
+    return $application->interviews()->create([
+        'interview_type' => 'in_person',
+        'scheduled_at' => now()->subDay(),
+        'location_or_link' => 'Leasing Office',
+        'interviewer_name' => 'Hiring Manager',
+        'status' => 'completed',
+        'rating' => 4,
+        'recommendation' => 'hire',
+        'evaluated_at' => now(),
+    ]);
 }

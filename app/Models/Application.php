@@ -9,13 +9,13 @@ use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -94,6 +94,7 @@ use Illuminate\Support\Str;
     'offer_approved_by_candidate_at',
     'offer_signature',
     'required_documents',
+    'onboarding_packet',
     'signature_ip',
     'signature_user_agent',
     'acknowledgment_hash',
@@ -205,17 +206,39 @@ class Application extends Model
         return $this->hasMany(CandidateDocument::class)->latest()->orderByDesc('id');
     }
 
+    /**
+     * @return HasMany<OnboardingFormSubmission, $this>
+     */
+    public function onboardingFormSubmissions(): HasMany
+    {
+        return $this->hasMany(OnboardingFormSubmission::class);
+    }
+
     /** @return list<string> */
     public function onboardingDocumentTypes(): array
     {
-        return array_values($this->required_documents ?: self::DEFAULT_ONBOARDING_DOCUMENTS);
+        return array_values($this->required_documents ?? []);
     }
 
-    /** @return Collection<int, CandidateDocument> */
+    /**
+     * Latest record per required document — uploaded files and signed digital forms alike.
+     * Unsigned digital-form drafts are not counted.
+     *
+     * @return Collection<int, CandidateDocument|OnboardingFormSubmission>
+     */
     public function latestRequiredDocuments(): Collection
     {
-        return $this->candidateDocuments
-            ->whereIn('document_type', $this->onboardingDocumentTypes())
+        $requiredTypes = $this->onboardingDocumentTypes();
+
+        $signedForms = $this->onboardingFormSubmissions
+            ->where('status', '!=', OnboardingFormSubmission::STATUS_DRAFT)
+            ->whereIn('document_type', $requiredTypes);
+
+        $uploads = $this->candidateDocuments
+            ->whereIn('document_type', $requiredTypes)
+            ->whereNotIn('document_type', $signedForms->pluck('document_type')->all());
+
+        return collect([...$signedForms->all(), ...$uploads->all()])
             ->unique('document_type')
             ->values();
     }
@@ -233,13 +256,34 @@ class Application extends Model
             $blockers[] = 'The candidate must sign the offer.';
         }
 
+        $requiredTypes = $this->onboardingDocumentTypes();
+
+        if ($requiredTypes === []) {
+            $blockers[] = 'Select and send the required onboarding documents.';
+
+            return $blockers;
+        }
+
         $verified = $this->latestRequiredDocuments()->where('status', 'verified')->pluck('document_type')->all();
 
-        foreach (array_diff($this->onboardingDocumentTypes(), $verified) as $type) {
+        foreach (array_diff($requiredTypes, $verified) as $type) {
             $blockers[] = "Verify {$type}.";
         }
 
         return $blockers;
+    }
+
+    /**
+     * Hiring order is Application → Interview → Assessment → Offer: the skills assessment unlocks
+     * only once the latest interview is completed with a Hire / Strong Hire recommendation.
+     */
+    public function hasClearedInterview(): bool
+    {
+        $latestInterview = $this->interviews->first();
+
+        return $latestInterview !== null
+            && $latestInterview->status === 'completed'
+            && in_array($latestInterview->recommendation, ['hire', 'strong_hire'], true);
     }
 
     public function isClosed(): bool
