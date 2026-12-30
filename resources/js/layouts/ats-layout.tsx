@@ -468,6 +468,24 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                         />
                     </a>
                     <Link
+                        href="/interviews"
+                        className={navItemClass(isPrefix('/interviews'))}
+                    >
+                        {isPrefix('/interviews') && activeAccentBar}
+                        <span className="flex items-center gap-2.5">
+                            <Inbox
+                                className="h-4 w-4 text-slate-400 group-hover:text-white"
+                                aria-hidden="true"
+                            />
+                            <span>Applications</span>
+                        </span>
+                        <NavBadge
+                            count={liveCounts.new_applications}
+                            highlight={liveCounts.new_applications > 0}
+                            title={`${liveCounts.new_applications} new application(s) awaiting review · ${liveCounts.interview_pending} interview(s) scheduled`}
+                        />
+                    </Link>
+                    <Link
                         href="/assessments"
                         className={navItemClass(isPrefix('/assessments'))}
                     >
@@ -486,24 +504,6 @@ function LiquidGlassAtsLayout({ children }: PropsWithChildren) {
                             }
                             highlight={liveCounts.assessment_completed > 0}
                             title={`${liveCounts.assessment_pending} awaiting candidate · ${liveCounts.assessment_completed} completed, ready for review`}
-                        />
-                    </Link>
-                    <Link
-                        href="/interviews"
-                        className={navItemClass(isPrefix('/interviews'))}
-                    >
-                        {isPrefix('/interviews') && activeAccentBar}
-                        <span className="flex items-center gap-2.5">
-                            <Inbox
-                                className="h-4 w-4 text-slate-400 group-hover:text-white"
-                                aria-hidden="true"
-                            />
-                            <span>Applications</span>
-                        </span>
-                        <NavBadge
-                            count={liveCounts.new_applications}
-                            highlight={liveCounts.new_applications > 0}
-                            title={`${liveCounts.new_applications} new application(s) awaiting review · ${liveCounts.interview_pending} interview(s) scheduled`}
                         />
                     </Link>
                     <Link

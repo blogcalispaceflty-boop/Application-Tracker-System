@@ -23,7 +23,13 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const isCandidate = auth.user.role === 'candidate';
 
     return (
-        <div className="min-h-full">
+        <div
+            className={
+                isCandidate
+                    ? 'ats-page ats-canvas min-h-screen text-slate-900 dark:text-slate-100'
+                    : 'min-h-full'
+            }
+        >
             <AtsHeroBanner
                 title="Account Settings"
                 subtitle="Manage your profile, password, and display preferences."

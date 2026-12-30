@@ -29,10 +29,10 @@ class EmploymentApplicationController extends Controller
                 'employment_type' => $req['employment_type'],
                 'compensation_range' => $req['compensation_range'],
                 'requires_driving' => $req['requires_driving'],
-                'property_name' => $req['property']['name'] ?? null,
-                'property_location' => $req['property'] !== null
+                'property_name' => $req['property_name'] ?? ($req['property']['name'] ?? null),
+                'property_location' => $req['property_location'] ?? ($req['property'] !== null
                     ? "{$req['property']['city']}, {$req['property']['state']}"
-                    : null,
+                    : null),
             ],
         )->values()->all();
 

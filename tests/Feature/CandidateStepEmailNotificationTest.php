@@ -108,6 +108,10 @@ test('candidate receives email notifications across assessment, interview, offer
     Mail::assertSent(CandidateStepNotificationMail::class, function (CandidateStepNotificationMail $mail): bool {
         return $mail->hasTo('jordan.candidate@example.com')
             && $mail->headline === 'Official Offer Letter Ready to Sign'
+            && $mail->actionLabel === 'Log In & Sign Offer Letter'
+            && str_contains($mail->body, 'log in')
+            && str_contains($mail->actionUrl, 'step=4')
+            && ($mail->details['Portal Login Email'] ?? null) === 'jordan.candidate@example.com'
             && ($mail->details['Compensation'] ?? null) === '$26/hour';
     });
 

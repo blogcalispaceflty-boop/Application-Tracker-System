@@ -163,7 +163,7 @@ export function SignaturePad({
                     type="button"
                     onClick={clear}
                     disabled={disabled || !hasInk}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/10 dark:hover:text-white"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
                 >
                     <Eraser className="h-3 w-3" aria-hidden="true" />
                     Clear
@@ -171,12 +171,13 @@ export function SignaturePad({
             </div>
 
             <div
+                data-signature-surface=""
                 className={`relative overflow-hidden rounded-xl border-2 border-dashed bg-white ${
                     error
                         ? 'border-rose-400'
                         : hasInk
                           ? 'border-emerald-400'
-                          : 'border-slate-300'
+                          : 'border-slate-300 dark:border-slate-500'
                 } ${disabled ? 'opacity-60' : ''}`}
             >
                 <canvas
@@ -204,7 +205,9 @@ export function SignaturePad({
             </div>
 
             {error && (
-                <p className="text-xs font-medium text-rose-600">{error}</p>
+                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {error}
+                </p>
             )}
         </div>
     );

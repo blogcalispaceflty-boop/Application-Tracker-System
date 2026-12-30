@@ -536,17 +536,17 @@ export default function CandidatePortalDashboard({
         },
         {
             id: 2,
+            title: 'Interview',
+            icon: Calendar,
+            unlocked: steps.interview_unlocked,
+            done: steps.assessment_unlocked || steps.offer_unlocked,
+        },
+        {
+            id: 3,
             title: 'Assessment',
             icon: ClipboardCheck,
             unlocked: steps.assessment_unlocked,
             done: steps.assessment_passed,
-        },
-        {
-            id: 3,
-            title: 'Interview',
-            icon: Calendar,
-            unlocked: steps.interview_unlocked,
-            done: steps.offer_unlocked,
         },
         {
             id: 4,
@@ -587,7 +587,7 @@ export default function CandidatePortalDashboard({
     }, [activeStep, highestUnlockedStep, visibleStepTiles.length]);
 
     return (
-        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-16 text-slate-900 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12] dark:text-slate-100">
+        <div className="ats-page relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-16 text-slate-900 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12] dark:text-slate-100">
             <Head title="Candidate Portal — ApplicantTrack ATS" />
 
             {/* Subtle Ambient Accent Glows (Matches /apply) */}
@@ -1416,8 +1416,9 @@ export default function CandidatePortalDashboard({
                                         </div>
                                     </div>
 
-                                    {steps.assessment_unlocked &&
-                                    !steps.assessment_passed ? (
+                                    {steps.interview_unlocked &&
+                                    !steps.assessment_unlocked &&
+                                    !steps.offer_unlocked ? (
                                         <div className="flex justify-end border-t border-slate-100 pt-5">
                                             <button
                                                 type="button"
@@ -1428,16 +1429,31 @@ export default function CandidatePortalDashboard({
                                                 }}
                                                 className="inline-flex h-11 items-center gap-2 rounded-xl px-6 text-xs font-bold text-white shadow-md transition hover:opacity-95"
                                             >
+                                                Continue to Interview
+                                                <ArrowRight className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    ) : steps.assessment_unlocked &&
+                                      !steps.assessment_passed ? (
+                                        <div className="flex justify-end border-t border-slate-100 pt-5">
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveStep(3)}
+                                                style={{
+                                                    backgroundColor:
+                                                        'var(--ats-accent, #2563EB)',
+                                                }}
+                                                className="inline-flex h-11 items-center gap-2 rounded-xl px-6 text-xs font-bold text-white shadow-md transition hover:opacity-95"
+                                            >
                                                 Continue to Assessment
                                                 <ArrowRight className="h-4 w-4" />
                                             </button>
                                         </div>
-                                    ) : steps.assessment_passed &&
-                                      highestUnlockedStep > 2 ? (
+                                    ) : highestUnlockedStep > 1 ? (
                                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
                                             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
                                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                                Skills Assessment Completed
+                                                Application Approved
                                             </span>
                                             <button
                                                 type="button"
@@ -1460,13 +1476,13 @@ export default function CandidatePortalDashboard({
                                 </div>
                             )}
 
-                            {/* STEP 2: PROCTORED SKILLS ASSESSMENT */}
-                            {safeActiveStep === 2 && (
+                            {/* STEP 3: PROCTORED SKILLS ASSESSMENT */}
+                            {safeActiveStep === 3 && (
                                 <div className="space-y-6">
                                     <div className="flex flex-wrap items-start justify-between gap-4">
                                         <div>
                                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
-                                                Step 2 · Role-Matched Skills
+                                                Step 3 · Role-Matched Skills
                                                 Assessment
                                             </span>
                                             <h2 className="mt-2.5 text-xl font-extrabold text-slate-900">
@@ -1602,19 +1618,20 @@ export default function CandidatePortalDashboard({
                                                     assessmentConfig.bank_ready
                                                 }
                                                 interviewUnlocked={
-                                                    steps.interview_unlocked
+                                                    steps.offer_unlocked
                                                 }
+                                                nextStepLabel="Continue to Offer Letter"
                                                 onRetake={handleStartAssessment}
                                                 onContinueToInterview={() =>
-                                                    setActiveStep(3)
+                                                    setActiveStep(4)
                                                 }
                                             />
                                         )}
                                 </div>
                             )}
 
-                            {/* STEP 3: INTERVIEW & SELECTION */}
-                            {safeActiveStep === 3 && (
+                            {/* STEP 2: INTERVIEW & SELECTION */}
+                            {safeActiveStep === 2 && (
                                 <div className="space-y-6">
                                     {!steps.interview_unlocked ? (
                                         <div className="py-8 text-center">
@@ -1622,12 +1639,12 @@ export default function CandidatePortalDashboard({
                                                 <Lock className="h-7 w-7" />
                                             </div>
                                             <h2 className="mt-4 text-xl font-extrabold text-slate-900">
-                                                Step 3 Locked
+                                                Step 2 Locked
                                             </h2>
                                             <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
-                                                Complete and pass Step 2 (Skills
-                                                Assessment) to unlock your
-                                                In-Person Office Visit or Online
+                                                Once HR approves your
+                                                application, your In-Person
+                                                Office Visit or Online
                                                 Video Interview.
                                             </p>
                                         </div>
@@ -1726,7 +1743,7 @@ export default function CandidatePortalDashboard({
                                                                     : 'Join your online video interview using the secure meeting link below.'}
                                                     </p>
                                                 </div>
-                                                {steps.offer_unlocked && (
+                                                {steps.offer_unlocked ? (
                                                     <button
                                                         type="button"
                                                         onClick={() =>
@@ -1741,7 +1758,22 @@ export default function CandidatePortalDashboard({
                                                         Open Offer Letter
                                                         <ArrowRight className="h-4 w-4" />
                                                     </button>
-                                                )}
+                                                ) : steps.assessment_unlocked ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setActiveStep(3)
+                                                        }
+                                                        style={{
+                                                            backgroundColor:
+                                                                'var(--ats-accent, #2563EB)',
+                                                        }}
+                                                        className="inline-flex h-10 items-center gap-2 rounded-xl px-5 text-xs font-bold text-white shadow-md"
+                                                    >
+                                                        Continue to Assessment
+                                                        <ArrowRight className="h-4 w-4" />
+                                                    </button>
+                                                ) : null}
                                             </div>
 
                                             {(application?.status ===
@@ -1919,14 +1951,18 @@ export default function CandidatePortalDashboard({
                                             <h2 className="mt-4 text-xl font-extrabold text-slate-900">
                                                 {steps.offer_unlocked
                                                     ? 'Interview Cleared!'
-                                                    : 'Passed Assessment — Awaiting Interview Schedule'}
+                                                    : steps.assessment_unlocked
+                                                      ? 'Interview Cleared — Proceed to Assessment'
+                                                      : 'Application Approved — Awaiting Interview Schedule'}
                                             </h2>
                                             <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
                                                 {steps.offer_unlocked
                                                     ? 'Congratulations! You cleared the interview stage and your Employment Offer is ready in Step 4.'
-                                                    : 'Congratulations on passing your assessment! HR will schedule your In-Person Office Visit or Online Video Interview shortly and notify you here in real time.'}
+                                                    : steps.assessment_unlocked
+                                                      ? 'Your skills assessment is now unlocked in Step 3. Complete it to move forward to your offer.'
+                                                      : 'HR will schedule your In-Person Office Visit or Online Video Interview shortly and notify you here in real time.'}
                                             </p>
-                                            {steps.offer_unlocked && (
+                                            {steps.offer_unlocked ? (
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -1941,7 +1977,22 @@ export default function CandidatePortalDashboard({
                                                     Open Offer Letter
                                                     <ArrowRight className="h-4 w-4" />
                                                 </button>
-                                            )}
+                                            ) : steps.assessment_unlocked ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setActiveStep(3)
+                                                    }
+                                                    style={{
+                                                        backgroundColor:
+                                                            'var(--ats-accent, #2563EB)',
+                                                    }}
+                                                    className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl px-6 text-xs font-bold text-white shadow-md"
+                                                >
+                                                    Continue to Assessment
+                                                    <ArrowRight className="h-4 w-4" />
+                                                </button>
+                                            ) : null}
                                         </div>
                                     )}
                                 </div>
@@ -2193,11 +2244,12 @@ export default function CandidatePortalDashboard({
                                                         </p>
                                                         {offerLetter.hr_signature_data && (
                                                             <img
+                                                                data-signature-surface=""
                                                                 src={
                                                                     offerLetter.hr_signature_data
                                                                 }
                                                                 alt="Employer signature"
-                                                                className="mt-1 h-12 object-contain"
+                                                                className="mt-1 h-12 rounded-md bg-white object-contain p-1"
                                                             />
                                                         )}
                                                         <p className="mt-1 font-serif text-xl text-slate-900 italic">
@@ -2254,7 +2306,10 @@ export default function CandidatePortalDashboard({
                                                         </button>
                                                     </div>
                                                     {offerLetter?.signature_data && (
-                                                            <div className="inline-block rounded-xl border border-emerald-200 bg-white p-2.5">
+                                                            <div
+                                                                data-signature-surface=""
+                                                                className="inline-block rounded-xl border border-emerald-200 bg-white p-2.5"
+                                                            >
                                                                 <img
                                                                     src={
                                                                         offerLetter.signature_data

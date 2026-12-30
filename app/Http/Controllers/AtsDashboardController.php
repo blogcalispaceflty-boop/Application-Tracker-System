@@ -250,8 +250,8 @@ class AtsDashboardController extends Controller
         };
 
         $targetStep = match ($newStage) {
-            ApplicationStage::Assessment => 2,
-            ApplicationStage::Interview => 3,
+            ApplicationStage::Interview => 2,
+            ApplicationStage::Assessment => 3,
             ApplicationStage::Onboarding => 5,
             ApplicationStage::ActiveEmployee => 6,
             default => 1,
@@ -414,41 +414,60 @@ class AtsDashboardController extends Controller
 
     public function jobOpenings(): Response
     {
-        $requisitions = JobRequisition::query()
-            ->with('property')
+        $requisitionModels = JobRequisition::query()
+            ->with(['property', 'properties'])
             ->withCount('applications')
             ->latest()
-            ->get()
-            ->map(fn (JobRequisition $req): array => [
-                'id' => $req->id,
-                'ulid' => $req->ulid,
-                'property_id' => $req->property_id,
-                'code' => $req->code,
-                'title' => $req->title,
-                'department' => $req->department,
-                'employment_type' => $req->employment_type,
-                'compensation_range' => $req->compensation_range ?? 'Competitive',
-                'status' => $req->status,
-                'requires_driving' => $req->requires_driving,
-                'publish_to_portals' => $req->publish_to_portals,
-                'description' => $req->description ?? '',
-                'applications_count' => $req->applications_count,
-                'property_name' => $req->property->name ?? 'Corporate',
-                'property_location' => $req->property !== null
-                    ? "{$req->property->city}, {$req->property->state}"
-                    : 'Los Angeles, CA',
-                'apply_url' => route('apply.create', ['requisition' => $req->code]),
-                'pipeline_url' => route('dashboard', ['requisition_id' => $req->id]),
-            ])
+            ->get();
+
+        $requisitionCountsByProperty = [];
+        $openRequisitionCountsByProperty = [];
+
+        $requisitions = $requisitionModels
+            ->map(function (JobRequisition $req) use (&$requisitionCountsByProperty, &$openRequisitionCountsByProperty): array {
+                $assignedProperties = $req->assignedProperties();
+                $propertyIds = $assignedProperties->pluck('id')->map(fn (mixed $id): int => (int) $id)->values()->all();
+
+                foreach ($propertyIds as $pid) {
+                    $requisitionCountsByProperty[$pid] = ($requisitionCountsByProperty[$pid] ?? 0) + 1;
+                    if ($req->status === 'open') {
+                        $openRequisitionCountsByProperty[$pid] = ($openRequisitionCountsByProperty[$pid] ?? 0) + 1;
+                    }
+                }
+
+                return [
+                    'id' => $req->id,
+                    'ulid' => $req->ulid,
+                    'property_id' => $req->property_id,
+                    'property_ids' => $propertyIds,
+                    'properties' => $assignedProperties->map(fn (Property $property): array => [
+                        'id' => $property->id,
+                        'name' => $property->name,
+                        'code' => $property->code,
+                        'city' => $property->city,
+                        'state' => $property->state,
+                    ])->values()->all(),
+                    'code' => $req->code,
+                    'title' => $req->title,
+                    'department' => $req->department,
+                    'employment_type' => $req->employment_type,
+                    'compensation_range' => $req->compensation_range ?? 'Competitive',
+                    'status' => $req->status,
+                    'requires_driving' => $req->requires_driving,
+                    'publish_to_portals' => $req->publish_to_portals,
+                    'description' => $req->description ?? '',
+                    'applications_count' => $req->applications_count,
+                    'property_name' => $req->propertyDisplayName(),
+                    'property_location' => $req->propertyLocationSummary(),
+                    'apply_url' => route('apply.create', ['requisition' => $req->code]),
+                    'pipeline_url' => route('dashboard', ['requisition_id' => $req->id]),
+                ];
+            })
             ->values()
             ->all();
 
         $properties = Property::query()
-            ->withCount([
-                'requisitions',
-                'requisitions as open_requisitions_count' => fn ($query) => $query->where('status', 'open'),
-                'applications',
-            ])
+            ->withCount('applications')
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->get()
@@ -465,8 +484,8 @@ class AtsDashboardController extends Controller
                 'image_url' => $property->image_path !== null
                     ? route('ats.properties.image', ['property' => $property->id])
                     : null,
-                'requisitions_count' => (int) $property->requisitions_count,
-                'open_requisitions_count' => (int) $property->open_requisitions_count,
+                'requisitions_count' => (int) ($requisitionCountsByProperty[$property->id] ?? 0),
+                'open_requisitions_count' => (int) ($openRequisitionCountsByProperty[$property->id] ?? 0),
                 'applications_count' => (int) $property->applications_count,
             ])
             ->values()
@@ -482,7 +501,9 @@ class AtsDashboardController extends Controller
     public function storeJobOpening(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'property_id' => ['required', 'integer', 'exists:properties,id'],
+            'property_id' => ['required_without:property_ids', 'nullable', 'integer', 'exists:properties,id'],
+            'property_ids' => ['required_without:property_id', 'array', 'min:1'],
+            'property_ids.*' => ['integer', 'exists:properties,id'],
             'title' => ['required', 'string', 'max:150'],
             'department' => ['required', 'string', 'max:100'],
             'employment_type' => ['required', 'string', 'max:64'],
@@ -492,6 +513,22 @@ class AtsDashboardController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $propertyIds = collect($validated['property_ids'] ?? [])
+            ->map(fn (mixed $id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values();
+
+        if ($propertyIds->isEmpty() && ! empty($validated['property_id'])) {
+            $propertyIds = collect([(int) $validated['property_id']]);
+        }
+
+        if ($propertyIds->isEmpty()) {
+            throw ValidationException::withMessages([
+                'property_ids' => 'Please select at least one property.',
+            ]);
+        }
+
         $nextNumber = JobRequisition::query()->count() + 1;
         $code = sprintf('REQ-%s-%03d', now()->format('Y'), $nextNumber);
 
@@ -500,8 +537,8 @@ class AtsDashboardController extends Controller
             $code = sprintf('REQ-%s-%03d', now()->format('Y'), $nextNumber);
         }
 
-        JobRequisition::query()->create([
-            'property_id' => (int) $validated['property_id'],
+        $requisition = JobRequisition::query()->create([
+            'property_id' => (int) $propertyIds->first(),
             'title' => (string) $validated['title'],
             'code' => $code,
             'department' => (string) $validated['department'],
@@ -513,8 +550,12 @@ class AtsDashboardController extends Controller
             'description' => $validated['description'] ?? null,
         ]);
 
+        $requisition->properties()->sync($propertyIds->all());
+
         $this->cacheService->invalidateRequisitionLookups();
-        $this->cacheService->invalidateApplicationMetrics((int) $validated['property_id']);
+        foreach ($propertyIds as $pid) {
+            $this->cacheService->invalidateApplicationMetrics($pid);
+        }
 
         return back();
     }
@@ -522,7 +563,9 @@ class AtsDashboardController extends Controller
     public function updateJobOpening(Request $request, JobRequisition $requisition): RedirectResponse
     {
         $validated = $request->validate([
-            'property_id' => ['required', 'integer', 'exists:properties,id'],
+            'property_id' => ['required_without:property_ids', 'nullable', 'integer', 'exists:properties,id'],
+            'property_ids' => ['required_without:property_id', 'array', 'min:1'],
+            'property_ids.*' => ['integer', 'exists:properties,id'],
             'title' => ['required', 'string', 'max:150'],
             'department' => ['required', 'string', 'max:100'],
             'employment_type' => ['required', 'string', 'max:64'],
@@ -532,10 +575,26 @@ class AtsDashboardController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $previousPropertyId = $requisition->property_id;
+        $propertyIds = collect($validated['property_ids'] ?? [])
+            ->map(fn (mixed $id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values();
+
+        if ($propertyIds->isEmpty() && ! empty($validated['property_id'])) {
+            $propertyIds = collect([(int) $validated['property_id']]);
+        }
+
+        if ($propertyIds->isEmpty()) {
+            throw ValidationException::withMessages([
+                'property_ids' => 'Please select at least one property.',
+            ]);
+        }
+
+        $previousPropertyIds = $requisition->assignedProperties()->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
 
         $requisition->update([
-            'property_id' => (int) $validated['property_id'],
+            'property_id' => (int) $propertyIds->first(),
             'title' => (string) $validated['title'],
             'department' => (string) $validated['department'],
             'employment_type' => (string) $validated['employment_type'],
@@ -545,10 +604,11 @@ class AtsDashboardController extends Controller
             'description' => $validated['description'] ?? null,
         ]);
 
+        $requisition->properties()->sync($propertyIds->all());
+
         $this->cacheService->invalidateRequisitionLookups();
-        $this->cacheService->invalidateApplicationMetrics((int) $validated['property_id']);
-        if ($previousPropertyId !== (int) $validated['property_id']) {
-            $this->cacheService->invalidateApplicationMetrics($previousPropertyId);
+        foreach (array_unique(array_merge($previousPropertyIds, $propertyIds->all())) as $pid) {
+            $this->cacheService->invalidateApplicationMetrics((int) $pid);
         }
 
         return back();
@@ -560,18 +620,22 @@ class AtsDashboardController extends Controller
         $requisition->update(['status' => $newStatus]);
 
         $this->cacheService->invalidateRequisitionLookups();
-        $this->cacheService->invalidateApplicationMetrics($requisition->property_id);
+        foreach ($requisition->assignedProperties()->pluck('id') as $pid) {
+            $this->cacheService->invalidateApplicationMetrics((int) $pid);
+        }
 
         return back();
     }
 
     public function destroyJobOpening(JobRequisition $requisition): RedirectResponse
     {
-        $propertyId = $requisition->property_id;
+        $propertyIds = $requisition->assignedProperties()->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
         $requisition->delete();
 
         $this->cacheService->invalidateRequisitionLookups();
-        $this->cacheService->invalidateApplicationMetrics($propertyId);
+        foreach ($propertyIds as $pid) {
+            $this->cacheService->invalidateApplicationMetrics($pid);
+        }
 
         return back();
     }
@@ -1189,7 +1253,13 @@ class AtsDashboardController extends Controller
                 ],
             );
 
-            if ($application->user_id === null && ($application->portal_invite_expires_at === null || $application->portal_invite_expires_at->isPast())) {
+            if (
+                $application->user_id === null && (
+                    $application->portal_invite_token === null
+                    || $application->portal_invite_expires_at === null
+                    || $application->portal_invite_expires_at->isPast()
+                )
+            ) {
                 $application->portal_invite_token = Str::random(64);
                 $application->portal_invite_expires_at = now()->addDays(7);
             }
@@ -1215,18 +1285,26 @@ class AtsDashboardController extends Controller
                 'user_agent' => $request->userAgent(),
             ]);
 
-            $offerActionUrl = $application->user_id === null && $application->portal_invite_token !== null
+            $needsPortalSetup = $application->user_id === null && $application->portal_invite_token !== null;
+            $offerActionUrl = $needsPortalSetup
                 ? route('portal.setup-password', ['token' => $application->portal_invite_token])
                 : route('portal.dashboard', ['step' => 4]);
+
+            $portalLoginEmail = trim((string) ($application->user?->email ?: $application->candidate?->email ?: ''));
 
             PortalNotification::notifyCandidate(
                 $application,
                 'Official Offer Letter Ready to Sign',
-                "Your official Employment Offer Letter for {$offer->position_title} ({$offer->compensation}) is ready in your Candidate Portal. Review and digitally sign it to unlock onboarding.",
+                $needsPortalSetup
+                    ? "Congratulations! Your official Employment Offer Letter for {$offer->position_title} ({$offer->compensation}) is ready. Use the button below to set your Candidate Portal password, log in, and digitally sign your offer letter to unlock onboarding."
+                    : "Congratulations! Your official Employment Offer Letter for {$offer->position_title} ({$offer->compensation}) is ready. Please log in to your Candidate Portal to review and digitally sign your offer letter to unlock onboarding.",
                 'offer',
                 $offerActionUrl,
-                actionLabel: 'Review & Sign Offer Letter',
+                actionLabel: $needsPortalSetup
+                    ? 'Activate Portal & Sign Offer Letter'
+                    : 'Log In & Sign Offer Letter',
                 emailDetails: array_filter([
+                    'Portal Login Email' => $portalLoginEmail,
                     'Compensation' => (string) $offer->compensation,
                     'Pay Frequency' => (string) $offer->pay_frequency,
                     'Employment Type' => (string) $offer->employment_type,
@@ -1400,7 +1478,7 @@ class AtsDashboardController extends Controller
 
     public function destroyProperty(Property $property): RedirectResponse
     {
-        if ($property->requisitions()->exists()) {
+        if ($property->requisitions()->exists() || $property->assignedRequisitions()->exists()) {
             throw ValidationException::withMessages([
                 'property' => 'Cannot delete a property that still has job openings. Delete or reassign its openings first, or disable the property instead.',
             ]);

@@ -6,6 +6,7 @@ use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -40,6 +41,17 @@ class Property extends Model
     public function requisitions(): HasMany
     {
         return $this->hasMany(JobRequisition::class);
+    }
+
+    /**
+     * Requisitions assigned to this property via the multi-property pivot table.
+     *
+     * @return BelongsToMany<JobRequisition, $this>
+     */
+    public function assignedRequisitions(): BelongsToMany
+    {
+        return $this->belongsToMany(JobRequisition::class, 'job_requisition_property')
+            ->withTimestamps();
     }
 
     /**

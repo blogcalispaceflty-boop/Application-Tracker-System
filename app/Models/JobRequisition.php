@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -69,6 +71,62 @@ class JobRequisition extends Model
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);
+    }
+
+    /**
+     * All properties where this requisition operates (supports multi-property roles).
+     *
+     * @return BelongsToMany<Property, $this>
+     */
+    public function properties(): BelongsToMany
+    {
+        return $this->belongsToMany(Property::class, 'job_requisition_property')
+            ->withTimestamps()
+            ->orderBy('name');
+    }
+
+    /**
+     * Returns all assigned properties, falling back to the primary property if pivot is empty.
+     *
+     * @return Collection<int, Property>
+     */
+    public function assignedProperties(): Collection
+    {
+        $assigned = $this->relationLoaded('properties')
+            ? $this->properties
+            : $this->properties()->get();
+
+        if ($assigned->isNotEmpty()) {
+            return $assigned->values();
+        }
+
+        if ($this->property !== null) {
+            return collect([$this->property]);
+        }
+
+        return collect();
+    }
+
+    public function propertyDisplayName(): string
+    {
+        $names = $this->assignedProperties()
+            ->pluck('name')
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $names->isNotEmpty() ? $names->implode(', ') : 'Corporate';
+    }
+
+    public function propertyLocationSummary(): string
+    {
+        $locations = $this->assignedProperties()
+            ->map(fn (Property $property): string => trim("{$property->city}, {$property->state}", ', '))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $locations->isNotEmpty() ? $locations->implode(' · ') : 'Los Angeles, CA';
     }
 
     /**

@@ -436,7 +436,7 @@ export default function EmploymentApplication({
     const errorList = Object.entries(errors);
 
     return (
-        <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-28 text-slate-900 sm:pb-14">
+        <div className="ats-page relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 pb-28 text-slate-900 sm:pb-14 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12] dark:text-slate-100">
             <Head title={`Employment Application — ${companyName}`} />
 
             {/* Subtle Ambient Accent Glows */}

@@ -386,12 +386,12 @@ test('hr can schedule an interview and prepare an offer after a 5-star evaluatio
         'property_id' => $property->id,
         'user_id' => $candidateUser->id,
         'position_applied_for' => 'Leasing Specialist',
-        'stage' => ApplicationStage::Assessment,
+        'stage' => ApplicationStage::Screening,
         'status' => ApplicationStatus::InProgress,
         'source_portal' => 'direct',
     ]);
 
-    // 1. Before HR enables Interview, Step 3 is locked on Candidate Portal
+    // 1. Before HR enables Interview, Step 2 is locked on Candidate Portal
     $this->actingAs($candidateUser)
         ->get('/portal')
         ->assertOk()

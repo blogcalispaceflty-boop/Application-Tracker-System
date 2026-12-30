@@ -56,7 +56,7 @@ export default function SetupPassword({
     };
 
     return (
-        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 px-4 py-10 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12]">
+        <div className="ats-page relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 px-4 py-10 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12]">
             <Head title="Candidate Portal Setup — ApplicantTrack ATS" />
 
             {/* Ambient colour glows */}

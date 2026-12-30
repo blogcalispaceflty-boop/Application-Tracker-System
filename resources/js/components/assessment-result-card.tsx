@@ -37,6 +37,7 @@ interface AssessmentResultCardProps {
     position?: string;
     bankReady?: boolean;
     interviewUnlocked?: boolean;
+    nextStepLabel?: string;
     onRetake?: () => void;
     onContinueToInterview?: () => void;
 }
@@ -47,6 +48,7 @@ export function AssessmentResultCard({
     position,
     bankReady = true,
     interviewUnlocked = false,
+    nextStepLabel = 'Continue to Offer Letter',
     onRetake,
     onContinueToInterview,
 }: AssessmentResultCardProps) {
@@ -204,7 +206,7 @@ export function AssessmentResultCard({
                             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-xs font-bold text-white shadow-md shadow-emerald-600/25 transition hover:-translate-y-0.5 hover:bg-emerald-700"
                         >
                             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-                            Continue to Interview
+                            {nextStepLabel}
                             <ArrowRight className="h-4 w-4" />
                         </button>
                     )}

@@ -1,1 +1,0 @@
-import{l as e}from"./app-D2VC6j_q.js";var t=e(`ChevronUp`,[[`path`,{d:`m18 15-6-6-6 6`,key:`153udz`}]]);export{t};

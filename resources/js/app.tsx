@@ -83,7 +83,7 @@ async function resolveDualPage(name: string): Promise<ResolvedComponent> {
 }
 
 function ActiveToaster() {
-    const { glassMode } = useAtsTheme();
+    const { glassMode, mode } = useAtsTheme();
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -95,7 +95,13 @@ function ActiveToaster() {
     }
 
     if (!glassMode) {
-        return <Toaster position="bottom-right" richColors />;
+        return (
+            <Toaster
+                position="bottom-right"
+                richColors
+                theme={mode === 'light' ? 'light' : 'dark'}
+            />
+        );
     }
 
     return (

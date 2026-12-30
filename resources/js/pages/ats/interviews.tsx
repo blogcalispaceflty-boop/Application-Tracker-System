@@ -2039,7 +2039,7 @@ export default function Interviews({
                                                     }
                                                     className="h-9 rounded-xl text-xs font-semibold"
                                                 >
-                                                    Next: Assessment
+                                                    Next: Interview
                                                 </Button>
                                             </>
                                         ) : currentRank >= 2 ? (
@@ -2060,7 +2060,7 @@ export default function Interviews({
                                                     }
                                                     className="h-9 rounded-xl text-xs font-semibold"
                                                 >
-                                                    Next: Assessment
+                                                    Next: Interview
                                                 </Button>
                                             </>
                                         ) : (
@@ -2174,6 +2174,7 @@ export default function Interviews({
                                             <div className="mt-2 space-y-1.5">
                                                 {candidate.applicant_signature_data && (
                                                     <img
+                                                        data-signature-surface=""
                                                         src={
                                                             candidate.applicant_signature_data
                                                         }
@@ -2442,11 +2443,11 @@ export default function Interviews({
                                                         type="button"
                                                         size="sm"
                                                         onClick={() =>
-                                                            setActiveStageTab(3)
+                                                            setActiveStageTab(4)
                                                         }
                                                         className="h-9 rounded-xl bg-[#0B3B49] text-xs font-semibold text-white hover:bg-[#082c36]"
                                                     >
-                                                        Next: Interview →
+                                                        Next: Offer &amp; Sign →
                                                     </Button>
                                                 )}
                                                 {!candidate.assessment
@@ -3395,7 +3396,10 @@ export default function Interviews({
                                                         ?.signature_type === 'drawn' &&
                                                         candidate.offer_letter
                                                             .signature_data && (
-                                                            <div className="rounded-lg border border-emerald-200/80 bg-white p-2">
+                                                            <div
+                                                                data-signature-surface=""
+                                                                className="rounded-lg border border-emerald-200/80 bg-white p-2"
+                                                            >
                                                                 <img
                                                                     src={
                                                                         candidate
@@ -4701,6 +4705,7 @@ export default function Interviews({
                                         !offerHrSignature && (
                                             <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
                                                 <img
+                                                    data-signature-surface=""
                                                     src={
                                                         candidate.offer_letter
                                                             .hr_signature_data
@@ -4851,6 +4856,7 @@ export default function Interviews({
                                                 candidate.offer_letter
                                                     ?.hr_signature_data) && (
                                                 <img
+                                                    data-signature-surface=""
                                                     src={
                                                         offerHrSignature ??
                                                         candidate.offer_letter
@@ -4858,7 +4864,7 @@ export default function Interviews({
                                                         undefined
                                                     }
                                                     alt="HR signature"
-                                                    className="mb-1 max-h-10 w-auto object-contain"
+                                                    className="mb-1 max-h-10 w-auto rounded-md bg-white object-contain p-1"
                                                 />
                                             )}
                                             <p className="font-serif text-sm text-slate-900 italic">

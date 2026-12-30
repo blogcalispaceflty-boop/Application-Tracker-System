@@ -130,3 +130,63 @@ test('staff can edit, toggle, and delete a job opening', function (): void {
 
     expect(JobRequisition::query()->find($req->id))->toBeNull();
 });
+
+test('staff can assign multiple properties to a job opening and both properties reflect it', function (): void {
+    $hr = User::factory()->create(['role' => 'hr']);
+    $p1 = Property::factory()->create(['name' => 'Alpha Court', 'city' => 'Los Angeles', 'state' => 'CA']);
+    $p2 = Property::factory()->create(['name' => 'Sunset Villas', 'city' => 'Santa Monica', 'state' => 'CA']);
+    $p3 = Property::factory()->create(['name' => 'Harbor Point', 'city' => 'Long Beach', 'state' => 'CA']);
+
+    $this->actingAs($hr)
+        ->post('/job-openings', [
+            'property_ids' => [$p1->id, $p2->id],
+            'title' => 'Regional Property Manager',
+            'department' => 'Property Management',
+            'employment_type' => 'Full-time',
+            'compensation_range' => '85000/year',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $req = JobRequisition::query()->where('title', 'Regional Property Manager')->firstOrFail();
+    expect($req->property_id)->toBe($p1->id)
+        ->and($req->properties()->pluck('properties.id')->all())->toEqualCanonicalizing([$p1->id, $p2->id]);
+
+    // Both properties show the open requisition count on /job-openings
+    $this->actingAs($hr)
+        ->get('/job-openings')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('requisitions.0.property_ids', [$p1->id, $p2->id])
+            ->where('requisitions.0.property_name', 'Alpha Court, Sunset Villas')
+            ->where('properties.0.open_requisitions_count', 1)
+            ->where('properties.2.open_requisitions_count', 1)
+        );
+
+    // Secondary property cannot be deleted while attached to the opening
+    $this->actingAs($hr)
+        ->delete("/properties/{$p2->id}")
+        ->assertSessionHasErrors(['property']);
+
+    // Public screening form lists both properties on the opening
+    $this->get('/screening-form')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('requisitions.0.property_name', 'Alpha Court, Sunset Villas')
+        );
+
+    // Updating to a different pair of properties syncs cleanly
+    $this->actingAs($hr)
+        ->patch("/job-openings/{$req->ulid}", [
+            'property_ids' => [$p2->id, $p3->id],
+            'title' => 'Regional Property Manager',
+            'department' => 'Property Management',
+            'employment_type' => 'Full-time',
+            'compensation_range' => '90000/year',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($req->refresh()->property_id)->toBe($p2->id)
+        ->and($req->properties()->pluck('properties.id')->all())->toEqualCanonicalizing([$p2->id, $p3->id]);
+});

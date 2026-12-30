@@ -107,6 +107,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.145 0 0);
@@ -390,31 +391,31 @@
 }
 
 /* Whole-Page Theme Accent Integration (Light, Dark & AMOLED) */
-.ats-shell .bg-\[\#081726\],
-.ats-shell .bg-\[\#0B1F33\],
-.ats-shell .bg-\[\#0B3B49\] {
+:is(.ats-shell, .ats-page, [role='dialog']) .bg-\[\#081726\],
+:is(.ats-shell, .ats-page, [role='dialog']) .bg-\[\#0B1F33\],
+:is(.ats-shell, .ats-page, [role='dialog']) .bg-\[\#0B3B49\] {
     background-color: var(--ats-accent) !important;
     color: #ffffff !important;
 }
 
-.ats-shell .bg-\[\#081726\]:hover,
-.ats-shell .bg-\[\#0B1F33\]:hover,
-.ats-shell .bg-\[\#0B3B49\]:hover {
+:is(.ats-shell, .ats-page, [role='dialog']) .bg-\[\#081726\]:hover,
+:is(.ats-shell, .ats-page, [role='dialog']) .bg-\[\#0B1F33\]:hover,
+:is(.ats-shell, .ats-page, [role='dialog']) .bg-\[\#0B3B49\]:hover {
     filter: brightness(1.1);
 }
 
-.ats-shell .text-\[\#0369A1\] {
+:is(.ats-shell, .ats-page, [role='dialog']) .text-\[\#0369A1\] {
     color: var(--ats-accent) !important;
 }
 
-.ats-shell .border-\[\#0369A1\],
-.ats-shell .border-\[\#0B1F33\] {
+:is(.ats-shell, .ats-page, [role='dialog']) .border-\[\#0369A1\],
+:is(.ats-shell, .ats-page, [role='dialog']) .border-\[\#0B1F33\] {
     border-color: var(--ats-accent) !important;
 }
 
-.ats-shell input:focus,
-.ats-shell select:focus,
-.ats-shell textarea:focus {
+:is(.ats-shell, .ats-page, [role='dialog']) input:focus,
+:is(.ats-shell, .ats-page, [role='dialog']) select:focus,
+:is(.ats-shell, .ats-page, [role='dialog']) textarea:focus {
     border-color: var(--ats-accent) !important;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--ats-accent) 25%, transparent) !important;
 }
@@ -478,216 +479,285 @@
 }
 
 /* Comprehensive Dark & AMOLED Whole-Page + Dialog/Sheet Surface + Text + Badge Adaptation */
-.dark .ats-shell {
+.dark :is(.ats-shell, .ats-page) {
     background-color: var(--ats-canvas);
     color: #f1f5f9;
 }
 
+.dark.amoled .ats-page {
+    background-image: none !important;
+    background-color: #000000 !important;
+}
+
 .dark [role='dialog']:not([data-glass-popup]) {
-    background-color: var(--ats-surface) !important;
+    background-color: #0f172a !important;
     border-color: var(--ats-border) !important;
     color: #f1f5f9 !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .ats-surface,
-.dark :is(.ats-shell, [role='dialog']) .bg-white:not([data-glass-host]):not([data-glass-popup]),
-.dark :is(.ats-shell, [role='dialog']) .bg-white\/95:not([data-glass-host]):not([data-glass-popup]),
-.dark :is(.ats-shell, [role='dialog']) .bg-white\/90:not([data-glass-host]):not([data-glass-popup]),
-.dark :is(.ats-shell, [role='dialog']) .bg-white\/85:not([data-glass-host]):not([data-glass-popup]),
-.dark :is(.ats-shell, [role='dialog']) .bg-white\/80:not([data-glass-host]):not([data-glass-popup]),
-.dark :is(.ats-shell, [role='dialog']) .bg-white\/75:not([data-glass-host]):not([data-glass-popup]),
-.dark :is(.ats-shell, [role='dialog']) .bg-white\/70:not([data-glass-host]):not([data-glass-popup]) {
+.dark.amoled [role='dialog']:not([data-glass-popup]) {
+    background-color: #080a0f !important;
+}
+
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ats-surface,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-white:not([data-glass-host]):not([data-glass-popup]):not([data-signature-surface]),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-white\/95:not([data-glass-host]):not([data-glass-popup]):not([data-signature-surface]),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-white\/90:not([data-glass-host]):not([data-glass-popup]):not([data-signature-surface]),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-white\/85:not([data-glass-host]):not([data-glass-popup]):not([data-signature-surface]),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-white\/80:not([data-glass-host]):not([data-glass-popup]):not([data-signature-surface]),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-white\/75:not([data-glass-host]):not([data-glass-popup]):not([data-signature-surface]),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-white\/70:not([data-glass-host]):not([data-glass-popup]):not([data-signature-surface]) {
     background-color: var(--ats-surface) !important;
     border-color: var(--ats-border) !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/30,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/40,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/50,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/60,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/80,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-50\/90,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-100,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-100\/60,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-100\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-100\/80,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-200,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-200\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-slate-200\/80 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-50\/30,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-50\/40,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-50\/50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-50\/60,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-50\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-50\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-50\/90,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-100\/60,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-100\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-100\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-200\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-slate-200\/80 {
     background-color: var(--ats-surface-subtle) !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .hover\:bg-slate-50:hover,
-.dark :is(.ats-shell, [role='dialog']) .hover\:bg-slate-50\/70:hover,
-.dark :is(.ats-shell, [role='dialog']) .hover\:bg-slate-100:hover,
-.dark :is(.ats-shell, [role='dialog']) .hover\:bg-slate-100\/80:hover,
-.dark :is(.ats-shell, [role='dialog']) .hover\:bg-white:hover {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .hover\:bg-slate-50:hover,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .hover\:bg-slate-50\/70:hover,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .hover\:bg-slate-100:hover,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .hover\:bg-slate-100\/80:hover,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .hover\:bg-white:hover {
     background-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) thead tr {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) thead tr {
     background-color: var(--ats-surface-subtle) !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) tbody tr:hover {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) tbody tr:hover {
     background-color: color-mix(in srgb,
             var(--ats-accent) 10%,
             var(--ats-surface)) !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) input:not([data-glass-host] input):not([type='checkbox']):not([type='radio']),
-.dark :is(.ats-shell, [role='dialog']) select,
-.dark :is(.ats-shell, [role='dialog']) textarea {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) input:not([data-glass-host] input):not([type='checkbox']):not([type='radio']),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) select,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) textarea {
     background-color: var(--ats-surface-subtle) !important;
     border-color: var(--ats-border) !important;
     color: #f8fafc !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .bg-blue-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-blue-50\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-blue-50\/80,
-.dark :is(.ats-shell, [role='dialog']) .bg-blue-100,
-.dark :is(.ats-shell, [role='dialog']) .bg-sky-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-sky-50\/50,
-.dark :is(.ats-shell, [role='dialog']) .bg-sky-50\/60,
-.dark :is(.ats-shell, [role='dialog']) .bg-sky-50\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-sky-100,
-.dark :is(.ats-shell, [role='dialog']) .bg-cyan-50 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) input:not([data-glass-host] input):not([type='checkbox']):not([type='radio'])::placeholder,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) textarea::placeholder {
+    color: #94a3b8 !important;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill {
+    -webkit-text-fill-color: #f8fafc !important;
+    -webkit-box-shadow: 0 0 0 1000px #151e2e inset !important;
+    box-shadow: 0 0 0 1000px #151e2e inset !important;
+    caret-color: #f8fafc !important;
+}
+
+.dark.amoled input:-webkit-autofill,
+.dark.amoled input:-webkit-autofill:hover,
+.dark.amoled input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #111318 inset !important;
+    box-shadow: 0 0 0 1000px #111318 inset !important;
+}
+
+.dark select option,
+.dark select optgroup {
+    background-color: #0f172a;
+    color: #f8fafc;
+}
+
+.dark.amoled select option,
+.dark.amoled select optgroup {
+    background-color: #080a0f;
+    color: #f8fafc;
+}
+
+/* Preserve crisp light paper surface for e-signature pads & rendered dark-ink signature PNGs */
+.dark [data-signature-surface] {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+}
+
+.dark [data-signature-surface] .border-slate-300 {
+    border-color: #cbd5e1 !important;
+}
+
+.dark [data-signature-surface] .text-slate-400 {
+    color: #64748b !important;
+}
+
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-blue-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-blue-50\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-blue-50\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-blue-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-sky-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-sky-50\/50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-sky-50\/60,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-sky-50\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-sky-50\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-sky-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-cyan-50 {
     background-color: color-mix(in srgb,
             var(--ats-accent) 18%,
             transparent) !important;
     color: #bae6fd !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50\/40,
-.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50\/60,
-.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-emerald-50\/80,
-.dark :is(.ats-shell, [role='dialog']) .bg-emerald-100,
-.dark :is(.ats-shell, [role='dialog']) .bg-green-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-teal-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-teal-50\/70 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-emerald-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-emerald-50\/40,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-emerald-50\/60,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-emerald-50\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-emerald-50\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-emerald-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-green-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-teal-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-teal-50\/70 {
     background-color: rgba(16, 185, 129, 0.16) !important;
     color: #6ee7b7 !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .bg-amber-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-amber-50\/60,
-.dark :is(.ats-shell, [role='dialog']) .bg-amber-50\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-amber-50\/80,
-.dark :is(.ats-shell, [role='dialog']) .bg-amber-100,
-.dark :is(.ats-shell, [role='dialog']) .bg-yellow-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-orange-50 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-amber-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-amber-50\/60,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-amber-50\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-amber-50\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-amber-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-yellow-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-orange-50 {
     background-color: rgba(245, 158, 11, 0.16) !important;
     color: #fcd34d !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .bg-indigo-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-indigo-50\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-indigo-50\/80,
-.dark :is(.ats-shell, [role='dialog']) .bg-indigo-100,
-.dark :is(.ats-shell, [role='dialog']) .bg-violet-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-purple-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-purple-100 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-indigo-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-indigo-50\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-indigo-50\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-indigo-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-violet-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-purple-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-purple-100 {
     background-color: rgba(99, 102, 241, 0.18) !important;
     color: #c7d2fe !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .bg-rose-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-rose-50\/60,
-.dark :is(.ats-shell, [role='dialog']) .bg-rose-50\/70,
-.dark :is(.ats-shell, [role='dialog']) .bg-rose-100,
-.dark :is(.ats-shell, [role='dialog']) .bg-red-50,
-.dark :is(.ats-shell, [role='dialog']) .bg-red-100 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-rose-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-rose-50\/60,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-rose-50\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-rose-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-red-50,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .bg-red-100 {
     background-color: rgba(244, 63, 94, 0.16) !important;
     color: #fda4af !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .border-slate-100,
-.dark :is(.ats-shell, [role='dialog']) .border-slate-200,
-.dark :is(.ats-shell, [role='dialog']) .border-slate-200\/60,
-.dark :is(.ats-shell, [role='dialog']) .border-slate-200\/70,
-.dark :is(.ats-shell, [role='dialog']) .border-slate-200\/80,
-.dark :is(.ats-shell, [role='dialog']) .border-slate-300,
-.dark :is(.ats-shell, [role='dialog']) .border-blue-100,
-.dark :is(.ats-shell, [role='dialog']) .border-blue-200,
-.dark :is(.ats-shell, [role='dialog']) .border-sky-100,
-.dark :is(.ats-shell, [role='dialog']) .border-sky-200,
-.dark :is(.ats-shell, [role='dialog']) .border-cyan-200,
-.dark :is(.ats-shell, [role='dialog']) .border-emerald-100,
-.dark :is(.ats-shell, [role='dialog']) .border-emerald-200,
-.dark :is(.ats-shell, [role='dialog']) .border-amber-100,
-.dark :is(.ats-shell, [role='dialog']) .border-amber-200,
-.dark :is(.ats-shell, [role='dialog']) .border-indigo-200,
-.dark :is(.ats-shell, [role='dialog']) .border-violet-200,
-.dark :is(.ats-shell, [role='dialog']) .border-purple-200,
-.dark :is(.ats-shell, [role='dialog']) .border-rose-200,
-.dark :is(.ats-shell, [role='dialog']) .border-teal-200,
-.dark :is(.ats-shell, [role='dialog']) .ring-slate-200,
-.dark :is(.ats-shell, [role='dialog']) .ring-slate-200\/70,
-.dark :is(.ats-shell, [role='dialog']) .ring-blue-100,
-.dark :is(.ats-shell, [role='dialog']) .ring-sky-100,
-.dark :is(.ats-shell, [role='dialog']) .ring-emerald-100,
-.dark :is(.ats-shell, [role='dialog']) .ring-amber-100 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-slate-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-slate-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-slate-200\/60,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-slate-200\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-slate-200\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-slate-300:not([data-signature-surface]):not([data-signature-surface] *),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-blue-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-blue-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-sky-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-sky-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-cyan-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-emerald-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-emerald-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-emerald-200\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-amber-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-amber-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-indigo-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-violet-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-purple-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-rose-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .border-teal-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-slate-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-slate-200\/60,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-slate-200\/70,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-blue-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-sky-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-emerald-100,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-emerald-200,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-emerald-200\/80,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .ring-amber-100 {
     border-color: var(--ats-border) !important;
     --tw-ring-color: var(--ats-border) !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .divide-slate-100 > :not(:last-child),
-.dark :is(.ats-shell, [role='dialog']) .divide-slate-200 > :not(:last-child) {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .divide-slate-100 > :not(:last-child),
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .divide-slate-200 > :not(:last-child) {
     border-color: var(--ats-border) !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-slate-900,
-.dark :is(.ats-shell, [role='dialog']) .text-\[\#081726\],
-.dark :is(.ats-shell, [role='dialog']) .text-\[\#0B1F33\] {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-slate-900,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-\[\#081726\],
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-\[\#0B1F33\] {
     color: #f8fafc !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-slate-800,
-.dark :is(.ats-shell, [role='dialog']) .text-slate-700 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-slate-800,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-slate-700 {
     color: #e2e8f0 !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-slate-600,
-.dark :is(.ats-shell, [role='dialog']) .text-slate-500 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-slate-600,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-slate-500 {
     color: #cbd5e1 !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-slate-400 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-slate-400:not([data-signature-surface] *) {
     color: #94a3b8 !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-emerald-800,
-.dark :is(.ats-shell, [role='dialog']) .text-emerald-700 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-emerald-900,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-emerald-800,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-emerald-700 {
     color: #6ee7b7 !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-amber-800,
-.dark :is(.ats-shell, [role='dialog']) .text-amber-700 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-amber-900,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-amber-800,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-amber-700 {
     color: #fcd34d !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-blue-800,
-.dark :is(.ats-shell, [role='dialog']) .text-blue-700,
-.dark :is(.ats-shell, [role='dialog']) .text-sky-800,
-.dark :is(.ats-shell, [role='dialog']) .text-sky-700 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-blue-900,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-blue-800,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-blue-700,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-sky-900,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-sky-800,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-sky-700 {
     color: #7dd3fc !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-indigo-800,
-.dark :is(.ats-shell, [role='dialog']) .text-indigo-700,
-.dark :is(.ats-shell, [role='dialog']) .text-purple-800,
-.dark :is(.ats-shell, [role='dialog']) .text-purple-700,
-.dark :is(.ats-shell, [role='dialog']) .text-violet-700 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-indigo-900,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-indigo-800,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-indigo-700,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-purple-800,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-purple-700,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-violet-700 {
     color: #c7d2fe !important;
 }
 
-.dark :is(.ats-shell, [role='dialog']) .text-rose-800,
-.dark :is(.ats-shell, [role='dialog']) .text-rose-700 {
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-rose-900,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-rose-800,
+.dark :is(.ats-shell, .ats-page, [role='dialog']) .text-rose-700 {
     color: #fda4af !important;
 }
 

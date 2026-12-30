@@ -108,6 +108,6 @@ test('once a candidate passes, the invite link is disabled and retaking or re-in
     $this->actingAs($candidate)
         ->post('/portal/assessment/start')
         ->assertRedirect('/portal')
-        ->assertSessionHas('portal_step', 2)
+        ->assertSessionHas('portal_step', 3)
         ->assertSessionHasErrors(['assessment']);
 });

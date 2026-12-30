@@ -23,6 +23,7 @@ import { GlassFilterDropdown } from '@/components/glass-filter-dropdown';
 import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import { PropertyMultiSelect } from '@/components/property-multi-select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -42,10 +43,20 @@ import {
     GLASS_INPUT_OPTICS,
 } from '@/lib/liquid-glass-theme';
 
+interface RequisitionPropertySummary {
+    id: number;
+    name: string;
+    code: string;
+    city: string;
+    state: string;
+}
+
 interface RequisitionItem {
     id: number;
     ulid: string;
     property_id: number;
+    property_ids: number[];
+    properties: RequisitionPropertySummary[];
     code: string;
     title: string;
     department: string;
@@ -125,7 +136,7 @@ export default function JobOpenings({ requisitions, properties }: Props) {
     const [deleting, setDeleting] = useState(false);
 
     const form = useForm({
-        property_id: '' as number | '',
+        property_ids: [] as number[],
         title: '',
         department: 'Property Management',
         employment_type: '',
@@ -185,7 +196,10 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                 req.department.toLowerCase().includes(search.toLowerCase()) ||
                 req.property_name.toLowerCase().includes(search.toLowerCase());
             const matchesProperty =
-                !propertyFilter || String(req.property_id) === propertyFilter;
+                !propertyFilter ||
+                (req.property_ids?.length > 0
+                    ? req.property_ids.includes(Number(propertyFilter))
+                    : String(req.property_id) === propertyFilter);
             const matchesStatus =
                 statusFilter === 'all' ||
                 (statusFilter === 'open'
@@ -199,7 +213,7 @@ export default function JobOpenings({ requisitions, properties }: Props) {
     const openCreateModal = () => {
         setEditingReq(null);
         form.setData({
-            property_id: '' as number | '',
+            property_ids: [],
             title: '',
             department: 'Property Management',
             employment_type: '',
@@ -214,7 +228,10 @@ export default function JobOpenings({ requisitions, properties }: Props) {
     const openEditModal = (req: RequisitionItem) => {
         setEditingReq(req);
         form.setData({
-            property_id: req.property_id,
+            property_ids:
+                req.property_ids && req.property_ids.length > 0
+                    ? req.property_ids
+                    : [req.property_id],
             title: req.title,
             department: req.department,
             employment_type: req.employment_type,
@@ -231,8 +248,13 @@ export default function JobOpenings({ requisitions, properties }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (form.data.property_id === '' || form.data.employment_type === '') {
-            toast.error('Please select a property and employment type.');
+        if (
+            form.data.property_ids.length === 0 ||
+            form.data.employment_type === ''
+        ) {
+            toast.error(
+                'Please select at least one property and an employment type.',
+            );
             return;
         }
         if (editingReq) {
@@ -1386,7 +1408,10 @@ export default function JobOpenings({ requisitions, properties }: Props) {
 
             {/* Create / Edit Job Opening Modal */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="max-w-lg rounded-2xl">
+                <DialogContent
+                    onOpenAutoFocus={(e) => e.preventDefault()}
+                    className="max-w-lg rounded-2xl"
+                >
                     <DialogHeader>
                         <DialogTitle>
                             {editingReq
@@ -1402,7 +1427,7 @@ export default function JobOpenings({ requisitions, properties }: Props) {
 
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="space-y-1.5">
+                            <div className="space-y-1.5 sm:col-span-2">
                                 <Label htmlFor="req-title">
                                     Position Title{' '}
                                     <span
@@ -1422,9 +1447,9 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                                     placeholder="e.g. Property Manager"
                                 />
                             </div>
-                            <div className="space-y-1.5">
-                                <Label htmlFor="req-property">
-                                    Property / Location{' '}
+                            <div className="space-y-1.5 sm:col-span-2">
+                                <Label>
+                                    Properties / Locations{' '}
                                     <span
                                         className="text-rose-500"
                                         aria-hidden="true"
@@ -1432,30 +1457,19 @@ export default function JobOpenings({ requisitions, properties }: Props) {
                                         *
                                     </span>
                                 </Label>
-                                <select
-                                    id="req-property"
-                                    required
-                                    value={form.data.property_id}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'property_id',
-                                            e.target.value === ''
-                                                ? ''
-                                                : Number(e.target.value),
-                                        )
+                                <PropertyMultiSelect
+                                    properties={properties}
+                                    selectedIds={form.data.property_ids}
+                                    onChange={(nextIds) =>
+                                        form.setData('property_ids', nextIds)
                                     }
-                                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                                >
-                                    <option value="">
-                                        -- Select a property --
-                                    </option>
-                                    {properties.map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                            {p.name} ({p.city}, {p.state})
-                                            {!p.is_active ? ' (Inactive)' : ''}
-                                        </option>
-                                    ))}
-                                </select>
+                                    placeholder="Search & select one or more properties..."
+                                />
+                                <p className="text-[11px] text-slate-500">
+                                    Select one or more properties for roles that
+                                    cover multiple locations (e.g., managers
+                                    working across properties).
+                                </p>
                             </div>
                         </div>
 

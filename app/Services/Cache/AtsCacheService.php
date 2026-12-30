@@ -33,7 +33,10 @@ class AtsCacheService
                 $applicationsQuery = Application::query();
 
                 if ($propertyId !== null) {
-                    $requisitionsQuery->where('property_id', $propertyId);
+                    $requisitionsQuery->where(function ($query) use ($propertyId): void {
+                        $query->where('property_id', $propertyId)
+                            ->orWhereHas('properties', fn ($q) => $q->where('properties.id', $propertyId));
+                    });
                     $applicationsQuery->where('property_id', $propertyId);
                 }
 
@@ -107,34 +110,47 @@ class AtsCacheService
      */
     public function getOpenRequisitions(): array
     {
-        $key = $this->key('lookups:open_requisitions:v2');
+        $key = $this->key('lookups:open_requisitions:v3');
 
         return Cache::remember(
             $key,
             (int) config('ats.cache.lookup_ttl_seconds', 3600),
             fn (): array => JobRequisition::query()
-                ->with('property')
+                ->with(['property', 'properties'])
                 ->where('status', 'open')
                 ->orderBy('title')
                 ->get()
-                ->map(fn (JobRequisition $req): array => [
-                    'id' => $req->id,
-                    'ulid' => $req->ulid,
-                    'code' => $req->code,
-                    'title' => $req->title,
-                    'department' => $req->department,
-                    'employment_type' => $req->employment_type,
-                    'compensation_range' => $req->compensation_range,
-                    'requires_driving' => $req->requires_driving,
-                    'publish_to_portals' => $req->publish_to_portals,
-                    'description' => $req->description,
-                    'property' => $req->property !== null ? [
-                        'name' => $req->property->name,
-                        'code' => $req->property->code,
-                        'city' => $req->property->city,
-                        'state' => $req->property->state,
-                    ] : null,
-                ])
+                ->map(function (JobRequisition $req): array {
+                    $assigned = $req->assignedProperties();
+
+                    return [
+                        'id' => $req->id,
+                        'ulid' => $req->ulid,
+                        'code' => $req->code,
+                        'title' => $req->title,
+                        'department' => $req->department,
+                        'employment_type' => $req->employment_type,
+                        'compensation_range' => $req->compensation_range,
+                        'requires_driving' => $req->requires_driving,
+                        'publish_to_portals' => $req->publish_to_portals,
+                        'description' => $req->description,
+                        'property_name' => $req->propertyDisplayName(),
+                        'property_location' => $req->propertyLocationSummary(),
+                        'properties' => $assigned->map(fn ($property): array => [
+                            'id' => $property->id,
+                            'name' => $property->name,
+                            'code' => $property->code,
+                            'city' => $property->city,
+                            'state' => $property->state,
+                        ])->values()->all(),
+                        'property' => $req->property !== null ? [
+                            'name' => $req->property->name,
+                            'code' => $req->property->code,
+                            'city' => $req->property->city,
+                            'state' => $req->property->state,
+                        ] : null,
+                    ];
+                })
                 ->values()
                 ->all(),
         );
@@ -152,6 +168,7 @@ class AtsCacheService
     public function invalidateRequisitionLookups(): void
     {
         Cache::forget($this->key('lookups:open_requisitions:v2'));
+        Cache::forget($this->key('lookups:open_requisitions:v3'));
     }
 
     public function reservePortalIdempotencyKey(string $portalSlug, string $externalId): bool

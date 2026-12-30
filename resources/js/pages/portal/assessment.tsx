@@ -200,7 +200,7 @@ export default function PortalAssessment({
                 };
                 if (data.submitted || data.expired) {
                     submittedRef.current = true;
-                    router.visit('/portal?step=2');
+                    router.visit('/portal?step=3');
                     return;
                 }
                 setSyncState('saved');
@@ -298,7 +298,7 @@ export default function PortalAssessment({
                     setViolationsCount(data.violations_count ?? 0);
                     if (data.auto_submitted) {
                         submittedRef.current = true;
-                        router.visit('/portal?step=2');
+                        router.visit('/portal?step=3');
                     }
                 })
                 .catch(() => {});
@@ -476,7 +476,7 @@ export default function PortalAssessment({
 
     return (
         <div
-            className="relative min-h-screen bg-[#F4F7FB] pb-16 text-slate-900 select-none"
+            className="ats-page relative min-h-screen bg-[#F4F7FB] pb-16 text-slate-900 select-none dark:bg-[#080d19] dark:text-slate-100"
             style={{
                 backgroundImage:
                     'radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--ats-accent, #2563EB) 10%, transparent) 0%, transparent 45%), radial-gradient(circle at 88% 10%, rgba(15, 23, 42, 0.05) 0%, transparent 40%)',

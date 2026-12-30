@@ -37,7 +37,7 @@ export default function SetupPassword({
     };
 
     return (
-        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 px-4 py-10">
+        <div className="ats-page relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 via-[#EEF3F8] to-slate-200/70 px-4 py-10 dark:from-[#070B12] dark:via-[#0B111E] dark:to-[#070A12]">
             <Head title="Candidate Portal Setup — ApplicantTrack ATS" />
 
             {/* Subtle Ambient Accent Glows */}
@@ -136,7 +136,7 @@ export default function SetupPassword({
                                         value={data.password}
                                         onChange={(e) => setData('password', e.target.value)}
                                         placeholder="Minimum 8 characters"
-                                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-sm shadow-2xs transition focus-visible:border-[var(--ats-accent,#2563EB)] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[var(--ats-accent,#2563EB)]/15"
+                                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-sm shadow-2xs transition focus-visible:border-[var(--ats-accent,#2563EB)] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[var(--ats-accent,#2563EB)]/15 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-white dark:focus-visible:bg-slate-900"
                                     />
                                 </div>
                                 {errors.password && (
@@ -168,7 +168,7 @@ export default function SetupPassword({
                                             setData('password_confirmation', e.target.value)
                                         }
                                         placeholder="Re-enter your password"
-                                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-sm shadow-2xs transition focus-visible:border-[var(--ats-accent,#2563EB)] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[var(--ats-accent,#2563EB)]/15"
+                                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-sm shadow-2xs transition focus-visible:border-[var(--ats-accent,#2563EB)] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[var(--ats-accent,#2563EB)]/15 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-white dark:focus-visible:bg-slate-900"
                                     />
                                 </div>
                             </div>

@@ -122,8 +122,8 @@ class CandidatePortalController extends Controller
         $stageOrder = [
             ApplicationStage::Application->value => 1,
             ApplicationStage::Screening->value => 1,
-            ApplicationStage::Assessment->value => 2,
-            ApplicationStage::Interview->value => 3,
+            ApplicationStage::Interview->value => 2,
+            ApplicationStage::Assessment->value => 3,
             ApplicationStage::Offer->value => 4,
             ApplicationStage::Onboarding->value => 5,
             ApplicationStage::ActiveEmployee->value => 6,
@@ -165,9 +165,9 @@ class CandidatePortalController extends Controller
             ] : null,
             'steps' => [
                 'application_approved' => $currentStageRank >= 2,
-                'assessment_unlocked' => $currentStageRank >= 2,
+                'interview_unlocked' => $currentStageRank >= 2 || $latestInterview !== null,
+                'assessment_unlocked' => $currentStageRank >= 3 || $latestAttempt !== null || $application?->portal_invite_token !== null,
                 'assessment_passed' => $assessmentPassed,
-                'interview_unlocked' => $currentStageRank >= 3,
                 'offer_unlocked' => $currentStageRank >= 4 && (
                     $offerApproved || ($offerLetter?->status === 'sent' && ! $application?->isClosed())
                 ),
@@ -528,7 +528,7 @@ class CandidatePortalController extends Controller
 
         if ($application->assessmentAttempts()->where('passed', true)->exists()) {
             return to_route('portal.dashboard')
-                ->with('portal_step', 2)
+                ->with('portal_step', 3)
                 ->withErrors(['assessment' => 'You have already passed this assessment.']);
         }
 

@@ -91,7 +91,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                         tabIndex={2}
                                         autoComplete="current-password"
                                         placeholder="Enter your password"
-                                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-sm shadow-2xs transition focus-visible:border-[var(--ats-accent,#2563EB)] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[var(--ats-accent,#2563EB)]/15 dark:border-slate-700/80 dark:bg-slate-900/70"
+                                        className="h-11 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-sm shadow-2xs transition focus-visible:border-[var(--ats-accent,#2563EB)] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[var(--ats-accent,#2563EB)]/15 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-white dark:focus-visible:bg-slate-900"
                                     />
                                 </div>
                                 <InputError message={errors.password} />
